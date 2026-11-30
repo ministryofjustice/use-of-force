@@ -20,7 +20,7 @@ export default defineConfig({
   chromeWebSecurity: false,
   fixturesFolder: 'integration-tests/fixtures',
   screenshotsFolder: 'integration-tests/screenshots',
-  videosFolder: 'integration-tests/videos',
+  video: false,
   reporter: 'cypress-multi-reporters',
   reporterOptions: {
     configFile: 'reporter-config.json',
