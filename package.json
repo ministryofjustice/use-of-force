@@ -179,7 +179,6 @@
     "audit-ci": "^7.1.0",
     "concurrently": "^10.0.7",
     "cypress": "^15.21.2",
-    "cypress-axe": "^1.7.0",
     "cypress-multi-reporters": "^2.1.0",
     "dotenv": "^18.0.10",
     "jest": "30.5.2",
