@@ -162,6 +162,7 @@
   "devDependencies": {
     "@ministryofjustice/eslint-config-hmpps": "^1.0.4",
     "@ministryofjustice/hmpps-precommit-hooks": "3.1.0",
+    "@tsconfig/node26": "26.0.2",
     "@types/bunyan": "^1.8.11",
     "@types/compression": "1.8.1",
     "@types/express": "^4.17.25",

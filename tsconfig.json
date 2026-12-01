@@ -1,21 +1,21 @@
 {
+"extends": "@tsconfig/node26/tsconfig.json",
   "compileOnSave": true,
   "compilerOptions": {
-    "strict": false,
-    "target": "es2021",
-    "lib": ["es2022"],
-    "module": "nodenext",
+    "isolatedModules": false,
     "outDir": "./dist",
     "sourceMap": true,
-    "skipLibCheck": true,
-    "noEmit": false,
-    "allowJs": true,
-    "checkJs": true,
+    "noEmit": true,
+    "allowJs": false,
+    "strict": false,
+    "noUnusedParameters": false,
     "resolveJsonModule": true,
-    "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "rootDir": ".",
-    "types": ["node", "jest", "mocha", "cypress"]
+    "noImplicitAny": false,
+    "experimentalDecorators": true,
+    "typeRoots": ["./server/@types", "./node_modules/@types"],
+    "types": ["node", "jest"],
+    "rootDir": "."
   },
   "exclude": [
     "node_modules",
