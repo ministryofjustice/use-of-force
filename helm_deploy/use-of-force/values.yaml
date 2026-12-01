@@ -4,6 +4,9 @@ generic-service:
   nameOverride: use-of-force
   replicaCount: 4
 
+  # has permission to send to the HMPPS Audit queue
+  serviceAccountName: use-of-force
+
   image:
     repository: ghcr.io/ministryofjustice/use-of-force
     tag: latest
@@ -33,6 +36,8 @@ generic-service:
     PRODUCT_ID: 'DPS045'
     WEB_SESSION_TIMEOUT_IN_MINUTES: 120
     MAX_WEEKS_TO_SUBMIT_OR_EDIT_REPORT: 13
+    AUDIT_ENABLED: "true"
+    AUDIT_SERVICE_NAME: use-of-force
 
   namespace_secrets:
     dps-rds-instance-output:
@@ -57,6 +62,8 @@ generic-service:
     uof-elasticache-redis:
       REDIS_HOST: primary_endpoint_address
       REDIS_AUTH_TOKEN: auth_token
+    sqs-hmpps-audit-secret:
+      AUDIT_SQS_QUEUE_URL: sqs_queue_url
 
   allowlist:
     groups:
