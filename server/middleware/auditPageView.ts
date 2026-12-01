@@ -33,7 +33,8 @@ const notPageViews = [/^\/api\//]
 export default function auditPageView(auditService: Pick<AuditService, 'logAuditEvent'>): RequestHandler {
   return (req, res, next) => {
     const who = res.locals.user?.username
-    if (!who || notPageViews.some(pattern => pattern.test(req.originalUrl))) {
+    const isIgnoredPath = notPageViews.some(pattern => pattern.test(req.originalUrl))
+    if (!who || isIgnoredPath) {
       next()
       return
     }
