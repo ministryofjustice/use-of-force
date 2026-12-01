@@ -1,6 +1,7 @@
 {
   "compileOnSave": true,
   "compilerOptions": {
+    "strict": false,
     "target": "es2021",
     "lib": ["es2022"],
     "module": "commonjs",
@@ -14,8 +15,9 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "ignoreDeprecations": "5.0",
-    "baseUrl": "",
+    "ignoreDeprecations": "6.0",
+    "baseUrl": ".",
+    "rootDir": ".",
     "types": ["node", "jest", "mocha", "cypress"]
   },
   "exclude": ["node_modules", "assets/**/*.js", "integration-tests", "db-tooling", "cypress.config.ts", "dist", "coverage"],
