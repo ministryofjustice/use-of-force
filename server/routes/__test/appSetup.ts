@@ -1,11 +1,13 @@
 import express, { Express, RequestHandler } from 'express'
 import cookieSession from 'cookie-session'
+import type { AuditService } from '@ministryofjustice/hmpps-audit-client'
 import createError from 'http-errors'
 
 import authenticatedRoutes from '../index'
 import * as db from '../../data/dataAccess/db'
 import nunjucksSetup from '../../utils/nunjucksSetup'
 import errorHandler from '../../errorHandler'
+import auditPageView from '../../middleware/auditPageView'
 
 import { authenticationMiddleware } from './mockAuthentication'
 import UserService from '../../services/userService'
@@ -87,6 +89,7 @@ const appSetup = (
   userSupplier,
   isProduction,
   flash,
+  auditService: Pick<AuditService, 'logAuditEvent'>,
 ): Express => {
   const app = express()
 
@@ -107,6 +110,8 @@ const appSetup = (
   app.use(cookieSession({ keys: [''] }))
   app.use(express.json())
   app.use(express.urlencoded({ extended: false }))
+  // as in app.ts: once the user is known, and before the routes and their role checks
+  app.get('*', auditPageView(auditService))
   app.use(unauthenticated)
   app.use(authenticated)
   app.use((req, res, next) => {
@@ -124,6 +129,7 @@ export const appWithAllRoutes = (
   flash = jest.fn().mockReturnValue([]),
 ): Express => {
   const services = {
+    auditService: { logAuditEvent: jest.fn().mockResolvedValue(undefined) } as unknown as AuditService,
     statementService: {} as StatementService,
     offenderService: {} as OffenderService,
     reportService: {} as ReportService,
@@ -146,5 +152,5 @@ export const appWithAllRoutes = (
   }
   const authenticated = authenticatedRoutes(authenticationMiddleware, services)
   const unauthenticated = unauthenticatedRoutes(services)
-  return appSetup(authenticated, unauthenticated, userSupplier, isProduction, flash)
+  return appSetup(authenticated, unauthenticated, userSupplier, isProduction, flash, services.auditService)
 }

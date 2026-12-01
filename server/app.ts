@@ -19,6 +19,7 @@ import { authenticationMiddlewareFactory, initialisePassportStrategy } from './a
 import populateCurrentUser from './middleware/populateCurrentUser'
 import setUserActiveCaseLoadId from './middleware/setUserActiveCaseLoadId'
 import authorisationMiddleware from './middleware/authorisationMiddleware'
+import auditPageView from './middleware/auditPageView'
 import errorHandler from './errorHandler'
 
 import config from './config'
@@ -236,6 +237,8 @@ export default function createApp(services: Services): Express {
       getAttributes: (req: Request) => ({ username: req.user?.username }),
     }),
   )
+  // before authorisation, so that refused requests are still audited as access attempts
+  app.get('*', auditPageView(services.auditService))
   app.use(refreshSystemToken(services))
 
   app.use(unauthenticatedRoutes(services))
