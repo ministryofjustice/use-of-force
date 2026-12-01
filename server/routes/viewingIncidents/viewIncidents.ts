@@ -1,5 +1,5 @@
 import { RequestHandler, Request } from 'express'
-import type AuthService from 'server/services/authService'
+import type AuthService from '../../services/authService'
 import ReportEditService from '../../services/reportEditService'
 import type ReportService from '../../services/reportService'
 import type ReportDataBuilder from '../../services/reportDetailBuilder'
