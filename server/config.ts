@@ -1,4 +1,5 @@
 import { AgentConfig } from '@ministryofjustice/hmpps-rest-client'
+import type { AuditClientConfig } from '@ministryofjustice/hmpps-audit-client'
 
 const production = process.env.NODE_ENV === 'production'
 
@@ -13,6 +14,18 @@ function get<T>(name: string, fallback: T, options = { requireInProduction: fals
 }
 
 const requiredInProduction = { requireInProduction: true }
+
+const auditConfig = (): AuditClientConfig => {
+  const auditEnabled = get('AUDIT_ENABLED', 'false') === 'true'
+  return {
+    enabled: auditEnabled,
+    queueUrl: get('AUDIT_SQS_QUEUE_URL', 'http://localhost:4566/000000000000/mainQueue', {
+      requireInProduction: auditEnabled,
+    }),
+    serviceName: get('AUDIT_SERVICE_NAME', 'UNASSIGNED', { requireInProduction: auditEnabled }),
+    region: get('AUDIT_SQS_REGION', 'eu-west-2'),
+  }
+}
 
 export interface ApiConfig {
   url: string
@@ -183,4 +196,7 @@ export default {
   ingressUrl: get('INGRESS_URL', 'http://localhost:3000', requiredInProduction),
   featureFlagRemoveCellLocationAgencies: get('FEATURE_FLAG_REMOVE_CELL_LOCATION_AGENCIES', '').split(','),
   maxWeeksFromIncidentDateToSubmitOrEditReport: get('MAX_WEEKS_TO_SUBMIT_OR_EDIT_REPORT', 13) as number,
+  sqs: {
+    audit: auditConfig(),
+  },
 }

@@ -1,5 +1,6 @@
 import express, { Express, RequestHandler } from 'express'
 import cookieSession from 'cookie-session'
+import type { AuditService } from '@ministryofjustice/hmpps-audit-client'
 import createError from 'http-errors'
 
 import authenticatedRoutes from '../index'
@@ -124,6 +125,8 @@ export const appWithAllRoutes = (
   flash = jest.fn().mockReturnValue([]),
 ): Express => {
   const services = {
+    // the audit middleware is mounted in app.ts, not on these routes
+    auditService: {} as AuditService,
     statementService: {} as StatementService,
     offenderService: {} as OffenderService,
     reportService: {} as ReportService,
