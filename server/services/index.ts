@@ -1,4 +1,7 @@
+import { AuditServiceFactory } from '@ministryofjustice/hmpps-audit-client'
 import { dataAccess } from '../data'
+import config from '../config'
+import logger from '../../log'
 import OffenderService from './offenderService'
 import PrisonerSearchService from './prisonerSearchService'
 
@@ -46,6 +49,7 @@ export const services = () => {
     reportLogClient,
   } = dataAccess
 
+  const auditService = AuditServiceFactory.createInstance(config.sqs.audit, logger)
   const eventPublisher = EventPublisher()
   const authService = new AuthService(hmppsAuthClient)
   const userService = new UserService(hmppsManageUsersApiClient, prisonRegisterApiClient)
@@ -138,6 +142,7 @@ export const services = () => {
   )
 
   return {
+    auditService,
     involvedStaffService,
     offenderService,
     reportService,
