@@ -8,7 +8,7 @@
     "noEmit": false,
     "allowJs": false,
     "strict": false,
-    "noUnusedParameters": false,
+    "noUnusedParameters": true,
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "noImplicitAny": false,

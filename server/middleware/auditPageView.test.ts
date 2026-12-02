@@ -117,7 +117,7 @@ describe('auditPageView', () => {
 
     const appRendering = (render: (callback: (err: Error | null, html: string) => void) => void) => {
       const minimalApp = express()
-      minimalApp.use((req, res, next) => {
+      minimalApp.use((_req, res, next) => {
         res.locals.user = user
         res.render = ((_view: string, _options?: object, callback?: (err: Error | null, html: string) => void) =>
           render(callback ?? ((err, html) => (err ? next(err) : res.send(html))))) as typeof res.render

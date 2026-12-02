@@ -144,7 +144,7 @@ export default class CoordinatorRoutes {
     })
   }
 
-  submitReasonForDeletingIncident: RequestHandler = async (req, res, next) => {
+  submitReasonForDeletingIncident: RequestHandler = async (req, res, _next) => {
     const reportId = extractReportId(req)
     const { reasonForDelete, reasonForDeleteText } = req.body
     const validationErrors = this.reportEditService.validateReasonForDeleteInput({
