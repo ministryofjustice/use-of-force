@@ -6,7 +6,7 @@
     "outDir": "./dist",
     "sourceMap": true,
     "noEmit": false,
-    "allowJs": false,
+    "allowJs": true,
     "strict": false,
     "noUnusedParameters": true,
     "resolveJsonModule": true,
