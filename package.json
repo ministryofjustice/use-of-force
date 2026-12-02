@@ -19,7 +19,7 @@
     "watch-sass": "npm run compile-sass -- --watch",
     "build": "npm run compile-sass && tsc && npm run copy-views",
     "clean": "rm -rf dist/* .port.tmp *.log build/* uploads/* test-results.xml",
-    "lint": "eslint . --cache --max-warnings 50",
+    "lint": "eslint . --cache --max-warnings 0",
     "lint-fix": "eslint . --cache --max-warnings 0 --fix",
     "typecheck": "tsc",
     "test": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest",
