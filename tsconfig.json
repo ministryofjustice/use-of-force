@@ -5,7 +5,7 @@
     "isolatedModules": false,
     "outDir": "./dist",
     "sourceMap": true,
-    "noEmit": true,
+    "noEmit": false,
     "allowJs": false,
     "strict": false,
     "noUnusedParameters": false,
