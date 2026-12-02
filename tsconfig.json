@@ -2,7 +2,7 @@
 "extends": "@tsconfig/node26/tsconfig.json",
   "compileOnSave": true,
   "compilerOptions": {
-    "isolatedModules": false,
+    "isolatedModules": true,
     "outDir": "./dist",
     "sourceMap": true,
     "noEmit": false,
