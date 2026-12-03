@@ -1,6 +1,6 @@
 const httpError = require('http-errors')
 
-const check = userCheck => (req, res, next) => {
+const check = userCheck => (_req, res, next) => {
   if (userCheck(res.locals.user)) {
     return next()
   }
