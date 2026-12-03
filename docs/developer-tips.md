@@ -202,7 +202,7 @@ check before assuming a modern API is available:
 | express | 4.x | Not v5. |
 | knex | 2.x | Migrations only. A major behind. |
 | helmet | 6 | |
-| `@ministryofjustice/hmpps-azure-telemetry` | 1.1 | OpenTelemetry-based; replaces the old `applicationinsights` v2 SDK. |
+| `@ministryofjustice/hmpps-azure-telemetry` | 2.0 | Uses OpenTelemetry SDK 3. The Azure Monitor exporter still depends on SDK 2. |
 | eslint | 8 + typescript-eslint 5 | Legacy `.eslintrc.json`, not flat config. |
 | `@types/node` | 18 | While running Node 22+. |
 | moment **and** date-fns | both present | New code should use date-fns. |
