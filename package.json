@@ -35,9 +35,9 @@
     "schema:report": "docker compose -f docker-compose-schema-spy.yml up -d --wait && npm run schema:migrate && npm run schema:verify && npm run schema:reference-data",
     "send-reminders": "DB_PORT=5433 node dist/job/sendReminders",
     "security_audit": "npx audit-ci --config audit-ci.json",
-    "generate-prisoner-search-api-types": "openapi-typesafe https://prisoner-search-dev.prison.service.justice.gov.uk/v3/api-docs > ./server/types/prisonerSearchApi/index.d.ts",
-    "generate-locations-api-types": "openapi-typesafe https://locations-inside-prison-api-dev.hmpps.service.justice.gov.uk/v3/api-docs > ./server/types/locationsApi/index.d.ts",
-    "generate-manage-users-api-types": "openapi-typesafe https://manage-users-api-dev.hmpps.service.justice.gov.uk/v3/api-docs > ./server/types/manageUsersApi/index.d.ts",
+    "generate-prisoner-search-api-types": "openapi-typesafe https://prisoner-search-dev.prison.service.justice.gov.uk/v3/api-docs > ./server/@types/prisonerSearchApi/index.d.ts",
+    "generate-locations-api-types": "openapi-typesafe https://locations-inside-prison-api-dev.hmpps.service.justice.gov.uk/v3/api-docs > ./server/@types/locationsApi/index.d.ts",
+    "generate-manage-users-api-types": "openapi-typesafe https://manage-users-api-dev.hmpps.service.justice.gov.uk/v3/api-docs > ./server/@types/manageUsersApi/index.d.ts",
     "rebuild": "npm run clean && npm run setup && npm run build",
     "setup": "npm ci"
   },

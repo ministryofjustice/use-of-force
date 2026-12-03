@@ -1,4 +1,4 @@
-import type { Error } from '../types/uof'
+import type { Error } from '../@types/uof'
 
 function unauthorisedError(): Error {
   const error: Error = new Error('Unauthorised access')

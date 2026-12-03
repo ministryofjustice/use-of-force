@@ -1,7 +1,7 @@
 import UserService from './userService'
 import { PrisonRegisterClient, ManageUsersApiClient } from '../data'
 import { Prison } from '../data/prisonClientTypes'
-import { UserWithPrison } from '../types/uof'
+import { UserWithPrison } from '../@types/uof'
 
 const token = 'token-1'
 

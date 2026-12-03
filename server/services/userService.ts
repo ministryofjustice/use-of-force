@@ -1,7 +1,7 @@
 import logger from '../../log'
 import { usernamePattern } from '../config/forms/validations'
 import { type PrisonRegisterClient } from '../data'
-import { UserWithPrison, FoundUserResult, FuzzySearchFoundUserResponse } from '../types/uof'
+import type { UserWithPrison, FoundUserResult, FuzzySearchFoundUserResponse } from '../@types/uof'
 import ManageUsersApiClient, { EmailResult } from '../data/manageUsersApiClient'
 
 export default class UserService {

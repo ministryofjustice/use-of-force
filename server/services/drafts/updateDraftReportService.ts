@@ -1,5 +1,5 @@
 import * as R from 'ramda'
-import type { LoggedInUser } from '../../types/uof'
+import type { LoggedInUser } from '../../@types/uof'
 
 import logger from '../../../log'
 import { DraftReportClient, IncidentClient, PrisonClient } from '../../data'

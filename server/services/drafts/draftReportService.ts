@@ -3,7 +3,7 @@ import { addWeeks, endOfDay, isWithinInterval, startOfDay, subDays } from 'date-
 import config from '../../config'
 import type { DraftReportClient } from '../../data'
 import type SubmitDraftReportService from './submitDraftReportService'
-import type { FoundUserResult, LoggedInUser } from '../../types/uof'
+import type { FoundUserResult, LoggedInUser } from '../../@types/uof'
 import type UserService from '../userService'
 import type { DraftReport, NoDraftReport, DuplicateReport } from '../../data/draftReportClientTypes'
 import { check as getReportStatus, isReportComplete } from './reportStatusChecker'

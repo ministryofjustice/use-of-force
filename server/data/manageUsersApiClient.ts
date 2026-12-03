@@ -2,8 +2,8 @@ import querystring from 'querystring'
 
 import BaseApiClient from './baseApiClient'
 import config from '../config'
-import { FoundUserResult, FuzzySearchFoundUserResponse } from '../types/uof'
-import { EmailAddress } from '../types/manageUsersApi/manageUsersApiTypes'
+import type { FoundUserResult, FuzzySearchFoundUserResponse } from '../@types/uof'
+import type { EmailAddress } from '../@types/manageUsersApi/manageUsersApiTypes'
 
 export type EmailResult = {
   email?: string

@@ -14,7 +14,7 @@ import type {
   AnonReportSummary,
 } from '../data/incidentClientTypes'
 
-import type { LoggedInUser } from '../types/uof'
+import type { LoggedInUser } from '../@types/uof'
 import AuthService from './authService'
 import { Change } from './editReports/types/reportEditServiceTypes'
 
