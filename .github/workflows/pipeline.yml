@@ -28,6 +28,16 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # Determines whether the pipeline should publish the docker image.
+  # Referenced by build and deploy jobs to avoid repeating the condition.
+  check_publish:
+    name: Check publish flag
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ github.ref == 'refs/heads/main' && (inputs.push || inputs.push == null) }}
+    steps:
+      - name: Set publish flag
+        run: echo "Publishing enabled ${{ github.ref == 'refs/heads/main' && (inputs.push || inputs.push == null) }}"
   # main node build workflow
   node_build:
     name: node build
@@ -55,18 +65,6 @@ jobs:
     secrets: inherit
     with:
       environment: ${{ matrix.environments }}
-  test-build:
-    name: Build docker image from hmpps-github-actions without publishing
-    if: github.ref != 'refs/heads/main'
-    uses: ministryofjustice/hmpps-github-actions/.github/workflows/docker_build.yml@v2 # WORKFLOW_VERSION
-    needs: [ node_build ]
-    with:
-      docker_registry: 'ghcr.io'
-      registry_org: 'ministryofjustice'
-      additional_docker_tag: ${{ inputs.additional_docker_tag }}
-      push: false
-      docker_multiplatform:
-        false
   schema_spy:
     name: Publish the data dictionary
     if: github.ref == 'refs/heads/main'
@@ -80,11 +78,11 @@ jobs:
     secrets: inherit
   build:
     name: Build docker image from hmpps-github-actions
-    if: github.ref == 'refs/heads/main'
     uses: ministryofjustice/hmpps-github-actions/.github/workflows/docker_build.yml@v2 # WORKFLOW_VERSION
     needs:
       - node_integration_tests
       - node_unit_tests
+      - check_publish
     permissions:
       contents: read
       packages: write
@@ -97,9 +95,11 @@ jobs:
       docker_multiplatform: false
   deploy_dev:
     name: Deploy to the development environment
+    if: needs.check_publish.outputs.enabled == 'true'
     needs:
       - build
       - helm_lint
+      - check_publish
     uses: ministryofjustice/hmpps-github-actions/.github/workflows/deploy_env.yml@v2 # WORKFLOW_VERSION
     secrets: inherit
     with:
