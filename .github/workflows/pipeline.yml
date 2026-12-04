@@ -19,9 +19,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
-  id-token: write
-  attestations: write
 
 concurrency:
   # if branch is main, append commit sha to the group name, so that other jobs from main don't get cancelled
@@ -34,6 +31,7 @@ jobs:
   check_publish:
     name: Check publish flag
     runs-on: ubuntu-latest
+    permissions: {}
     outputs:
       enabled: ${{ github.ref == 'refs/heads/main' && (inputs.push || inputs.push == null) }}
     steps:
@@ -44,26 +42,22 @@ jobs:
     name: node build
     # uses: ministryofjustice/hmpps-github-actions/.github/workflows/node_build.yml@v2 # WORKFLOW_VERSION
     uses: ./.github/workflows/build.yml # this custom script can be removed when govuk_frontend_toolkit is replaced.
-    secrets: inherit
   # generic node unit tests - feel free to override with local tests if required
   node_unit_tests:
     name: node unit tests
     uses: ministryofjustice/hmpps-github-actions/.github/workflows/node_unit_tests.yml@v2 # WORKFLOW_VERSION
     needs: [node_build]
-    secrets: inherit
   # generic node integration tests using wiremock - feel free to override with local tests if required
   node_integration_tests:
     name: node integration tests
     uses: ./.github/workflows/integration_tests.yml
     needs: [node_build]
-    secrets: inherit
   helm_lint:
     strategy:
       matrix:
         environments: ['dev', 'preprod', 'prod']
     name: helm lint
     uses: ministryofjustice/hmpps-github-actions/.github/workflows/test_helm_lint.yml@v2 # WORKFLOW_VERSION
-    secrets: inherit
     with:
       environment: ${{ matrix.environments }}
   schema_spy:
@@ -76,7 +70,6 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/schema-spy.yml
-    secrets: inherit
   build:
     name: Build docker image from hmpps-github-actions
     uses: ministryofjustice/hmpps-github-actions/.github/workflows/docker_build.yml@v2 # WORKFLOW_VERSION
