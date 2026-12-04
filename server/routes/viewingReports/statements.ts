@@ -52,7 +52,7 @@ export default class StatementsRoutes {
     })
   }
 
-  viewStatementSubmitted: RequestHandler = async (req, res) =>
+  viewStatementSubmitted: RequestHandler = async (_req, res) =>
     res.render('pages/statement/statement-submitted', {
       data: {},
     })

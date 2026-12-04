@@ -17,9 +17,10 @@
     "start-feature:dev": "npm run build && concurrently -k -p \"[{name}]\" -n \"Views,TypeScript,Node\" -c \"yellow.bold,cyan.bold,green.bold\" \"npm run watch-views\" \"npm run watch-ts\" \"npm run watch-node-feature\"  \"npm run watch-sass\"",
     "compile-sass": "sass --quiet-deps --no-source-map --load-path=node_modules/govuk-frontend/dist --load-path=node_modules/@ministryofjustice/frontend --load-path=. ./assets/sass/application.scss:./assets/stylesheets/application.css --style compressed",
     "watch-sass": "npm run compile-sass -- --watch",
-    "build": "npm run compile-sass && tsc && npm run copy-views",
+    "check-build": "ls dist/job/sendReminders.js dist/server.js dist/server/routes/api.js > /dev/null",
+    "build": "npm run compile-sass && tsc && npm run copy-views && npm run check-build",
     "clean": "rm -rf dist/* .port.tmp *.log build/* uploads/* test-results.xml",
-    "lint": "eslint . --cache --max-warnings 50",
+    "lint": "eslint . --cache --max-warnings 0",
     "lint-fix": "eslint . --cache --max-warnings 0 --fix",
     "typecheck": "tsc",
     "test": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest",
@@ -35,9 +36,9 @@
     "schema:report": "docker compose -f docker-compose-schema-spy.yml up -d --wait && npm run schema:migrate && npm run schema:verify && npm run schema:reference-data",
     "send-reminders": "DB_PORT=5433 node dist/job/sendReminders",
     "security_audit": "npx audit-ci --config audit-ci.json",
-    "generate-prisoner-search-api-types": "openapi-typescript https://prisoner-search-dev.prison.service.justice.gov.uk/v3/api-docs > ./server/types/prisonerSearchApi/index.d.ts",
-    "generate-locations-api-types": "openapi-typescript https://locations-inside-prison-api-dev.hmpps.service.justice.gov.uk/v3/api-docs > ./server/types/locationsApi/index.d.ts",
-    "generate-manage-users-api-types": "openapi-typescript https://manage-users-api-dev.hmpps.service.justice.gov.uk/v3/api-docs > ./server/types/manageUsersApi/index.d.ts",
+    "generate-prisoner-search-api-types": "openapi-typescript https://prisoner-search-dev.prison.service.justice.gov.uk/v3/api-docs > ./server/@types/prisonerSearchApi/index.d.ts",
+    "generate-locations-api-types": "openapi-typescript https://locations-inside-prison-api-dev.hmpps.service.justice.gov.uk/v3/api-docs > ./server/@types/locationsApi/index.d.ts",
+    "generate-manage-users-api-types": "openapi-typescript https://manage-users-api-dev.hmpps.service.justice.gov.uk/v3/api-docs > ./server/@types/manageUsersApi/index.d.ts",
     "rebuild": "npm run clean && npm run setup && npm run build",
     "setup": "npm ci"
   },
@@ -162,6 +163,7 @@
   "devDependencies": {
     "@ministryofjustice/eslint-config-hmpps": "^1.0.4",
     "@ministryofjustice/hmpps-precommit-hooks": "3.1.0",
+    "@tsconfig/node26": "26.0.2",
     "@types/bunyan": "^1.8.11",
     "@types/compression": "1.8.1",
     "@types/express": "^4.17.25",
@@ -196,15 +198,17 @@
     "sass": "^1.108.2",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.2"
   },
   "overrides": {
     "qs": "6.17.1",
     "@opentelemetry/core@^2.0.0": ">=2.12.1 <3",
-    "js-yaml": ">=5.5.0",
     "brace-expansion": "5.1.0",
     "@ministryofjustice/frontend": {
       "moment": "$moment"
+    },
+    "openapi-typescript": {
+      "typescript": "$typescript"
     }
   },
   "allowScripts": {

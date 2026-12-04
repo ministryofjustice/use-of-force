@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+  '/users/me/activeCaseLoad': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Update working caseload for current user.
+     * @description Update working caseload for current user.
+     */
+    put: operations['updateMyActiveCaseload']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/roles/{roleCode}': {
     parameters: {
       query?: never
@@ -57,6 +77,86 @@ export interface paths {
      * @description Amend the role admin type, role required is ROLE_ROLES_ADMIN
      */
     put: operations['amendRoleAdminType']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/queue-admin/retry-dlq/{dlqName}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['retryDlq']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/queue-admin/retry-dlq-messages/{dlqName}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['retryDlqMessages']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/queue-admin/retry-all-dlqs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['retryAllDlqs']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/queue-admin/purge-queue/{queueName}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['purgeQueue']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/queue-admin/delete-dlq-messages/{dlqName}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['deleteDlqMessages']
     post?: never
     delete?: never
     options?: never
@@ -248,6 +348,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/users/has-role': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Check whether each user in a list has the IMS_USER role, one page at a time
+     * @description Takes up to 50 usernames in the request body and returns one page of results, saying whether each user on the page has the IMS_USER role. Only the users on the requested page are looked up. To read every result, send the same list with page=0, 1, 2 and so on until the response has last=true. <br/><br/>Duplicate usernames are removed before paging, and results keep the order the usernames were given in. A username that is not found comes back with hasRole false <br/><br/>Uses the same lookup as GET /users/{username}/roles: external users, then NOMIS, then AZURE, then Delius. Requires role ROLE_INTEL_ADMIN.
+     */
+    post: operations['usersHaveIMSRole']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/users/allowlist': {
     parameters: {
       query?: never
@@ -355,7 +475,7 @@ export interface paths {
     put?: never
     /**
      * Amend a prison user email address.
-     * @description Amend a prison user email address. Requires role MAINTAIN_ACCESS_ROLES_ADMIN
+     * @description Amend a prison user email address. Requires role MAINTAIN_ACCESS_ROLES_ADMIN, or MAINTAIN_ACCESS_ROLES for a general user in a local administrator authority the caller administers
      */
     post: operations['amendUserEmail']
     delete?: never
@@ -402,6 +522,26 @@ export interface paths {
      * @description Adds caseloads to a user, caseloads must exist. Cannot add an existing caseload to the same user. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN
      */
     post: operations['addCaseloads']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prisonusers/find-by-usernames': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Get specified user details
+     * @description Information on specific users. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN, ROLE_MAINTAIN_ACCESS_ROLES, ROLE_MANAGE_NOMIS_USER_ACCOUNT or ROLE_STAFF_SEARCH
+     */
+    post: operations['findUsersByUsernames']
     delete?: never
     options?: never
     head?: never
@@ -600,6 +740,30 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/bulk-jobs/user-role-additions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get bulk user role additions jobs.
+     * @description Returns a list of bulk user role additions jobs.
+     */
+    get: operations['getUserRoleAdditionsJobs']
+    put?: never
+    /**
+     * Create a bulk user role additions job.
+     * @description Create a bulk user role additions job.
+     */
+    post: operations['createUserRoleAdditionsJob']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/users/allowlist/{id}': {
     parameters: {
       query?: never
@@ -689,16 +853,14 @@ export interface paths {
     }
     /**
      * Search for users
-     * @description
-     *           Search for users in the Auth DB only who match on partial first name, surname, username or email and return a pageable result set.
+     * @description Search for users in the Auth DB only who match on partial first name, surname, username or email and return a pageable result set.
      *           Optionally choose the authentication sources from any combination of auth, delius, nomis and azuread sources.
      *           Provide the authSources as a list of values with the same name. e.g. ?authSources=nomis&authSources=delius&authSources=auth
      *           It will return users with the requested auth sources where they have authenticated against the auth service at least once.
      *           Note: User information held in the auth service may be out of date with the user information held in the source systems as
      *           their details will be as they were the last time that they authenticated.<br/><br/>
      *
-     *            Requires role ROLE_INTEL_ADMIN or ROLE_PCMS_USER_ADMIN or ROLE_PF_USER_ADMIN
-     *
+     *            Requires role ROLE_INTEL_ADMIN or ROLE_PCMS_USER_ADMIN or ROLE_PF_USER_ADMIN or ROLE_MANAGE_USERS__USERS_SEARCH_RO
      */
     get: operations['searchForUsersInMultipleSourceSystems']
     put?: never
@@ -889,6 +1051,38 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/queue-admin/search-dlq-messages/{dlqName}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['searchDlqMessages']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/queue-admin/get-dlq-messages/{dlqName}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getDlqMessages']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/prisonusers/{username}': {
     parameters: {
       query?: never
@@ -898,7 +1092,7 @@ export interface paths {
     }
     /**
      * Get specified user details
-     * @description Information on a specific user. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN or ROLE_MAINTAIN_ACCESS_ROLES or ROLE_MANAGE_NOMIS_USER_ACCOUNT
+     * @description Information on a specific user. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN, ROLE_MAINTAIN_ACCESS_ROLES, ROLE_MANAGE_NOMIS_USER_ACCOUNT or ROLE_STAFF_SEARCH
      */
     get: operations['findUserByUsername']
     put?: never
@@ -929,6 +1123,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/prisonusers/{username}/administered-by': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Check if you look after a user as their local administrator
+     * @description Tells you whether the user belongs to a local admin authority. Uses the username in your token,
+     *           so you can only check your own authorities. Requires role MAINTAIN_ACCESS_ROLES.
+     */
+    get: operations['findUserAdministeredBy']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/prisonusers/search': {
     parameters: {
       query?: never
@@ -938,7 +1153,7 @@ export interface paths {
     }
     /**
      * Get all users filtered as specified
-     * @description Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN or ROLE_MAINTAIN_ACCESS_ROLES. <br/>Get all users with filter.<br/> For local administrators this will implicitly filter users in the prisons they administer, therefore username is expected in the authorisation token. <br/>For users with role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN this allows access to all staff.
+     * @description Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN, ROLE_MAINTAIN_ACCESS_ROLES or ROLE_STAFF_SEARCH. <br/>Get all users with filter.<br/> For local administrators this will implicitly filter users in the prisons they administer, therefore username is expected in the authorisation token. <br/>For users with role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN this allows access to all staff.
      */
     get: operations['getUsers']
     put?: never
@@ -1021,6 +1236,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/prisonusers/by-email/{email}/details': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get user details by email
+     * @description Return account Information for all accounts that match the email. Requires role ROLE_MANAGE_USERS__USER_ACCOUNT__RO
+     */
+    get: operations['getUserDetailsByEmail']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/notification/banner/{page}': {
     parameters: {
       query?: never
@@ -1033,6 +1268,26 @@ export interface paths {
      * @description Message string to be displayed in the notification banner.
      */
     get: operations['getNotificationBannerMessage']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/groups/subset/crs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get the subset of groups that are CRS groups.
+     * @description Get all CRS groups. Requires role ROLE_CONTRACT_MANAGER_VIEW_GROUP
+     */
+    get: operations['getCRSGroups']
     put?: never
     post?: never
     delete?: never
@@ -1198,6 +1453,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/externalusers/crsgroup/{crsgroupcode}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Find members of a CRS Group.
+     * @description Returns a list of members of a CRS Group. Requires role ROLE_CONTRACT_MANAGER_VIEW_GROUP
+     */
+    get: operations['searchForCrsGroupMembers']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/email-domains/{id}': {
     parameters: {
       query?: never
@@ -1217,6 +1492,46 @@ export interface paths {
      * @description Delete email domain details, role required is ROLE_MAINTAIN_EMAIL_DOMAINS
      */
     delete: operations['deleteEmailDomain']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/bulk-jobs/user-role-additions/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get bulk user role additions job details.
+     * @description Returns a bulk user role additions job details.
+     */
+    get: operations['getUserRoleAdditionsJob']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/bulk-jobs/user-role-additions/{id}/download': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Provides a CSV download of the bulk job results.
+     * @description Provides a CSV download of the bulk job results.
+     */
+    get: operations['getUserRoleAdditionsCsvDownload']
+    put?: never
+    post?: never
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -1266,6 +1581,23 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    /** @description Active Case Load */
+    ActiveCaseLoad: {
+      /**
+       * @description Case Load ID
+       * @example MDI
+       */
+      caseLoadId: string
+    }
+    ErrorResponse: {
+      /** Format: int32 */
+      status: number
+      /** Format: int32 */
+      errorCode?: number | null
+      userMessage?: string | null
+      developerMessage?: string | null
+      errors?: string[] | null
+    }
     /** @description Update Role Name */
     RoleNameAmendmentDto: {
       /**
@@ -1274,22 +1606,13 @@ export interface components {
        */
       roleName: string
     }
-    ErrorResponse: {
-      /** Format: int32 */
-      status: number
-      /** Format: int32 */
-      errorCode?: number
-      userMessage?: string
-      developerMessage?: string
-      errors?: string[]
-    }
     /** @description Update Role Description */
     RoleDescriptionAmendmentDto: {
       /**
        * @description Role Description
        * @example Allow Group Manager to administer the account within their groups
        */
-      roleDescription: string
+      roleDescription: string | null
     }
     /** @description Update Role Administration Types */
     RoleAdminTypeAmendmentDto: {
@@ -1299,9 +1622,40 @@ export interface components {
        *       "DPS_ADM"
        *     ]
        */
-      adminType: ('DPS_LSA' | 'DPS_ADM' | 'EXT_ADM')[]
+      adminType: ('DPS_LSA' | 'DPS_ADM' | 'EXT_ADM' | 'IMS_HIDDEN')[]
     }
-    /** @description Group Name */
+    RetryDlqResult: {
+      /** Format: int32 */
+      messagesFoundCount: number
+    }
+    RetryDlqMessagesBody: {
+      messageIds: string[]
+    }
+    RetryDlqMessagesResult: {
+      /** Format: int32 */
+      messagesFoundCount: number
+      /** Format: int32 */
+      messagesRetriedCount: number
+      retriedMessageIds: string[]
+      notFoundMessageIds: string[]
+    }
+    PurgeQueueResult: {
+      /** Format: int32 */
+      messagesFoundCount: number
+    }
+    DeleteDlqMessagesBody: {
+      messageIds: string[]
+    }
+    DeleteDlqMessagesResult: {
+      /** Format: int32 */
+      messagesFoundCount: number
+      /** Format: int32 */
+      messagesDeletedCount: number
+      deletedMessageIds: string[]
+      notFoundMessageIds: string[]
+      failedMessageIds: string[]
+    }
+    /** @description Details of the child group to be updated. */
     GroupAmendmentDto: {
       /**
        * @description Group Name
@@ -1317,9 +1671,71 @@ export interface components {
        */
       reason: string
     }
+    /** @description Usernames to check for the IMS_USER role */
+    UsersHaveRoleRequest: {
+      /**
+       * @description Usernames, between 1 and 50
+       * @example [
+       *       "JON",
+       *       "SMITH"
+       *     ]
+       */
+      usernames: string[]
+    }
+    PageDetails: {
+      sort: components['schemas']['PageSort']
+      /** Format: int32 */
+      offset: number
+      /** Format: int32 */
+      pageNumber: number
+      /** Format: int32 */
+      pageSize: number
+      paged: boolean
+      unpaged: boolean
+    }
+    PageSort: {
+      sorted: boolean
+      unsorted: boolean
+      empty: boolean
+    }
+    PagedResponseUserHasRoleResponse: {
+      content: components['schemas']['UserHasRoleResponse'][]
+      pageable: components['schemas']['PageDetails']
+      last: boolean
+      /** Format: int32 */
+      totalPages: number
+      /** Format: int64 */
+      totalElements: number
+      /** Format: int32 */
+      size: number
+      /** Format: int32 */
+      number: number
+      sort: components['schemas']['PageSort']
+      /** Format: int32 */
+      numberOfElements: number
+      first: boolean
+      empty: boolean
+    }
+    /** @description Whether one user has the IMS_USER role */
+    UserHasRoleResponse: {
+      /**
+       * @description Username as requested
+       * @example JON SMITH
+       */
+      username: string
+      /**
+       * @description True when the user has the IMS_USER role, false when they don't or weren't found
+       * @example true
+       */
+      hasRole: boolean
+    }
     /** @description The add user request */
     UserAllowlistAddRequest: {
-      /** @description NOMIS, nDelius or auth username (can also be an email) */
+      /**
+       * @description NOMIS, nDelius or auth username (can also be an email)
+       * @example TD00012
+       * @example eliseo.hassen@justice.gov.uk
+       */
       username: string
       /**
        * @description Email
@@ -1346,6 +1762,11 @@ export interface components {
        * @enum {string}
        */
       accessPeriod: 'EXPIRE' | 'ONE_MONTH' | 'THREE_MONTHS' | 'SIX_MONTHS' | 'TWELVE_MONTHS' | 'NO_RESTRICTION'
+      /**
+       * @description The name of the approver for this access request
+       * @example Natilee Tiernan
+       */
+      approver: string
     }
     /** @description Details of the role to be created. */
     CreateRoleDto: {
@@ -1363,7 +1784,7 @@ export interface components {
        * @description roleDescription
        * @example Allow Group Manager to administer the account within their groups
        */
-      roleDescription?: string
+      roleDescription?: string | null
       /**
        * @description adminType, can be used if multiple admin types required
        * @example [
@@ -1371,7 +1792,7 @@ export interface components {
        *       "DPS_ADM"
        *     ]
        */
-      adminType: ('DPS_LSA' | 'DPS_ADM' | 'EXT_ADM')[]
+      adminType: ('DPS_LSA' | 'DPS_ADM' | 'EXT_ADM' | 'IMS_HIDDEN')[]
     }
     /** @description DPS User creation */
     CreateUserRequest: {
@@ -1381,6 +1802,7 @@ export interface components {
        */
       username: string
       /**
+       * Format: email
        * @description Email Address
        * @example test@justice.gov.uk
        */
@@ -1405,7 +1827,7 @@ export interface components {
        * @description Default caseload (a.k.a Prison ID)
        * @example BXI
        */
-      defaultCaseloadId?: string
+      defaultCaseloadId?: string | null
     }
     /** @description Prison User Created Details */
     NewPrisonUserDto: {
@@ -1418,7 +1840,7 @@ export interface components {
        * @description Email Address
        * @example test@justice.gov.uk
        */
-      primaryEmail?: string
+      primaryEmail?: string | null
       /**
        * @description First name of the user
        * @example John
@@ -1448,6 +1870,11 @@ export interface components {
        * @example WANDSWORTH (HMP)
        */
       name: string
+      /**
+       * @description function of caseload
+       * @example GENERAL
+       */
+      function: string
     }
     /** @description Role Information */
     RoleDetail: {
@@ -1472,9 +1899,9 @@ export interface components {
        * @description Role Type
        * @default APP
        * @example APP
-       * @enum {string}
+       * @enum {string|null}
        */
-      type: 'APP' | 'INST' | 'COMM' | 'SHG'
+      type: 'APP' | 'INST' | 'COMM' | 'SHG' | null
       /**
        * @description Admin only role
        * @default false
@@ -1485,7 +1912,7 @@ export interface components {
        * @description Parent Role Code
        * @example GLOBAL_SEARCH
        */
-      parentRole?: components['schemas']['RoleDetail']
+      parentRole?: components['schemas']['RoleDetail'] | null
     }
     /** @description User & Role Information */
     UserRoleDetail: {
@@ -1509,18 +1936,18 @@ export interface components {
        * @description Active Caseload of the user
        * @example BXI
        */
-      activeCaseload?: components['schemas']['PrisonCaseload']
+      activeCaseload?: components['schemas']['PrisonCaseload'] | null
       /** @description DPS Roles assigned to this user */
       dpsRoles: components['schemas']['RoleDetail'][]
       /** @description NOMIS Roles assigned to this user per caseload */
-      nomisRoles?: components['schemas']['CaseloadRoleDetail'][]
+      nomisRoles?: components['schemas']['CaseloadRoleDetail'][] | null
     }
     AmendEmail: {
       /**
        * @description Email address
        * @example prison.user@someagency.justice.gov.uk
        */
-      email: string
+      email: string | null
     }
     /** @description User & Caseload Information */
     UserCaseloadDetail: {
@@ -1544,9 +1971,25 @@ export interface components {
        * @description Active Caseload of the user
        * @example BXI
        */
-      activeCaseload?: components['schemas']['PrisonCaseload']
+      activeCaseload?: components['schemas']['PrisonCaseload'] | null
       /** @description Caseloads available for this user */
       caseloads: components['schemas']['PrisonCaseload'][]
+    }
+    PrisonUserBasicDetails: {
+      username: string
+      firstName: string
+      /** Format: int32 */
+      staffId: number
+      lastName: string
+      activeCaseloadId?: string
+      enabled: boolean
+      accountStatus?: string | null
+      primaryEmail?: string
+      /** Format: int32 */
+      userId: number
+      name: string
+      /** @enum {string} */
+      authSource: 'auth' | 'azuread' | 'delius' | 'nomis' | 'none'
     }
     /** @description Linking a new Local admin account to an existing general user */
     CreateLinkedLocalAdminUserRequest: {
@@ -1605,11 +2048,11 @@ export interface components {
        * @description Email addresses of staff
        * @example test@test.com
        */
-      primaryEmail?: string
+      primaryEmail?: string | null
       /** @description General user account for this staff member */
-      generalAccount?: components['schemas']['UserCaseloadDto']
+      generalAccount?: components['schemas']['UserCaseloadDto'] | null
       /** @description Admin user account for this staff member */
-      adminAccount?: components['schemas']['UserCaseloadDto']
+      adminAccount?: components['schemas']['UserCaseloadDto'] | null
     }
     /** @description User & Caseload Information */
     UserCaseloadDto: {
@@ -1633,9 +2076,9 @@ export interface components {
        * @description Active Caseload of the user
        * @example BXI
        */
-      activeCaseload?: components['schemas']['PrisonCaseloadDto']
+      activeCaseload?: components['schemas']['PrisonCaseloadDto'] | null
       /** @description Caseloads available for this user */
-      caseloads?: components['schemas']['PrisonCaseloadDto'][]
+      caseloads?: components['schemas']['PrisonCaseloadDto'][] | null
     }
     /** @description Linking a new General account to an existing admin user account */
     CreateLinkedGeneralUserRequest: {
@@ -1668,6 +2111,7 @@ export interface components {
        */
       adminUsername: string
     }
+    /** @description Details of the group to be created. */
     CreateGroupDto: {
       /**
        * @description Group Code
@@ -1680,6 +2124,7 @@ export interface components {
        */
       groupName: string
     }
+    /** @description Details of the child group to be created. */
     CreateChildGroupDto: {
       /**
        * @description Parent Group Code
@@ -1702,7 +2147,7 @@ export interface components {
        * @description Email address
        * @example nomis.user@someagency.justice.gov.uk
        */
-      email: string
+      email: string | null
     }
     /** @description Details of the user to be created. */
     NewUser: {
@@ -1728,8 +2173,9 @@ export interface components {
        *       "SITE_1_GROUP_2"
        *     ]
        */
-      groupCodes?: string[]
+      groupCodes?: string[] | null
     }
+    /** @description Details of the email domain to be created. */
     CreateEmailDomainDto: {
       /**
        * @description Email domain
@@ -1740,7 +2186,7 @@ export interface components {
        * @description Email domain description
        * @example CAREUK
        */
-      description?: string
+      description?: string | null
     }
     EmailDomainDto: {
       /** @description Email domain id */
@@ -1755,6 +2201,28 @@ export interface components {
        * @example CAREUK
        */
       description: string
+    }
+    /** @description Bulk user role additions request */
+    BulkUserRoleAdditionsRequest: {
+      /**
+       * @description JIRA reference
+       * @example ABC-1234
+       */
+      jiraReference: string
+      /**
+       * @description JIRA reference
+       * @example ABC-1234
+       */
+      roles: string[]
+    }
+    /** @description Bulk user role additions response */
+    BulkUserRoleAdditionsResponse: {
+      /**
+       * Format: uuid
+       * @description Id of the bulk user role additions job
+       * @example 123e4567-e89b-12d3-a456-426614174000
+       */
+      id: string
     }
     /** @description The update user request */
     UserAllowlistPatchRequest: {
@@ -1800,14 +2268,14 @@ export interface components {
        * @description Deprecated, use userId instead
        * @example 231232
        */
-      staffId?: number
+      staffId?: number | null
       /**
        * Current Active Caseload
        * @deprecated
        * @description Deprecated, retrieve from prison API rather than manage users
        * @example MDI
        */
-      activeCaseLoadId?: string
+      activeCaseLoadId?: string | null
       /**
        * User Id
        * @description Unique identifier for user, will be UUID for external users or staff ID for nomis users
@@ -1820,7 +2288,7 @@ export interface components {
        * @description Universally unique identifier for user, generated and stored in auth database for all users
        * @example 5105a589-75b3-4ca0-9433-b96228c1c8f3
        */
-      uuid?: string
+      uuid?: string | null
     }
     /** @description User Role */
     UserRole: {
@@ -1841,7 +2309,7 @@ export interface components {
        * @description Email
        * @example john.smith@digital.justice.gov.uk
        */
-      email?: string
+      email?: string | null
       /**
        * @description Verified email
        * @example true
@@ -1863,34 +2331,34 @@ export interface components {
        * @description Field in error
        * @example username
        */
-      field?: string
+      field?: string | null
     }
     AuthUserDto: {
       /**
        * @description User ID
        * @example 91229A16-B5F4-4784-942E-A484A97AC865
        */
-      userId?: string
+      userId?: string | null
       /**
        * @description Username
        * @example externaluser
        */
-      username?: string
+      username?: string | null
       /**
        * @description Email address
        * @example external.user@someagency.justice.gov.uk
        */
-      email?: string
+      email?: string | null
       /**
        * @description First name
        * @example External
        */
-      firstName?: string
+      firstName?: string | null
       /**
        * @description Last name
        * @example User
        */
-      lastName?: string
+      lastName?: string | null
       /**
        * @description Account is locked due to incorrect password attempts
        * @example true
@@ -1911,28 +2379,12 @@ export interface components {
        * @description Last time user logged in
        * @example 01/01/2001
        */
-      lastLoggedIn: string
+      lastLoggedIn: string | null
       /**
        * @description Authentication source
        * @example delius
        */
       source: string
-    }
-    PageDetails: {
-      sort: components['schemas']['PageSort']
-      /** Format: int32 */
-      offset: number
-      /** Format: int32 */
-      pageNumber: number
-      /** Format: int32 */
-      pageSize: number
-      paged: boolean
-      unpaged: boolean
-    }
-    PageSort: {
-      sorted: boolean
-      unsorted: boolean
-      empty: boolean
     }
     PagedResponseAuthUserDto: {
       content: components['schemas']['AuthUserDto'][]
@@ -1953,6 +2405,8 @@ export interface components {
       empty: boolean
     }
     User: {
+      /** @enum {string} */
+      authSource: 'auth' | 'azuread' | 'delius' | 'nomis' | 'none'
       username: string
     }
     /** @description User Role */
@@ -2009,7 +2463,11 @@ export interface components {
        * @example e287a472-700a-4523-8565-578147667966
        */
       id: string
-      /** @description NOMIS, nDelius or auth username (can also be an email) */
+      /**
+       * @description NOMIS, nDelius or auth username (can also be an email)
+       * @example TD00012
+       * @example eliseo.hassen@justice.gov.uk
+       */
       username: string
       /**
        * @description First name
@@ -2054,6 +2512,18 @@ export interface components {
        * @example SYNDYRBP1
        */
       lastUpdatedBy: string
+      /**
+       * @description The type of allowlist user
+       * @example DIGITAL
+       * @example GENERAL
+       * @enum {string}
+       */
+      userType: 'DIGITAL' | 'GENERAL'
+      /**
+       * @description The name of the approver for this access request
+       * @example Natilee Tiernan
+       */
+      approver: string
     }
     AdminTypeReturn: {
       adminTypeCode: string
@@ -2075,7 +2545,7 @@ export interface components {
        * @description Role Description
        * @example Allow Group Manager to administer the account within their groups
        */
-      roleDescription: string
+      roleDescription: string | null
       /** @description Administration Type */
       adminType: components['schemas']['AdminTypeReturn'][]
     }
@@ -2097,6 +2567,28 @@ export interface components {
       first: boolean
       empty: boolean
     }
+    DlqMessage: {
+      body: {
+        [key: string]: unknown
+      }
+      messageId: string
+      /** Format: int32 */
+      approximateReceiveCount?: number | null
+    }
+    SearchDlqResult: {
+      /** Format: int32 */
+      messagesFoundCount: number
+      /** Format: int32 */
+      messagesReturnedCount: number
+      messages: components['schemas']['DlqMessage'][]
+    }
+    GetDlqResult: {
+      /** Format: int32 */
+      messagesFoundCount: number
+      /** Format: int32 */
+      messagesReturnedCount: number
+      messages: components['schemas']['DlqMessage'][]
+    }
     PrisonUserDto: {
       /** @example RO_USER_TEST */
       username: string
@@ -2104,9 +2596,9 @@ export interface components {
        * Format: int64
        * @example 1234564789
        */
-      staffId: number
+      staffId: number | null
       /** @example ryanorton@justice.gov.uk */
-      email?: string
+      email?: string | null
       /** @example true */
       verified: boolean
       /** @example Ryan */
@@ -2116,7 +2608,7 @@ export interface components {
       /** @example Ryan Orton */
       name: string
       /** @example MDI */
-      activeCaseLoadId?: string
+      activeCaseLoadId?: string | null
     }
     /** @description Prison User Information */
     PrisonUserDetails: {
@@ -2145,11 +2637,11 @@ export interface components {
        * @description Active Caseload of the user
        * @example BXI
        */
-      activeCaseloadId?: string
+      activeCaseloadId?: string | null
       /**
        * @description Status of the user
        * @example OPEN
-       * @enum {string}
+       * @enum {string|null}
        */
       accountStatus?:
         | 'OPEN'
@@ -2161,6 +2653,7 @@ export interface components {
         | 'EXPIRED_GRACE_LOCKED_TIMED'
         | 'EXPIRED_LOCKED'
         | 'EXPIRED_GRACE_LOCKED'
+        | null
       /**
        * @description Type of user account
        * @example GENERAL
@@ -2171,32 +2664,32 @@ export interface components {
        * @description Email addresses of user
        * @example test@test.com
        */
-      primaryEmail?: string
+      primaryEmail?: string | null
       /** @description List of associated DPS Role Codes */
-      dpsRoleCodes?: string[]
+      dpsRoleCodes?: string[] | null
       /** @description List of user groups administered */
-      administratorOfUserGroups?: components['schemas']['PrisonUserGroupDetail'][]
+      administratorOfUserGroups?: components['schemas']['PrisonUserGroupDetail'][] | null
       /** @description Account is not locked */
-      accountNonLocked?: boolean
+      accountNonLocked?: boolean | null
       /** @description Credentials are not expired flag */
-      credentialsNonExpired?: boolean
+      credentialsNonExpired?: boolean | null
       /** @description User is enabled flag */
       enabled: boolean
       /** @description User is admin flag */
-      admin?: boolean
+      admin?: boolean | null
       /** @description User is active flag */
-      active: boolean
+      active: boolean | null
       /**
        * @description Staff Status
        * @example ACTIVE
        */
-      staffStatus?: string
+      staffStatus?: string | null
       /**
        * Format: date-time
        * @description Last logon date
        * @example 2023-01-01T12:13:14.123
        */
-      lastLogonDate?: string
+      lastLogonDate?: string | null
       /** Format: int64 */
       userId: number
       name: string
@@ -2207,6 +2700,13 @@ export interface components {
     PrisonUserGroupDetail: {
       id: string
       name: string
+    }
+    /** @description Whether a local administrator looks after a user */
+    PrisonUserAdministeredBy: {
+      username: string
+      localAdministratorUsername: string
+      /** @description True if the user belongs to a local admin authority the local administrator manages */
+      administered: boolean
     }
     PagedResponsePrisonUserSearchSummary: {
       content: components['schemas']['PrisonUserSearchSummary'][]
@@ -2233,23 +2733,26 @@ export interface components {
       firstName: string
       lastName: string
       active: boolean
-      status?: string
+      status?: string | null
       locked: boolean
       expired: boolean
-      activeCaseload?: components['schemas']['PrisonCaseload']
+      activeCaseload?: components['schemas']['PrisonCaseload'] | null
       /** Format: int32 */
       dpsRoleCount: number
-      email?: string
+      email?: string | null
       staffStatus: string
     }
-    PrisonUserSummary: {
+    PrisonUserDownloadSummary: {
       username: string
       staffId: string
       firstName: string
       lastName: string
       active: boolean
-      activeCaseload?: components['schemas']['PrisonCaseload']
-      email?: string
+      activeCaseload?: components['schemas']['PrisonCaseload'] | null
+      email?: string | null
+      status?: string | null
+      /** Format: int32 */
+      dpsRoleCount?: number | null
     }
     /** @description Summary User Information with Email Address */
     PrisonAdminUserSummary: {
@@ -2259,7 +2762,7 @@ export interface components {
       firstName: string
       lastName: string
       active: boolean
-      /** @enum {string} */
+      /** @enum {string|null} */
       status?:
         | 'OPEN'
         | 'EXPIRED'
@@ -2270,14 +2773,15 @@ export interface components {
         | 'EXPIRED_GRACE_LOCKED_TIMED'
         | 'EXPIRED_LOCKED'
         | 'EXPIRED_GRACE_LOCKED'
+        | null
       locked: boolean
       expired: boolean
-      activeCaseload?: components['schemas']['PrisonCaseload']
+      activeCaseload?: components['schemas']['PrisonCaseload'] | null
       /** Format: int32 */
       dpsRoleCount: number
-      email?: string
+      email?: string | null
       groups: components['schemas']['PrisonUserGroupDetail'][]
-      staffStatus?: string
+      staffStatus?: string | null
     }
     /** @description Notification message */
     NotificationMessage: {
@@ -2318,7 +2822,7 @@ export interface components {
       roleName: string
       /**
        * @description automatic
-       * @example TRUE
+       * @example true
        */
       automatic: boolean
     }
@@ -2346,8 +2850,8 @@ export interface components {
       enabled: boolean
       verified: boolean
       /** Format: date-time */
-      lastLoggedIn?: string
-      inactiveReason?: string
+      lastLoggedIn?: string | null
+      inactiveReason?: string | null
       /** @enum {string} */
       authSource: 'auth' | 'azuread' | 'delius' | 'nomis' | 'none'
     }
@@ -2367,7 +2871,7 @@ export interface components {
        * @description Email address
        * @example external.user@someagency.justice.gov.uk
        */
-      email?: string
+      email?: string | null
       /**
        * @description First name
        * @example External
@@ -2398,12 +2902,12 @@ export interface components {
        * @description Last time user logged in
        * @example 01/01/2001
        */
-      lastLoggedIn: string
+      lastLoggedIn: string | null
       /**
        * @description Inactive reason
        * @example Left department
        */
-      inactiveReason: string
+      inactiveReason: string | null
     }
     PagedResponseExternalUserDetailsDto: {
       content: components['schemas']['ExternalUserDetailsDto'][]
@@ -2427,6 +2931,104 @@ export interface components {
       groupCode: string
       groupName: string
     }
+    /** @description Bulk user role additions job summary */
+    BulkUserRoleAdditionsJobSummary: {
+      /**
+       * Format: uuid
+       * @description Id of the bulk user role additions job
+       * @example 123e4567-e89b-12d3-a456-426614174000
+       */
+      id: string
+      /**
+       * @description The JIRA reference of the user role additions job
+       * @example ABC-1234
+       */
+      jiraReference: string
+      /**
+       * @description The status of the user role additions job
+       * @example PENDING
+       */
+      status: string
+      /**
+       * @description The user who requested the user role additions job
+       * @example USER ONE
+       */
+      requestedBy: string
+      /**
+       * Format: date-time
+       * @description The date and time when the user role additions job was requested
+       * @example 2026-05-11T16:32:05
+       */
+      requestDateTime: string
+    }
+    PagedResponseBulkUserRoleAdditionsJobSummary: {
+      content: components['schemas']['BulkUserRoleAdditionsJobSummary'][]
+      pageable: components['schemas']['PageDetails']
+      last: boolean
+      /** Format: int32 */
+      totalPages: number
+      /** Format: int64 */
+      totalElements: number
+      /** Format: int32 */
+      size: number
+      /** Format: int32 */
+      number: number
+      sort: components['schemas']['PageSort']
+      /** Format: int32 */
+      numberOfElements: number
+      first: boolean
+      empty: boolean
+    }
+    /** @description Bulk user role additions job details */
+    BulkUserRolesAdditionsDetails: {
+      /**
+       * Format: uuid
+       * @description The unique identifier of the bulk user role additions job
+       * @example 123e4567-e89b-12d3-a456-426614174000
+       */
+      id: string
+      /**
+       * @description The Jira Reference for the bulk user role additions job
+       * @example Jira1234
+       */
+      jiraReference: string
+      /**
+       * @description The current status of the bulk user role additions job
+       * @example PENDING | COMPLETE
+       * @enum {string}
+       */
+      status: 'PENDING' | 'COMPLETE'
+      /**
+       * @description The user that requested the bulk user role additions job
+       * @example someUsername
+       */
+      requestedBy: string
+      /**
+       * Format: date-time
+       * @description The date time the bulk user role additions job was submitted
+       * @example 2026-06-01T11:11:11
+       */
+      requestDateTime: string
+      /**
+       * Format: int64
+       * @description The total number of assignments for the user role additions job
+       * @example 10
+       */
+      totalCount: number
+      /**
+       * Format: int64
+       * @description The current number of successful assignments for the user role additions job
+       * @example 1
+       */
+      successCount: number
+      /**
+       * Format: int64
+       * @description The current number of errored assignments for the user role additions job
+       * @example 1
+       */
+      errorCount: number
+    }
+    StreamingResponseBody: unknown
   }
   responses: never
   parameters: never
@@ -2436,6 +3038,55 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
+  updateMyActiveCaseload: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ActiveCaseLoad']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Invalid username or password */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description the user does not have permission to view the caseload. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
   amendRoleName: {
     parameters: {
       query?: never
@@ -2624,6 +3275,122 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  retryDlq: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dlqName: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RetryDlqResult']
+        }
+      }
+    }
+  }
+  retryDlqMessages: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dlqName: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RetryDlqMessagesBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RetryDlqMessagesResult']
+        }
+      }
+    }
+  }
+  retryAllDlqs: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RetryDlqResult'][]
+        }
+      }
+    }
+  }
+  purgeQueue: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        queueName: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PurgeQueueResult']
+        }
+      }
+    }
+  }
+  deleteDlqMessages: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dlqName: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeleteDlqMessagesBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['DeleteDlqMessagesResult']
         }
       }
     }
@@ -3460,6 +4227,68 @@ export interface operations {
       }
     }
   }
+  usersHaveIMSRole: {
+    parameters: {
+      query?: {
+        /**
+         * @description The page to return, starting at 0.
+         * @example 0
+         */
+        page?: number
+        /**
+         * @description Usernames per page, from 1 to 50
+         * @example 10
+         */
+        size?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UsersHaveRoleRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PagedResponseUserHasRoleResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden. Requires authorisation with correct role. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
   getAllAllowlistUsers: {
     parameters: {
       query: {
@@ -3467,6 +4296,8 @@ export interface operations {
         name?: string
         /** @description Expired or Active filter */
         status?: 'ACTIVE' | 'EXPIRED' | 'ALL'
+        /** @description Digital or General user filter */
+        userType?: 'DIGITAL' | 'GENERAL'
         pageable: components['schemas']['Pageable']
       }
       header?: never
@@ -3574,7 +4405,7 @@ export interface operations {
   getRoles: {
     parameters: {
       query?: {
-        adminTypes?: ('DPS_LSA' | 'DPS_ADM' | 'EXT_ADM')[]
+        adminTypes?: ('DPS_LSA' | 'DPS_ADM' | 'EXT_ADM' | 'IMS_HIDDEN')[]
       }
       header?: never
       path?: never
@@ -4119,6 +4950,59 @@ export interface operations {
         }
       }
       /** @description Incorrect permissions to add caseloads to account */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  findUsersByUsernames: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': string[]
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: components['schemas']['PrisonUserBasicDetails']
+          }
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden. Requires authorisation with correct role. */
       403: {
         headers: {
           [name: string]: unknown
@@ -4802,6 +5686,124 @@ export interface operations {
       }
     }
   }
+  getUserRoleAdditionsJobs: {
+    parameters: {
+      query?: {
+        /**
+         * @description If provided, only results containing this string in the JIRA reference number or requested by will be returned.
+         * @example ABC-123
+         */
+        search?: string
+        /**
+         * @description The number of the page requested.
+         * @example 1
+         */
+        pageNumber?: number
+        /**
+         * @description The number of results that make up a single page.
+         * @example 20
+         */
+        pageSize?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PagedResponseBulkUserRoleAdditionsJobSummary']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden. Requires authorisation with correct role. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  createUserRoleAdditionsJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          userCsv: string
+          bulkJobDetails: components['schemas']['BulkUserRoleAdditionsRequest']
+        }
+      }
+    }
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['BulkUserRoleAdditionsResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden. Requires authorisation with correct role. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
   updateUserAccess: {
     parameters: {
       query?: never
@@ -5398,7 +6400,7 @@ export interface operations {
         sort?: string
         roleName?: string
         roleCode?: string
-        adminTypes?: ('DPS_LSA' | 'DPS_ADM' | 'EXT_ADM')[]
+        adminTypes?: ('DPS_LSA' | 'DPS_ADM' | 'EXT_ADM' | 'IMS_HIDDEN')[]
       }
       header?: never
       path?: never
@@ -5480,6 +6482,55 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  searchDlqMessages: {
+    parameters: {
+      query?: {
+        filter?: string
+        maxMessages?: number
+      }
+      header?: never
+      path: {
+        dlqName: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['SearchDlqResult']
+        }
+      }
+    }
+  }
+  getDlqMessages: {
+    parameters: {
+      query?: {
+        maxMessages?: number
+      }
+      header?: never
+      path: {
+        dlqName: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['GetDlqResult']
         }
       }
     }
@@ -5587,10 +6638,65 @@ export interface operations {
       }
     }
   }
+  findUserAdministeredBy: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The username of the user. */
+        username: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PrisonUserAdministeredBy']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden. Requires authorisation with correct role. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
   getUsers: {
     parameters: {
-      query: {
-        pageRequest: components['schemas']['Pageable']
+      query?: {
+        /** @description Zero-based page index (0..N) */
+        page?: number
+        /** @description The size of the page to be returned */
+        size?: number
+        /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+        sort?: string[]
         /**
          * @description Filter results by name (first name and/or last name in any order), username or email address.
          * @example Raj
@@ -5681,7 +6787,12 @@ export interface operations {
   getUsersByCaseloadAndRole: {
     parameters: {
       query: {
-        pageRequest: components['schemas']['Pageable']
+        /** @description Zero-based page index (0..N) */
+        page?: number
+        /** @description The size of the page to be returned */
+        size?: number
+        /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+        sort?: string[]
         /**
          * @description Filter results by user's currently active caseload i.e. the one they have currently selected
          * @example MDI
@@ -5782,7 +6893,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          '*/*': components['schemas']['PrisonUserSummary'][]
+          '*/*': components['schemas']['PrisonUserDownloadSummary'][]
         }
       }
     }
@@ -5848,6 +6959,59 @@ export interface operations {
       }
     }
   }
+  getUserDetailsByEmail: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /**
+         * @description Email
+         * @example bob@justice.gov.uk
+         */
+        email: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PrisonUserDetails'][]
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden. Requires authorisation with correct role. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
   getNotificationBannerMessage: {
     parameters: {
       query?: never
@@ -5883,6 +7047,53 @@ export interface operations {
       }
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  getCRSGroups: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All CRS Groups Returned */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserGroupDto'][]
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden. Requires authorisation with correct role. */
+      403: {
         headers: {
           [name: string]: unknown
         }
@@ -6273,6 +7484,37 @@ export interface operations {
       }
     }
   }
+  searchForCrsGroupMembers: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        crsgroupcode: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ExternalUserDetailsDto'][]
+        }
+      }
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
   domain: {
     parameters: {
       query?: never
@@ -6378,6 +7620,104 @@ export interface operations {
       }
       /** @description Email domain not found */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  getUserRoleAdditionsJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['BulkUserRolesAdditionsDetails']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden. Requires authorisation with correct role. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  getUserRoleAdditionsCsvDownload: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['StreamingResponseBody']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden. Requires authorisation with correct role. */
+      403: {
         headers: {
           [name: string]: unknown
         }

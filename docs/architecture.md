@@ -111,7 +111,7 @@ receives.
 | `server/middleware/` | Session, CSRF, auth, role checks, current user, system token refresh, frontend components. |
 | `server/routes/` | Five route groups plus `api.js`. |
 | `server/services/` | Business logic. |
-| `server/types/` | `express.d.ts` augmentations, domain types, and generated OpenAPI types for three upstream APIs. |
+| `server/@types/` | `express.d.ts` augmentations, domain types, and generated OpenAPI types for three upstream APIs. |
 | `server/utils/` | Nunjucks setup, pagination, HMAC URL signing, date helpers, App Insights. |
 | `server/views/` | Nunjucks templates — `formPages/` for the report wizard, `pages/` for everything else. |
 

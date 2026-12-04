@@ -1,4 +1,4 @@
-import { AgencyId } from '../types/uof'
+import type { AgencyId } from '../@types/uof'
 import logger from '../../log'
 import { Prison, PrisonLocation } from '../data/prisonClientTypes'
 import config from '../config'

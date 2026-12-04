@@ -8,7 +8,7 @@ export default class IncidentsRoutes {
     private readonly reportDetailBuilder: ReportDataBuilder,
   ) {}
 
-  redirectToHomePage: RequestHandler = async (req, res): Promise<void> => {
+  redirectToHomePage: RequestHandler = async (_req, res): Promise<void> => {
     const location = res.locals.user.isReviewer ? '/not-completed-incidents' : '/your-statements'
     res.redirect(location)
   }

@@ -1,4 +1,4 @@
-import type { AgencyId } from '../types/uof'
+import type { AgencyId } from '../@types/uof'
 import type {
   IncidentSearchQuery,
   IncompleteReportSummary,

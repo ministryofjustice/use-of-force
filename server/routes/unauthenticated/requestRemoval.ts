@@ -65,10 +65,10 @@ export default class RemovalRequest {
     return res.redirect(paths.removalRequested())
   }
 
-  viewConfirmation: RequestHandler = (req, res) => res.render(`pages/statement/removal-requested.html`)
+  viewConfirmation: RequestHandler = (_req, res) => res.render(`pages/statement/removal-requested.html`)
 
-  viewAlreadyRemoved: RequestHandler = (req, res) => res.render(`pages/statement/already-removed.html`)
+  viewAlreadyRemoved: RequestHandler = (_req, res) => res.render(`pages/statement/already-removed.html`)
 
-  viewRemovalAlreadyRequested: RequestHandler = (req, res) =>
+  viewRemovalAlreadyRequested: RequestHandler = (_req, res) =>
     res.render('pages/statement/removal-already-requested.html')
 }

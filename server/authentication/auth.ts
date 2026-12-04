@@ -37,7 +37,7 @@ export function initialisePassportStrategy(signInService) {
       state: true,
       customHeaders: { Authorization: generateOauthClientToken() },
     },
-    (accessToken, refreshToken, params, profile, done) => {
+    (accessToken, _refreshToken, params, _profile, done) => {
       const user = signInService.getUser(accessToken, params.user_name)
       return done(null, user)
     },

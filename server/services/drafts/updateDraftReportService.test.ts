@@ -1,7 +1,7 @@
 import { PrisonClient, DraftReportClient, IncidentClient } from '../../data'
 import { InmateDetail } from '../../data/prisonClientTypes'
 import ReportLogClient from '../../data/reportLogClient'
-import { LoggedInUser } from '../../types/uof'
+import { LoggedInUser } from '../../@types/uof'
 import UpdateDraftReportService from './updateDraftReportService'
 import AuthService from '../authService'
 
