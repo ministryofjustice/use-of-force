@@ -104,9 +104,9 @@ export default class ReviewerRoutes {
 
     return res.render('pages/reviewer/view-statement', {
       data: {
+        ...statement,
         displayName,
         offenderNo,
-        ...statement,
         lastTrainingMonth: moment.months(statement.lastTrainingMonth),
       },
     })

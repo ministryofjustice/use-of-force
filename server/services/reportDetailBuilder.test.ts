@@ -84,6 +84,7 @@ describe('Build details', () => {
 
     const result = await reportDetailBuilder.build('Bob', report)
 
+    expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'Bob')
     expect(result).toStrictEqual({
       bookingId: 33,
       evidence: {

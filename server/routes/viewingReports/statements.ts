@@ -73,9 +73,9 @@ export default class StatementsRoutes {
       errors,
       data: {
         reportId,
+        ...statement,
         displayName,
         offenderNo,
-        ...statement,
         months: moment.months().map((month, i) => ({ value: i, label: month })),
       },
       pageTitle: 'Your use of force statement',
@@ -122,9 +122,9 @@ export default class StatementsRoutes {
       errors,
       data: {
         reportId,
+        ...statement,
         displayName,
         offenderNo,
-        ...statement,
         lastTrainingMonth: moment.months(statement.lastTrainingMonth),
       },
     })
@@ -161,9 +161,9 @@ export default class StatementsRoutes {
     res.render('pages/statement/your-statement', {
       data: {
         reportId,
+        ...statement,
         displayName,
         offenderNo,
-        ...statement,
         lastTrainingMonth: moment.months(statement.lastTrainingMonth),
       },
     })
@@ -183,9 +183,9 @@ export default class StatementsRoutes {
     return res.render('pages/statement/add-comment-to-statement', {
       data: {
         reportId,
+        ...statement,
         displayName,
         offenderNo,
-        ...statement,
         lastTrainingMonth: moment.months(statement.lastTrainingMonth),
       },
     })
