@@ -1,5 +1,5 @@
 import { DraftReportClient, PrisonRegisterClient, ManageUsersApiClient } from '../../data'
-import { FoundUserResult } from '../../types/uof'
+import { FoundUserResult } from '../../@types/uof'
 import { DraftInvolvedStaffService } from './draftInvolvedStaffService'
 import UserService from '../userService'
 

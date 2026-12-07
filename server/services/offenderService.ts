@@ -26,7 +26,7 @@ export default class OffenderService {
         return []
       }
 
-      const displayName = `${properCaseName(result.firstName)} ${properCaseName(result.lastName)}`
+      const displayName = `${properCaseName(result.firstName ?? '')} ${properCaseName(result.lastName ?? '')}`.trim()
       const dateOfBirth = moment(result.dateOfBirth).format('YYYY-MM-DD')
       return {
         displayName,
@@ -79,8 +79,8 @@ export default class OffenderService {
     return this.prisonClient.getOffenderImage(bookingId, token)
   }
 
-  private fullName({ firstName, lastName }): string {
-    return `${properCaseName(lastName)}, ${properCaseName(firstName)}`
+  private fullName({ firstName, lastName }: { firstName?: string | null; lastName?: string | null }): string {
+    return `${properCaseName(lastName ?? '')}, ${properCaseName(firstName ?? '')}`.trim()
   }
 
   async getOffenderNames(token: string, offenderNos: string[]): Promise<{ [offenderNo: string]: string }> {

@@ -1,14 +1,12 @@
-import { Error } from '../types/uof'
+import type { Error } from '../@types/uof'
 
-function unauthorisedError() {
-  /** @type {any} */
+function unauthorisedError(): Error {
   const error: Error = new Error('Unauthorised access')
   error.status = 401
   return error
 }
 
-function forbiddenError() {
-  /** @type {any} */
+function forbiddenError(): Error {
   const error: Error = new Error('Forbidden access')
   error.status = 403
   return error

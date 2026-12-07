@@ -1,7 +1,7 @@
 import { SearchForm } from '../data/prisonerSearchClient'
 import { properCaseFullName } from '../utils/utils'
 import { PrisonRegisterClient, PrisonerSearchClient } from '../data'
-import { PrisonerSearchApiPrisoner } from '../types/prisonerSearchApi/prisonerSearchTypes'
+import type { PrisonerSearchApiPrisoner } from '../@types/prisonerSearchApi/prisonerSearchTypes'
 import AuthService from './authService'
 
 export type Prison = {

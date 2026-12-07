@@ -17,7 +17,7 @@ import evidenceConfig, { QUESTION_ID as EQID } from '../config/edit/evidenceConf
 import reasonsForUoFConfig, { QUESTION_ID as RFUOFQID, REASON_DESCRIPTION } from '../config/edit/reasonsForUoFConfig'
 import useOfForceDetailsConfig, { QUESTION_ID as UOFDQID } from '../config/edit/useOfForceDetailsConfig'
 import { excludeEmptyValuesThenTrim } from '../utils/utils'
-import { LoggedInUser } from '../types/uof'
+import type { LoggedInUser } from '../@types/uof'
 import { PersistData } from './editReports/types/reportEditServiceTypes'
 import compareIncidentDetailsEditWithReport from './editReports/incidentDetails'
 import compareRelocationAndInjuriesEditWithReport from './editReports/relocationAndInjuries'

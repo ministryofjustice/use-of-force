@@ -1,7 +1,7 @@
 import { addWeeks, addDays, subDays, startOfDay, endOfDay } from 'date-fns'
 import moment from 'moment'
 import { DraftReportClient } from '../../data'
-import type { LoggedInUser, FoundUserResult } from '../../types/uof'
+import type { LoggedInUser, FoundUserResult } from '../../@types/uof'
 import UserService from '../userService'
 import { DraftInvolvedStaffService } from './draftInvolvedStaffService'
 import DraftReportService, { AddStaffResult } from './draftReportService'

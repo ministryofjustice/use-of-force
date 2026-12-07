@@ -3,7 +3,7 @@ import { NonResidentialServiceType } from '../config/types'
 
 import BaseApiClient from './baseApiClient'
 import config from '../config'
-import { LocationInPrison } from '../types/locationsApi/locationsInPrisonTypes'
+import type { LocationInPrison } from '../@types/locationsApi/locationsInPrisonTypes'
 
 export default class LocationClient extends BaseApiClient {
   protected static config() {

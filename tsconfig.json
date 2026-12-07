@@ -1,23 +1,31 @@
 {
+  "extends": "@tsconfig/node26/tsconfig.json",
   "compileOnSave": true,
   "compilerOptions": {
-    "target": "es2021",
-    "lib": ["es2022"],
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "isolatedModules": true,
     "outDir": "./dist",
     "sourceMap": true,
-    "skipLibCheck": true,
     "noEmit": false,
     "allowJs": true,
     "checkJs": true,
+    "strict": false,
+    "noUnusedParameters": true,
     "resolveJsonModule": true,
-    "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "ignoreDeprecations": "5.0",
-    "baseUrl": "",
-    "types": ["node", "jest", "mocha", "cypress"]
+    "noImplicitAny": false,
+    "experimentalDecorators": true,
+    "typeRoots": ["./server/@types", "./node_modules/@types"],
+    "types": ["node", "jest"],
+    "rootDir": "."
   },
-  "exclude": ["node_modules", "assets/**/*.js", "integration-tests", "db-tooling", "cypress.config.ts", "dist", "coverage"],
+  "exclude": [
+    "node_modules",
+    "assets/**/*.js",
+    "integration-tests",
+    "db-tooling",
+    "cypress.config.ts",
+    "dist",
+    "coverage"
+  ],
   "include": ["**/*.js", "**/*.ts"]
 }
