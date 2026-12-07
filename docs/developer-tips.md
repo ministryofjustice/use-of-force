@@ -124,7 +124,7 @@ Don't add quotes or spaces to that file.
 | `send-reminders` | Runs the reminder job locally. Forces `DB_PORT=5433`. |
 | `security_audit` | `audit-ci` against `audit-ci.json`. |
 | `record-build-info` | Writes `build-info.json`. Used by the Docker build. |
-| `generate-prisoner-search-api-types` | Regenerates `server/types/prisonerSearchApi/index.d.ts` from the dev environment's OpenAPI spec. |
+| `generate-prisoner-search-api-types` | Regenerates `server/@types/prisonerSearchApi/index.d.ts` from the dev environment's OpenAPI spec. |
 | `generate-locations-api-types` | Same, for locations-inside-prison. |
 | `generate-manage-users-api-types` | Same, for manage-users. |
 | `precommit:secrets` / `:lint` / `:verify` | Run by the husky hook. |
@@ -202,7 +202,7 @@ check before assuming a modern API is available:
 | express | 4.x | Not v5. |
 | knex | 2.x | Migrations only. A major behind. |
 | helmet | 6 | |
-| `@ministryofjustice/hmpps-azure-telemetry` | 1.1 | OpenTelemetry-based; replaces the old `applicationinsights` v2 SDK. |
+| `@ministryofjustice/hmpps-azure-telemetry` | 2.0 | Uses OpenTelemetry SDK 3. The Azure Monitor exporter still depends on SDK 2. |
 | eslint | 8 + typescript-eslint 5 | Legacy `.eslintrc.json`, not flat config. |
 | `@types/node` | 18 | While running Node 22+. |
 | moment **and** date-fns | both present | New code should use date-fns. |

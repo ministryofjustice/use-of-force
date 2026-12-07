@@ -6,7 +6,7 @@ import {
   IncidentCountByGroup,
   invertGroupings,
 } from '../incidentCountAggregator/aggregatorFunctions'
-import { OffenderNoWithIncidentDate } from '../../../types/uof'
+import { OffenderNoWithIncidentDate } from '../../../@types/uof'
 import { PrisonerDetail } from '../../../data/prisonClientTypes'
 
 /**

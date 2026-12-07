@@ -1,4 +1,4 @@
-import { PrisonerSearchApiPrisoner } from '../types/prisonerSearchApi/prisonerSearchTypes'
+import type { PrisonerSearchApiPrisoner } from '../@types/prisonerSearchApi/prisonerSearchTypes'
 import BaseApiClient from './baseApiClient'
 import config from '../config'
 

@@ -111,7 +111,7 @@ describe('GET /check-your-answers', () => {
     return request(app)
       .get('/report/-35/check-your-answers')
       .expect(200)
-      .expect(res => {
+      .expect(_res => {
         expect(nomisMappingService.getDpsLocationDetailsHavingCorrespondingNomisLocationId).toHaveBeenCalledWith(
           'user1-system-token',
           123456,
@@ -129,7 +129,7 @@ describe('GET /check-your-answers', () => {
     return request(app)
       .get('/report/-35/check-your-answers')
       .expect(200)
-      .expect(res => {
+      .expect(_res => {
         expect(draftReportService.updateLocationId).toHaveBeenCalled()
       })
   })
@@ -144,7 +144,7 @@ describe('GET /check-your-answers', () => {
     return request(app)
       .get('/report/-35/check-your-answers')
       .expect(200)
-      .expect(res => {
+      .expect(_res => {
         expect(nomisMappingService.getDpsLocationDetailsHavingCorrespondingNomisLocationId).not.toHaveBeenCalled()
       })
   })

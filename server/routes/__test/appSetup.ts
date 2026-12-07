@@ -114,7 +114,7 @@ const appSetup = (
   app.get('*', auditPageView(auditService))
   app.use(unauthenticated)
   app.use(authenticated)
-  app.use((req, res, next) => {
+  app.use((_req, _res, next) => {
     next(createError(404, 'Not found'))
   })
   app.use(errorHandler(isProduction))

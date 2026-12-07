@@ -2,7 +2,7 @@ import { PrisonRegisterClient, LocationClient } from '../data'
 import type { Prison } from '../data/prisonClientTypes'
 import LocationService from './locationService'
 import config from '../config'
-import { LocationInPrison } from '../types/locationsApi/locationsInPrisonTypes'
+import type { LocationInPrison } from '../@types/locationsApi/locationsInPrisonTypes'
 
 jest.mock('../data')
 jest.mock('../config')
