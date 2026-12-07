@@ -11,6 +11,7 @@ import {
   ReportEdit,
   AnonReportSummary,
   NotificationReminder,
+  PrisonerIdentifiers,
 } from './incidentClientTypes'
 import { PageResponse, buildPageResponse, HasTotalCount, offsetAndLimitForPage } from '../utils/page'
 import ReportLogClient from './reportLogClient'
@@ -55,6 +56,7 @@ export default class IncidentClient {
           , reporter_name "reporterName"
           , form_response "form"
           , booking_id "bookingId"
+          , offender_no "offenderNo"
           , status "status"
           from v_report r
           where r.user_id = $1 and r.id = $2`,
@@ -63,10 +65,11 @@ export default class IncidentClient {
     return results.rows[0]
   }
 
-  async getBookingId(reportId: number): Promise<Record<'bookingId', string>> {
+  async getPrisonerIdentifiers(reportId: number): Promise<PrisonerIdentifiers> {
     const results = await this.query({
       text: `select
-          booking_id "bookingId"
+          offender_no "offenderNo"
+          , booking_id "bookingId"
           from report r
           where r.id = $1`,
       values: [reportId],
@@ -118,6 +121,7 @@ export default class IncidentClient {
           , reporter_name "reporterName"
           , form_response "form"
           , booking_id    "bookingId"
+          , offender_no   "offenderNo"
           , status
           from v_report r
           where r.id = $1`,

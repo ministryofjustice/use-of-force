@@ -13,6 +13,7 @@ export type StatementSummary = {
 export type Statement = {
   id: number
   bookingId: number
+  offenderNo: string
   incidentDate: Date
   lastTrainingMonth?: number
   lastTrainingYear?: number
@@ -52,6 +53,7 @@ export type ReviewerStatement = {
   isSubmitted: boolean
   isRemovalRequested: boolean
   bookingId: number
+  offenderNo: string
   incidentDate: Date
   lastTrainingMonth: number
   lastTrainingYear: number

@@ -70,7 +70,7 @@ export default class ReportDataBuilder {
       agencyId: prisonId,
       status,
     } = report
-    const offenderDetail = await this.offenderService.getOffenderDetails(bookingId, token)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, currentUsername)
     const incidentLocationId = await this.getLocationId(token, form)
     const locationDescription = await this.locationService.getLocation(token, incidentLocationId)
     const involvedStaff = await this.involvedStaffService.getInvolvedStaff(id)

@@ -3,6 +3,7 @@ import OffenderService from './offenderService'
 import { PrisonClient, PrisonerSearchClient } from '../data'
 import { InmateDetail } from '../data/prisonClientTypes'
 import AuthService from './authService'
+import { PrisonerSearchApiPrisoner } from '../types/prisonerSearchApi/prisonerSearchTypes'
 
 const token = 'token-1'
 jest.mock('../data')
@@ -23,6 +24,7 @@ afterEach(() => {
   prisonClient.getOffenderDetails.mockReset()
   prisonClient.getOffenderImage.mockReset()
   prisonerSearchClient.getPrisonerNames.mockReset()
+  prisonerSearchClient.getPrisonerDetails.mockReset()
 })
 
 describe('getOffenderDetails', () => {
@@ -46,6 +48,57 @@ describe('getOffenderDetails', () => {
     await service.getOffenderDetails('12345', 'user1')
 
     expect(prisonClient.getOffenderDetails).toHaveBeenCalledWith('12345', token)
+  })
+})
+
+describe('getPrisonerDetails', () => {
+  const prisoner = { offenderNo: 'A1234AA', bookingId: 1001 }
+
+  it('looks the prisoner up in Prisoner Search by prison number', async () => {
+    prisonerSearchClient.getPrisonerDetails.mockResolvedValue({
+      prisonerNumber: 'A1234AA',
+      bookingId: '2002',
+      firstName: 'SAM',
+      lastName: 'SMITH',
+      dateOfBirth: '1980-12-31',
+      status: 'ACTIVE IN',
+      prisonId: 'MDI',
+      prisonName: 'Moorland (HMP & YOI)',
+      cellLocation: '1-1-001',
+    } as PrisonerSearchApiPrisoner)
+
+    const result = await service.getPrisonerDetails(prisoner, 'user1')
+
+    expect(prisonerSearchClient.getPrisonerDetails).toHaveBeenCalledWith('A1234AA', token)
+    expect(prisonClient.getOffenderDetails).not.toHaveBeenCalled()
+    expect(result).toEqual({
+      displayName: 'Sam Smith',
+      firstName: 'SAM',
+      lastName: 'SMITH',
+      offenderNo: 'A1234AA',
+      dateOfBirth: '1980-12-31',
+      status: 'ACTIVE IN',
+      agencyId: 'MDI',
+      assignedLivingUnit: { agencyId: 'MDI', agencyName: 'Moorland (HMP & YOI)', description: '1-1-001' },
+      bookingId: 1001,
+    })
+  })
+
+  it('falls back to the booking when Prisoner Search does not know the prison number', async () => {
+    prisonerSearchClient.getPrisonerDetails.mockRejectedValue({ status: 404 })
+    prisonClient.getOffenderDetails.mockResolvedValue({ offenderNo: 'A9999ZZ', firstName: 'SAM', lastName: 'SMITH' })
+
+    const result = await service.getPrisonerDetails(prisoner, 'user1')
+
+    expect(prisonClient.getOffenderDetails).toHaveBeenCalledWith(1001, token)
+    expect(result).toEqual(expect.objectContaining({ offenderNo: 'A9999ZZ', displayName: 'Sam Smith' }))
+  })
+
+  it('does not fall back for other errors', async () => {
+    prisonerSearchClient.getPrisonerDetails.mockRejectedValue({ status: 500 })
+
+    await expect(service.getPrisonerDetails(prisoner, 'user1')).rejects.toEqual({ status: 500 })
+    expect(prisonClient.getOffenderDetails).not.toHaveBeenCalled()
   })
 })
 

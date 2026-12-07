@@ -72,6 +72,7 @@ const statements = [
     isSubmitted: true,
     isRemovalRequested: false,
     bookingId: 159466,
+    offenderNo: 'A1234AA',
     incidentDate: new Date('2025-06-23T07:00:00.000Z'),
     lastTrainingMonth: 1,
     lastTrainingYear: 2025,

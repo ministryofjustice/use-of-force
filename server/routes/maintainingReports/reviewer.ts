@@ -62,8 +62,7 @@ export default class ReviewerRoutes {
     const { reportId } = req.params
 
     const report = await this.reviewService.getReport(parseInt(reportId, 10))
-    const { bookingId } = report
-    const offenderDetail = await this.offenderService.getOffenderDetails(bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
 
     const reportDetail = await this.reportDetailBuilder.build(res.locals.user.username, report)
 
@@ -74,8 +73,8 @@ export default class ReviewerRoutes {
     const { reportId } = req.params
     const report = await this.reviewService.getReport(parseInt(reportId, 10))
 
-    const { bookingId, reporterName, submittedDate } = report
-    const offenderDetail = await this.offenderService.getOffenderDetails(bookingId, res.locals.user.username)
+    const { reporterName, submittedDate } = report
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
 
     const statements = await this.reviewService.getStatements(
       await this.authService.getSystemClientToken(res.locals.user.username),
@@ -100,7 +99,7 @@ export default class ReviewerRoutes {
       parseInt(statementId, 10),
     )
 
-    const offenderDetail = await this.offenderService.getOffenderDetails(statement.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(statement, res.locals.user.username)
     const { displayName, offenderNo } = offenderDetail
 
     return res.render('pages/reviewer/view-statement', {

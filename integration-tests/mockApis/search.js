@@ -24,6 +24,33 @@ module.exports = {
     })
   },
 
+  // Takes an offender in the shape the specs use and answers the Prisoner Search lookup by prison number
+  stubPrisonerDetails: details => {
+    return stubFor({
+      request: {
+        method: 'GET',
+        urlPath: `/search/prisoner/${details.offenderNo}`,
+      },
+      response: {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json;charset=UTF-8',
+        },
+        jsonBody: {
+          prisonerNumber: details.offenderNo,
+          bookingId: String(details.bookingId),
+          firstName: details.firstName,
+          lastName: details.lastName,
+          dateOfBirth: details.dateOfBirth,
+          status: details.status,
+          prisonId: details.agencyId,
+          prisonName: details.assignedLivingUnit?.agencyName,
+          cellLocation: details.assignedLivingUnit?.description,
+        },
+      },
+    })
+  },
+
   stubSearch: ({ query, results }) => {
     return stubFor({
       request: {

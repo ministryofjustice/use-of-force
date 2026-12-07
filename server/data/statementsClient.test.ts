@@ -42,6 +42,7 @@ test('getStatementForUser', () => {
   expect(query).toHaveBeenCalledWith({
     text: `select s.id
             ,      r.booking_id             "bookingId"
+            ,      r.offender_no            "offenderNo"
             ,      r.incident_date          "incidentDate"
             ,      s.last_training_month    "lastTrainingMonth"
             ,      s.last_training_year     "lastTrainingYear"
@@ -200,6 +201,7 @@ test('getStatementsForReviewer', () => {
             ,      s.statement_status = $1                "isSubmitted"
             ,      s.removal_requested_date is not null   "isRemovalRequested"
             ,      r.booking_id                           "bookingId"
+            ,      r.offender_no                          "offenderNo"
             ,      r.incident_date                        "incidentDate"
             ,      s.last_training_month                  "lastTrainingMonth"
             ,      s.last_training_year                   "lastTrainingYear"
@@ -243,6 +245,7 @@ test('getStatementForReviewer', () => {
             ,      s.statement_status = $1                   "isSubmitted"
             ,      s.removal_requested_date is not null      "isRemovalRequested"
             ,      r.booking_id                              "bookingId"
+            ,      r.offender_no                             "offenderNo"
             ,      r.incident_date                           "incidentDate"
             ,      s.last_training_month                     "lastTrainingMonth"
             ,      s.last_training_year                      "lastTrainingYear"

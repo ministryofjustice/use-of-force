@@ -76,6 +76,7 @@ test('getReportForReviewer', () => {
           , reporter_name "reporterName"
           , form_response "form"
           , booking_id    "bookingId"
+          , offender_no   "offenderNo"
           , status
           from v_report r
           where r.id = $1`,
@@ -197,6 +198,7 @@ test('getReport', () => {
           , reporter_name "reporterName"
           , form_response "form"
           , booking_id "bookingId"
+          , offender_no "offenderNo"
           , status "status"
           from v_report r
           where r.user_id = $1 and r.id = $2`,
@@ -204,15 +206,15 @@ test('getReport', () => {
   })
 })
 
-describe('getBookingId', () => {
-  it('should return bookingId for a report', async () => {
-    query.mockResolvedValue({ rows: [{ bookingId: '12345' }] })
-    const result = await incidentClient.getBookingId(1)
+describe('getPrisonerIdentifiers', () => {
+  it('returns the prison number and booking for a report', async () => {
+    query.mockResolvedValue({ rows: [{ offenderNo: 'A1234AA', bookingId: 12345 }] })
+    const result = await incidentClient.getPrisonerIdentifiers(1)
     expect(query).toHaveBeenCalledWith({
-      text: expect.stringContaining('select'),
+      text: expect.stringContaining('offender_no "offenderNo"'),
       values: [1],
     })
-    expect(result).toEqual({ bookingId: '12345' })
+    expect(result).toEqual({ offenderNo: 'A1234AA', bookingId: 12345 })
   })
 })
 

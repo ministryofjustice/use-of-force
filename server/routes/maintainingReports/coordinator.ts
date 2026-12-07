@@ -89,7 +89,7 @@ export default class CoordinatorRoutes {
     }
 
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
 
     const errors = req.flash('errors')
 
@@ -128,7 +128,7 @@ export default class CoordinatorRoutes {
     }
 
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
 
     const errors = req.flash('errors')
 
@@ -173,11 +173,8 @@ export default class CoordinatorRoutes {
 
   viewDeleteIncidentSuccess: RequestHandler = async (req, res) => {
     const reportId = extractReportId(req)
-    const bookingId = await this.reviewService.getBookingIdWithReportId(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(
-      parseInt(bookingId, 10),
-      res.locals.user.username,
-    )
+    const prisoner = await this.reviewService.getPrisonerIdentifiers(reportId)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(prisoner, res.locals.user.username)
 
     return res.render('pages/coordinator/delete-incident-success.njk', {
       data: {
@@ -197,7 +194,7 @@ export default class CoordinatorRoutes {
     const newPrison = req.query['new-prison']
     const systemToken = await this.authService.getSystemClientToken(res.locals.user.username)
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
     const incidentLocationsInPersistedPrison = await this.locationService.getIncidentLocations(
       systemToken,
       report.agencyId,
@@ -369,7 +366,7 @@ export default class CoordinatorRoutes {
     }
 
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
     const persistedUseOfForceReasons = report.form.reasonsForUseOfForce?.reasons || []
     const reasons = this.getIncidentReportSession(req, reportId)?.reasons
 
@@ -437,7 +434,7 @@ export default class CoordinatorRoutes {
     }
 
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
     const sessionData = this.getIncidentReportSession(req, reportId) || {}
     const reasons = sessionData?.reasons || []
     const persistedPrimaryReason = report.form.reasonsForUseOfForce?.primaryReason
@@ -485,7 +482,7 @@ export default class CoordinatorRoutes {
     }
 
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
     const useOfForceDetailsPersistedData = report.form.useOfForceDetails
     const reasons = this.getIncidentReportSession(req, reportId)?.reasons || []
     const backLinkHref =
@@ -615,7 +612,7 @@ export default class CoordinatorRoutes {
     }
 
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
     const sessionData = this.getIncidentReportSession(req, reportId)
     const userInput = sessionData?.inputsForEditRelocationAndInjuries
     const pageData = userInput || report.form.relocationAndInjuries // pageData is either the new inputs or the data currently in report
@@ -711,7 +708,7 @@ export default class CoordinatorRoutes {
     }
 
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
     const sessionData = this.getIncidentReportSession(req, reportId)
     const userInput = sessionData?.inputsForEvidence
     const pageData = userInput || report.form.evidence // pageData is either the new inputs or the data currently in report
@@ -820,7 +817,7 @@ export default class CoordinatorRoutes {
     const reasonText = sessionData?.reasonText
     const reasonAdditionalInfo = sessionData?.reasonAdditionalInfo
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
     let data = {}
 
     const changesToDisplayInTheReasonsPage = await this.reportEditService.constructChangesToView(
@@ -938,7 +935,7 @@ export default class CoordinatorRoutes {
     const reportId = extractReportId(req)
 
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
     const reportData = await this.reportDetailBuilder.build(report.username, report)
     const { staffInvolved } = reportData.incidentDetails
 
@@ -1031,7 +1028,7 @@ export default class CoordinatorRoutes {
     }
 
     const report = await this.reviewService.getReport(reportId)
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
 
     const usernameValue = username || ''
     const data = {
@@ -1088,7 +1085,7 @@ export default class CoordinatorRoutes {
   viewNoResultsFoundInvolvedStaffSearch: RequestHandler = async (req, res) => {
     const { reportId } = req.params
     const report = await this.reviewService.getReport(parseInt(reportId, 10))
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
 
     const data = {
       reportId,
@@ -1106,7 +1103,7 @@ export default class CoordinatorRoutes {
   editViewAddNewInvolvedStaffMember: RequestHandler = async (req, res) => {
     const { reportId } = req.params
     const report = await this.reviewService.getReport(parseInt(reportId, 10))
-    const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
     const systemToken = await this.authService.getSystemClientToken(res.locals.user.username)
     const staffMember = await this.userService.getUser(systemToken, req.params.username) // call api to get staff member details
     const { page, username } = req.query
@@ -1141,7 +1138,7 @@ export default class CoordinatorRoutes {
     if (!isNilOrEmpty(errors)) {
       // Re-render form with errors and previous input
       const report = await this.reviewService.getReport(reportId)
-      const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+      const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
       const systemToken = await this.authService.getSystemClientToken(res.locals.user.username)
       const staffMember = await this.userService.getUser(systemToken, username)
       const data = {
@@ -1304,7 +1301,7 @@ export default class CoordinatorRoutes {
     if (!isNilOrEmpty(errors)) {
       // Re-render form with errors and previous input
       const report = await this.reviewService.getReport(reportId)
-      const offenderDetail = await this.offenderService.getOffenderDetails(report.bookingId, res.locals.user.username)
+      const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
 
       const data = {
         reportId,
