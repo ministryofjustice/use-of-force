@@ -1,7 +1,7 @@
 import { QueryPerformer } from './dataAccess/db'
 import { ReportStatus } from '../config/types'
 import { DraftReport, NoDraftReport, StaffDetails, OffenderReport } from './draftReportClientTypes'
-import { AgencyId, DateRange } from '../types/uof'
+import type { AgencyId, DateRange } from '../@types/uof'
 import ReportLogClient from './reportLogClient'
 
 const maxSequenceForBooking =

@@ -3,7 +3,7 @@ import moment, { Moment } from 'moment'
 import type { DraftReportClient, StatementsClient } from '../../data'
 import logger from '../../../log'
 import { InTransaction } from '../../data/dataAccess/db'
-import { LoggedInUser } from '../../types/uof'
+import { LoggedInUser } from '../../@types/uof'
 import { DraftInvolvedStaff } from './draftInvolvedStaffService'
 
 export type PersistedInvolvedStaff = DraftInvolvedStaff & { statementId: number }

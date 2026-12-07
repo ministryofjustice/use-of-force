@@ -1,7 +1,7 @@
 import moment from 'moment'
 import { DraftReportClient, StatementsClient } from '../../data'
 import SubmitDraftReportService from './submitDraftReportService'
-import { LoggedInUser } from '../../types/uof'
+import { LoggedInUser } from '../../@types/uof'
 import { DraftInvolvedStaff } from './draftInvolvedStaffService'
 
 jest.mock('../../data')

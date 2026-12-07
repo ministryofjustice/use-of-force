@@ -64,7 +64,7 @@ export default function createApp(services: Services): Express {
   // Secure code best practice - see:
   // 1. https://expressjs.com/en/advanced/best-practice-security.html,
   // 2. https://www.npmjs.com/package/helmet
-  app.use((req, res, next) => {
+  app.use((_req, res, next) => {
     res.locals.cspNonce = randomBytes(16).toString('base64')
     next()
   })
@@ -140,7 +140,7 @@ export default function createApp(services: Services): Express {
     app.locals.version = version
   } else {
     // Version changes every request
-    app.use((req, res, next) => {
+    app.use((_req, res, next) => {
       res.locals.version = moment.now().toString()
       return next()
     })
@@ -195,14 +195,14 @@ export default function createApp(services: Services): Express {
 
   // Update a value in the cookie so that the set-cookie will be sent.
   // Only changes every minute so that it's not sent with every request.
-  app.use((req, res, next) => {
+  app.use((req, _res, next) => {
     req.session.nowInMinutes = Math.floor(Date.now() / 60e3)
     next()
   })
 
   const authLogoutUrl = `${config.apis.oauth2.externalUrl}/logout?client_id=${config.apis.oauth2.apiClientId}&redirect_uri=${config.domain}`
 
-  app.get('/autherror', (req, res) => {
+  app.get('/autherror', (_req, res) => {
     res.status(401)
     return res.render('autherror', {
       authURL: authLogoutUrl,

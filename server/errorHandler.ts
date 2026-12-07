@@ -3,7 +3,7 @@ import { HttpError } from 'http-errors'
 import logger from '../log'
 
 export default function ErrorHandlerFactory(production: boolean) {
-  return (error: HttpError, req: Request, res: Response, next: NextFunction): void => {
+  return (error: HttpError, _req: Request, res: Response, _next: NextFunction): void => {
     logger.error(error)
 
     res.locals.message = production

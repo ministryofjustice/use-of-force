@@ -6,7 +6,7 @@ import type { InTransaction } from '../data/dataAccess/db'
 import UserService from './userService'
 import { InvolvedStaff } from '../data/incidentClientTypes'
 import { RemovalRequest } from '../data/statementsClientTypes'
-import { FuzzySearchFoundUserResponse } from '../types/uof'
+import type { FuzzySearchFoundUserResponse } from '../@types/uof'
 import ManageUsersApiClient from '../data/manageUsersApiClient'
 
 export enum AddStaffResult {
