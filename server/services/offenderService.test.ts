@@ -3,7 +3,7 @@ import OffenderService from './offenderService'
 import { PrisonClient, PrisonerSearchClient } from '../data'
 import { InmateDetail } from '../data/prisonClientTypes'
 import AuthService from './authService'
-import { PrisonerSearchApiPrisoner } from '../types/prisonerSearchApi/prisonerSearchTypes'
+import type { PrisonerSearchApiPrisoner } from '../@types/prisonerSearchApi/prisonerSearchTypes'
 
 const token = 'token-1'
 jest.mock('../data')
