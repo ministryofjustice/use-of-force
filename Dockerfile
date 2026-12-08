@@ -30,12 +30,11 @@ RUN curl https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
 
 RUN npm install -g npm@12
 COPY package*.json .npmrc ./
-RUN NPM_CONFIG_AUDIT=false NPM_CONFIG_FUND=false npm run setup
+RUN NPM_CONFIG_AUDIT=false NPM_CONFIG_FUND=false CYPRESS_INSTALL_BINARY=0 npm run setup
 ENV NODE_ENV='production'
 
 COPY . .
 RUN npm run build
-RUN npm run record-build-info
 
 RUN npm prune --no-audit --no-fund --omit=dev
 
@@ -55,7 +54,6 @@ COPY --from=build --chown=appuser:appgroup \
         /app/package-lock.json \
         /app/dist \
         /app/root.cert \
-        /app/build-info.json \
         ./
 
 COPY --from=build --chown=appuser:appgroup \
