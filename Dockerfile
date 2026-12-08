@@ -14,19 +14,10 @@ ENV BUILD_NUMBER=${BUILD_NUMBER}
 ENV GIT_REF=${GIT_REF}
 ENV GIT_BRANCH=${GIT_BRANCH}
 
-RUN apk update && \
-        apk upgrade
-RUN apk add --no-cache \
-      g++ \
-      make \
-      python3 \
-      curl
-
-RUN mkdir -p /app
 WORKDIR /app
 
-RUN curl https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
-        > /app/root.cert
+# AWS RDS CA bundle, used to verify the TLS connection to the database (see knexfile.ts)
+ADD https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /app/root.cert
 
 RUN npm install -g npm@12
 COPY package*.json .npmrc ./

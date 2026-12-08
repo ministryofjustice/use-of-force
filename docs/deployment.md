@@ -148,7 +148,7 @@ Practical consequences:
 
 Two stages, using `hmpps-node:26-alpine`/`hmpps-node:26-alpine-runtime`.
 
-The builder installs build tools, downloads the **RDS global truststore** to `/app/root.cert` (used
+The builder downloads the **RDS global truststore** to `/app/root.cert` (used
 by `knexfile.ts` when `DB_SSL_ENABLED=true`), then runs `npm run setup && npm run build` with
 `CYPRESS_INSTALL_BINARY=0`, and prunes to production dependencies.
 
