@@ -127,7 +127,6 @@ Don't add quotes or spaces to that file.
 | `generate-prisoner-search-api-types` | Regenerates `server/@types/prisonerSearchApi/index.d.ts` from the dev environment's OpenAPI spec. |
 | `generate-locations-api-types` | Same, for locations-inside-prison. |
 | `generate-manage-users-api-types` | Same, for manage-users. |
-| `precommit:secrets` / `:lint` / `:verify` | Run by the husky hook. |
 | `migrate` | **Broken — do not use.** See below. |
 
 Two absences worth knowing:
@@ -183,12 +182,11 @@ soft-deleted rows.
 
 ## Pre-commit hooks
 
-Installed by the `prepare` script (husky v9). On commit: gitleaks secret scan → lint-staged →
+Installed by the `prepare` script. On commit: gitleaks secret scan → lint-staged →
 `npm run typecheck && npm test`. Expect commits to be slow.
 
 - `gitleaks` must be on your PATH (`brew install gitleaks`); it is not an npm dependency.
 - False-positive fingerprints go in `.gitleaks/.gitleaksignore`.
-- The `husky.hooks` block still in `package.json` is husky v4 format and is ignored.
 - The hook has a known line-continuation bug that means the final standalone `tsc` never runs. It is
   a tracked follow-up; `precommit:verify` still runs `typecheck` regardless.
 
