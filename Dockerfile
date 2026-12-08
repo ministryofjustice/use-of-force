@@ -1,3 +1,9 @@
+# Build args available to all stages
+ARG BUILD_NUMBER
+ARG GIT_REF
+ARG GIT_BRANCH
+
+# Stage: build assets
 FROM ghcr.io/ministryofjustice/hmpps-node:26-alpine AS build
 
 ARG BUILD_NUMBER
@@ -8,11 +14,6 @@ ARG GIT_BRANCH
 RUN test -n "$BUILD_NUMBER" || (echo "BUILD_NUMBER not set" && false)
 RUN test -n "$GIT_REF" || (echo "GIT_REF not set" && false)
 RUN test -n "$GIT_BRANCH" || (echo "GIT_BRANCH not set" && false)
-
-# Define env variables for runtime health / info
-ENV BUILD_NUMBER=${BUILD_NUMBER}
-ENV GIT_REF=${GIT_REF}
-ENV GIT_BRANCH=${GIT_BRANCH}
 
 WORKDIR /app
 
@@ -29,16 +30,12 @@ RUN npm run build
 
 RUN npm prune --no-audit --no-fund --omit=dev
 
+# Stage: copy production assets and dependencies
 FROM ghcr.io/ministryofjustice/hmpps-node:26-alpine-runtime
 
 ARG BUILD_NUMBER
 ARG GIT_REF
 ARG GIT_BRANCH
-
-ENV BUILD_NUMBER=${BUILD_NUMBER}
-ENV GIT_REF=${GIT_REF}
-ENV GIT_BRANCH=${GIT_BRANCH}
-ENV NODE_ENV='production'
 
 COPY --from=build --chown=appuser:appgroup \
         /app/package.json \
@@ -59,9 +56,11 @@ COPY --from=build --chown=appuser:appgroup \
 COPY --from=build --chown=appuser:appgroup \
         /app/dist ./dist
 
-ENV PORT=3000
-
 EXPOSE 3000
+ENV BUILD_NUMBER=${BUILD_NUMBER}
+ENV GIT_REF=${GIT_REF}
+ENV GIT_BRANCH=${GIT_BRANCH}
+ENV NODE_ENV='production'
 USER 2000
 
 CMD [ "node", "dist/server.js" ]
