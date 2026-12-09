@@ -207,7 +207,7 @@
     }
   },
   "allowScripts": {
-    "cypress@16.4.0": true,
+    "cypress@16.5.0": true,
     "@parcel/watcher@2.6.0": true,
     "dtrace-provider@0.8.8": false,
     "fsevents@2.3.3": true,
