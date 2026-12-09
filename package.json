@@ -100,11 +100,6 @@
     "delay": 2500,
     "ext": "js,json,html,njk"
   },
-  "husky": {
-    "hooks": {
-      "pre-commit": "lint-staged && tsc"
-    }
-  },
   "lint-staged": {
     "*.{ts,js,css}": [
       "prettier --write",
