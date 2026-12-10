@@ -116,9 +116,6 @@ npm run typecheck        # tsc, no emit
 npm run lint             # eslint
 ```
 
-Unit tests are colocated with the code as `*.test.ts` / `*.test.js` under `server/` and `job/`.
-Jest's configuration lives inside `package.json`, not a `jest.config.js`.
-
 ### Integration tests (Cypress)
 
 Order matters here, and the reason is not obvious: `cypress.config.ts` and

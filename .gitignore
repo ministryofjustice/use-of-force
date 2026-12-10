@@ -13,11 +13,10 @@ node_modules/*
 npm-debug.log
 build/*
 uploads/*
-test-results.xml
 .env
 yarn-error.log
 .eslintcache
-test-results/
+test_results/
 dist/
 integration-tests/videos/
 integration-tests/screenshots/
