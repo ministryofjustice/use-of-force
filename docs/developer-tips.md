@@ -128,19 +128,14 @@ Don't add quotes or spaces to that file.
 | `generate-manage-users-api-types` | Same, for manage-users. |
 | `migrate` | **Broken — do not use.** See below. |
 
-Two absences worth knowing:
+One absence worth knowing:
 
-- **There is no `start` script**, yet the Dockerfile ends with `CMD ["npm","start"]`. It works only
-  because npm falls back to `node server.js`, and the Dockerfile copies the *contents* of `dist/`
-  into `/app`. Fragile; a tracked follow-up.
 - **`npm run migrate` does not work.** `knexfile.ts` is TypeScript and the knex CLI needs `ts-node`,
   which is in neither `package.json` nor `node_modules`. Migrations run at application boot from
   `server.ts` instead.
 
 ## Testing conventions
 
-- Jest configuration is **inside `package.json`**, not a `jest.config.js`. Tests are colocated as
-  `*.test.ts` next to the code, under `server/` and `job/`.
 - `collectCoverageFrom` covers `server/**` only, so **`job/` is tested but excluded from coverage**.
 - ts-jest runs with `isolatedModules: true` — type errors do not fail tests. Run `npm run typecheck`
   separately.

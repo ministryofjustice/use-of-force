@@ -19,7 +19,7 @@
     "watch-sass": "npm run compile-sass -- --watch",
     "check-build": "ls dist/job/sendReminders.js dist/server.js dist/server/routes/api.js > /dev/null",
     "build": "npm run compile-sass && tsc && npm run copy-views && npm run check-build",
-    "clean": "rm -rf dist/* .port.tmp *.log build/* uploads/* test-results.xml",
+    "clean": "rm -rf dist test_results",
     "lint": "eslint . --cache --max-warnings 0",
     "lint-fix": "eslint . --cache --max-warnings 0 --fix",
     "typecheck": "tsc",
@@ -44,69 +44,6 @@
   "engines": {
     "node": "^26",
     "npm": "^12"
-  },
-  "jest": {
-    "maxWorkers": "50%",
-    "transform": {
-      "^.+\\.(ts|tsx|js|jsx)$": [
-        "ts-jest",
-        {
-          "isolatedModules": true
-        }
-      ]
-    },
-    "collectCoverageFrom": [
-      "server/**/*.{ts,js,jsx,mjs}"
-    ],
-    "testMatch": [
-      "<rootDir>/(server|job)/**/?(*.)(spec|test).{ts,js,jsx,mjs}"
-    ],
-    "setupFilesAfterEnv": [
-      "<rootDir>/server/testutils/nockTeardown.ts"
-    ],
-    "testEnvironment": "node",
-    "reporters": [
-      "default",
-      [
-        "jest-junit",
-        {
-          "outputDirectory": "test-results/jest/"
-        }
-      ],
-      [
-        "./node_modules/jest-html-reporter",
-        {
-          "outputPath": "test-results/unit-test-reports.html"
-        }
-      ]
-    ],
-    "moduleFileExtensions": [
-      "web.js",
-      "js",
-      "json",
-      "node",
-      "ts"
-    ]
-  },
-  "nodemonConfig": {
-    "ignore": [
-      ".circleci/*",
-      "migrations/*",
-      "node_modules/*",
-      "test/*",
-      "integration-tests/*"
-    ],
-    "delay": 2500,
-    "ext": "js,json,html,njk"
-  },
-  "lint-staged": {
-    "*.{ts,js,css}": [
-      "prettier --write",
-      "eslint --fix"
-    ],
-    "*.json": [
-      "prettier --write"
-    ]
   },
   "dependencies": {
     "@ministryofjustice/frontend": "^5.2.1",
