@@ -26,7 +26,7 @@
           }
         },
         items: data.reasons | toChecked('value', 'label', data.primaryReason),
-        errorMessage: errors | findError('primaryReason') 
+        errorMessage: errors | findError('primaryReason')
       }) }}
       </div>
   </div>
@@ -40,5 +40,5 @@
 {% endblock %}
 
 {% block script %}
-<script src="/assets/add-another-staff.js"></script>
+<script src="/assets/js/legacy/add-another-staff.js"></script>
 {% endblock %}
