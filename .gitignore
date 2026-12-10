@@ -3,7 +3,6 @@
 .start.pid
 .port.tmp
 public
-assets/stylesheets/*.css
 lib/govuk_template.html
 govuk_modules
 node_modules/*
