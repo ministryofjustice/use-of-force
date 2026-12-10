@@ -25,7 +25,6 @@ jobs:
   helm_lint:
     name: helm lint
     uses: ministryofjustice/hmpps-github-actions/.github/workflows/test_helm_lint.yml@v2 # WORKFLOW_VERSION
-    secrets: inherit
     with:
       environment: ${{ inputs.environment }}
   deploy_env:
@@ -37,4 +36,4 @@ jobs:
     with:
       environment: ${{ inputs.environment }}
       app_version: ${{ inputs.version }}
-      slack_notification: 'true' # posts to the channel in the (NON)PROD_RELEASES_SLACK_CHANNEL variable, if set
+      slack_notification: 'true' # if 'true', it needs a valid (NON)PROD_RELEASES_SLACK_CHANNEL variable to be set
