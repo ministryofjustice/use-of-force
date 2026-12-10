@@ -63,7 +63,7 @@ jobs:
         with:
           node-version-file: ${{ inputs.node_version_file }}
 
-      # Same cache key as build.yml, which this job's needs: chain guarantees has already run.
+      # Same cache key as the build workflow, which this job's needs: chain guarantees has already run.
       - name: restore cache
         id: restore-cache
         uses: actions/cache/restore@v6
