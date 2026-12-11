@@ -116,8 +116,8 @@ sets the value as-is (without the quotes).
 | `start-feature:dev` | builds and starts app in watch mode for integration tests. **Uses `feature.env`.** |
 | `test` / `test-coverage` / `test:ci` | Jest. |
 | `int-test` / `int-test-ui` | Cypress headless / UI. Requires a prior `npm run build`. |
-| `lint` | `eslint . --cache --max-warnings 50`. Note the 50-warning budget. |
-| `typecheck` | `tsc` with no emit. |
+| `lint` | Run linter |
+| `typecheck` | Check TypeScript types |
 | `compile-sass` / `watch-sass` | SCSS → `assets/stylesheets/application.css`. |
 | `copy-views` / `watch-views` | Nunjucks templates into `dist/`. They are copied, not compiled. |
 | `send-reminders` | Runs the reminder job locally. Forces `DB_PORT=5433`. |
