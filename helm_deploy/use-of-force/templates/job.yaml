@@ -19,5 +19,5 @@ spec:
             image: {{ with index .Values "generic-service" }}{{ .image.repository }}:{{ .image.tag }}{{ end }}
             args:
             - node
-            - job/sendReminders
+            - dist/job/sendReminders
 {{- include "deployment.envs" (index .Values "generic-service") | nindent 12 }}
