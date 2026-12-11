@@ -1,5 +1,6 @@
 export default {
   transform: {
+    // UOF: Has `.js` source/test files
     '^.+\\.[tj]sx?$': ['ts-jest'],
   },
   collectCoverageFrom: ['server/**/*.{ts,js,jsx,mjs}'],
