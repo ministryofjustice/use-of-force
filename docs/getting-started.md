@@ -108,41 +108,6 @@ the dev auth environment. Note that reviewer list views are filtered by your **a
 the SQL level — if the list is empty, your caseload probably doesn't match the `agency_id` on the
 reports in your database.
 
-## Tests
-
-### Unit tests
-
-```bash
-npm test                 # jest
-npm run test-coverage    # with coverage
-npm run typecheck        # tsc, no emit
-npm run lint             # eslint
-```
-
-### Integration tests (Cypress)
-
-Order matters here, and the reason is not obvious: `cypress.config.ts` and
-`integration-tests/db/db.js` import from **`dist/`**, so the TypeScript must be compiled before
-cypress runs. This is also why CI lints *after* building.
-
-```bash
-docker compose down                                  # free port 6379 first - see below
-docker compose -f docker-compose.test.yml up -d       # postgres 5432, redis 6379, wiremock 9091
-npm run build                                         # REQUIRED - cypress reads dist/
-npm run start-feature                                 # app on port 3007
-npm run int-test                                      # headless
-npm run int-test-ui                                   # cypress UI
-```
-
-> **The two compose files conflict.** Both publish Redis on 6379 and both define a service literally
-> named `use-of-force-redis`. You cannot run development and integration stacks at the same time —
-> bring one down before starting the other.
-
-Feature mode reads `feature.env`: the app listens on **3007**, and every upstream API is pointed at
-wiremock on **9091**. Stubs live in `integration-tests/mockApis/`; database seeding helpers
-(`seedReport`, `clearDb`) live in `integration-tests/db/db.js` and are exposed to specs as Cypress
-tasks registered in `cypress.config.ts`.
-
 ## Pre-commit hooks
 
 Installed by the `prepare` script. On commit they run gitleaks (secret scanning), lint-staged, then
