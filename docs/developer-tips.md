@@ -152,9 +152,6 @@ One absence worth knowing:
 ## Debugging
 
 ```bash
-# readable logs - the app emits bunyan JSON
-node dist/server.js | bunyan -o short
-
 # the dev database
 psql -h localhost -p 5433 -U use-of-force use-of-force
 
