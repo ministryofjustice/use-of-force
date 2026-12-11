@@ -62,6 +62,9 @@ export const lastNameCommaFirstName = (person: { firstName: string; lastName: st
   return `${nameCase(person.lastName)}, ${nameCase(person.firstName)}`.replace(/(^, )|(, $)/, '')
 }
 
+export const firstNameLastName = (person: { firstName?: string; lastName?: string }): string =>
+  `${properCaseName(person.firstName)} ${properCaseName(person.lastName)}`.trim()
+
 export const sentenceCase = (word: string): string => {
   const uniformWhitespaceWord = uniformWhitespace(word)
   return uniformWhitespaceWord.trim().length >= 1

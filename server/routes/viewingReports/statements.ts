@@ -72,8 +72,8 @@ export default class StatementsRoutes {
     res.render('pages/statement/write-your-statement', {
       errors,
       data: {
-        reportId,
         ...statement,
+        reportId,
         displayName,
         offenderNo,
         months: moment.months().map((month, i) => ({ value: i, label: month })),
@@ -121,8 +121,8 @@ export default class StatementsRoutes {
     res.render('pages/statement/check-your-statement', {
       errors,
       data: {
-        reportId,
         ...statement,
+        reportId,
         displayName,
         offenderNo,
         lastTrainingMonth: moment.months(statement.lastTrainingMonth),
@@ -160,8 +160,8 @@ export default class StatementsRoutes {
     const { displayName, offenderNo } = offenderDetail
     res.render('pages/statement/your-statement', {
       data: {
-        reportId,
         ...statement,
+        reportId,
         displayName,
         offenderNo,
         lastTrainingMonth: moment.months(statement.lastTrainingMonth),
@@ -182,8 +182,8 @@ export default class StatementsRoutes {
 
     return res.render('pages/statement/add-comment-to-statement', {
       data: {
-        reportId,
         ...statement,
+        reportId,
         displayName,
         offenderNo,
         lastTrainingMonth: moment.months(statement.lastTrainingMonth),
