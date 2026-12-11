@@ -6,23 +6,17 @@
   "license": "MIT",
   "scripts": {
     "prepare": "hmpps-precommit-hooks-prepare",
-    "copy-views": "cp -R server/views dist/server/",
-    "watch-views": "nodemon --watch server/views -e html,njk -x npm run copy-views",
     "watch-ts": "tsc -w",
-    "watch-node": "DEBUG=gov-starter-server* DB_PORT=5433 nodemon --trace-deprecation -r dotenv/config --watch dist/ dist/server.js | bunyan -o short",
-    "start": "node $NODE_OPTIONS dist/server.js | bunyan -o short",
-    "start:dev": "npm run build && concurrently -k -p \"[{name}]\" -n \"Views,TypeScript,Node\" -c \"yellow.bold,cyan.bold,green.bold\" \"npm run watch-views\" \"npm run watch-ts\" \"npm run watch-node\"  \"npm run watch-sass\"",
-    "start-feature": "export $(cat feature.env) && node $NODE_DEBUG_OPTION dist/server.js | bunyan -o short",
-    "watch-node-feature": "export $(cat feature.env) && nodemon -r dotenv/config --watch dist/ $NODE_DEBUG_OPTION dist/server.js | bunyan -o short",
-    "start-feature:dev": "npm run build && concurrently -k -p \"[{name}]\" -n \"Views,TypeScript,Node\" -c \"yellow.bold,cyan.bold,green.bold\" \"npm run watch-views\" \"npm run watch-ts\" \"npm run watch-node-feature\"  \"npm run watch-sass\"",
-    "compile-sass": "sass --quiet-deps --no-source-map --load-path=node_modules/govuk-frontend/dist --load-path=node_modules/@ministryofjustice/frontend --load-path=. ./assets/sass/application.scss:./assets/stylesheets/application.css --style compressed",
-    "watch-sass": "npm run compile-sass -- --watch",
     "check-build": "ls dist/job/sendReminders.js dist/server.js dist/server/routes/api.js > /dev/null",
-    "build": "npm run compile-sass && tsc && npm run copy-views && npm run check-build",
-    "clean": "rm -rf dist/* .port.tmp *.log build/* uploads/* test-results.xml",
+    "build": "node esbuild/esbuild && npm run check-build",
+    "start": "node $NODE_OPTIONS dist/server.js | bunyan -o short",
+    "start:dev": "node esbuild/esbuild --watch",
+    "start-feature": " node $NODE_DEBUG_OPTION --env-file=feature.env dist/server.js | bunyan -o short",
+    "start-feature:dev": "node esbuild/esbuild --watch --env feature.env",
+    "clean": "rm -rf dist test_results",
     "lint": "eslint . --cache --max-warnings 0",
     "lint-fix": "eslint . --cache --max-warnings 0 --fix",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p assets/js",
     "test": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest",
     "test-coverage": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest --coverage",
     "test:ci": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest --maxWorkers=true --coverage --coverageDirectory=coverage",
@@ -44,69 +38,6 @@
   "engines": {
     "node": "^26",
     "npm": "^12"
-  },
-  "jest": {
-    "maxWorkers": "50%",
-    "transform": {
-      "^.+\\.(ts|tsx|js|jsx)$": [
-        "ts-jest",
-        {
-          "isolatedModules": true
-        }
-      ]
-    },
-    "collectCoverageFrom": [
-      "server/**/*.{ts,js,jsx,mjs}"
-    ],
-    "testMatch": [
-      "<rootDir>/(server|job)/**/?(*.)(spec|test).{ts,js,jsx,mjs}"
-    ],
-    "setupFilesAfterEnv": [
-      "<rootDir>/server/testutils/nockTeardown.ts"
-    ],
-    "testEnvironment": "node",
-    "reporters": [
-      "default",
-      [
-        "jest-junit",
-        {
-          "outputDirectory": "test-results/jest/"
-        }
-      ],
-      [
-        "./node_modules/jest-html-reporter",
-        {
-          "outputPath": "test-results/unit-test-reports.html"
-        }
-      ]
-    ],
-    "moduleFileExtensions": [
-      "web.js",
-      "js",
-      "json",
-      "node",
-      "ts"
-    ]
-  },
-  "nodemonConfig": {
-    "ignore": [
-      ".circleci/*",
-      "migrations/*",
-      "node_modules/*",
-      "test/*",
-      "integration-tests/*"
-    ],
-    "delay": 2500,
-    "ext": "js,json,html,njk"
-  },
-  "lint-staged": {
-    "*.{ts,js,css}": [
-      "prettier --write",
-      "eslint --fix"
-    ],
-    "*.json": [
-      "prettier --write"
-    ]
   },
   "dependencies": {
     "@ministryofjustice/frontend": "^5.2.1",
@@ -155,6 +86,7 @@
     "superagent": "^10.4.2"
   },
   "devDependencies": {
+    "@jgoz/esbuild-plugin-typecheck": "^5.0.0",
     "@ministryofjustice/eslint-config-hmpps": "^1.0.4",
     "@ministryofjustice/hmpps-precommit-hooks": "3.1.0",
     "@tsconfig/node26": "26.0.2",
@@ -174,10 +106,13 @@
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
     "audit-ci": "^7.1.0",
-    "concurrently": "^10.0.7",
     "cypress": "^16.4.0",
     "cypress-multi-reporters": "^2.1.0",
-    "dotenv": "^18.0.10",
+    "del": "9.0.1",
+    "esbuild": "^0.28.2",
+    "esbuild-plugin-copy": "^2.1.1",
+    "esbuild-plugin-manifest": "^1.0.5",
+    "esbuild-sass-plugin": "^3.7.0",
     "jest": "30.5.2",
     "jest-html-reporter": "4.4.3",
     "jest-junit": "17.0.0",
@@ -186,10 +121,7 @@
     "mocha": "12.0.3",
     "mocha-junit-reporter": "^2.2.1",
     "nock": "15.0.7",
-    "nodemon": "3.1.14",
     "openapi-typescript": "^7.13.0",
-    "prettier": "3.10.1",
-    "sass": "^1.108.2",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
     "typescript": "^6.0.3"

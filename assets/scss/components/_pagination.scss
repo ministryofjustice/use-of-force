@@ -19,22 +19,22 @@
             color: govuk-colour("white");
             text-decoration: underline;
             padding: 10px 17px !important;
-        
+
             &:hover {
                 color: govuk-colour("white");
                 background-color: govuk-colour("blue");
                 text-decoration-color: govuk-colour("white");
                 cursor: pointer;
-            }  
+            }
         }
 
         &--prev a, &--next a {
             color: #003078;
-            font-weight: bold; 
+            font-weight: bold;
         }
 
         &--prev {
-            background-image: url('../images/pagination-arrow-previous.svg');
+            background-image: url('/assets/images/pagination-arrow-previous.svg');
             background-position: left;
             background-repeat: no-repeat;
 
@@ -44,7 +44,7 @@
         }
 
         &--next {
-            background-image: url('../images/pagination-arrow-next.svg');
+            background-image: url('/assets/images/pagination-arrow-next.svg');
             background-position: right;
             background-repeat: no-repeat;
 
@@ -90,12 +90,11 @@
 
   .moj-pagination__results {
     margin-left: auto;
-    display: block; 
-    text-align: right; 
+    display: block;
+    text-align: right;
   }
 
   display: flex;
   justify-content: flex-end;
   align-items: center;
 }
-

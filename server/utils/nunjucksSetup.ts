@@ -1,5 +1,6 @@
 import nunjucks from 'nunjucks'
 import path from 'path'
+import fs from 'fs'
 import moment from 'moment'
 import nodeCrypto from 'crypto'
 import querystring from 'querystring'
@@ -9,6 +10,7 @@ import { PageMetaData } from './page'
 import { LabelledValue } from '../config/types'
 import { SectionStatus } from '../services/drafts/reportStatusChecker'
 import { initialiseName, personDateOfBirth, personProfileName } from './utils'
+import logger from '../../logger'
 
 const {
   googleTagManager: { key: tagManagerKey, environment: tagManagerEnvironment },
@@ -21,6 +23,17 @@ type Error = {
 }
 
 export default function configureNunjucks(app: Express.Application): nunjucks.Environment {
+  let assetManifest: Record<string, string> = {}
+
+  try {
+    const assetMetadataPath = path.resolve(__dirname, '../../assets/asset-manifest.json')
+    assetManifest = JSON.parse(fs.readFileSync(assetMetadataPath, 'utf8'))
+  } catch (e) {
+    if (process.env.NODE_ENV !== 'test') {
+      logger.error(e, 'Could not read asset manifest file')
+    }
+  }
+
   const njkEnv = nunjucks.configure(
     [
       path.join(__dirname, '../../server/views'),
@@ -30,8 +43,11 @@ export default function configureNunjucks(app: Express.Application): nunjucks.En
     {
       autoescape: true,
       express: app,
+      noCache: process.env.NODE_ENV !== 'production',
     },
   )
+
+  njkEnv.addFilter('assetMap', (url: string) => assetManifest[url] || url)
 
   njkEnv.addGlobal('googleTagManagerContainerId', tagManagerKey)
   njkEnv.addGlobal('googleTagManagerEnvironment', tagManagerEnvironment)

@@ -5,7 +5,7 @@
     "isolatedModules": true,
     "outDir": "./dist",
     "sourceMap": true,
-    "noEmit": false,
+    "noEmit": true,
     "allowJs": true,
     "checkJs": true,
     "strict": false,
@@ -20,12 +20,14 @@
   },
   "exclude": [
     "node_modules",
-    "assets/**/*.js",
+    "assets",
     "integration-tests",
     "db-tooling",
     "cypress.config.ts",
     "dist",
-    "coverage"
+    "coverage",
+    "esbuild",
+    "eslint.config.mjs"
   ],
   "include": ["**/*.js", "**/*.ts"]
 }

@@ -7,7 +7,7 @@ module.exports = function Index(authenticationMiddleware, services) {
 
   router.use(authenticationMiddleware)
 
-  const placeHolder = path.join(process.cwd(), '/assets/images/image-missing.png')
+  const placeHolder = path.join(process.cwd(), '/dist/assets/images/image-missing.png')
 
   router.get('/offender/:bookingId/image', async (req, res) => {
     const { bookingId } = req.params

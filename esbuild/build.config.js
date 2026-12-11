@@ -1,0 +1,63 @@
+const path = require('path')
+const { globSync } = require('node:fs')
+
+/**
+ * Configuration for build steps
+ */
+const getBuildConfig = () => {
+  const cwd = process.cwd()
+  const isProduction = process.env.NODE_ENV === 'production'
+  const isWatchMode = process.argv.includes('--watch')
+
+  return {
+    isProduction,
+    isWatchMode,
+
+    app: {
+      outDir: path.join(cwd, 'dist'),
+      entryPoints: globSync([
+        path.join(cwd, '*.ts'),
+        path.join(cwd, 'server/**/*.ts'),
+        // UOF: `.js` files, cron jobs and knex migrations
+        path.join(cwd, 'server/**/*.js'),
+        path.join(cwd, 'job/**/*.ts'),
+        path.join(cwd, 'migrations/*.js'),
+      ]).filter(
+        // UOF: Also excludes `.test.js` files
+        file => !file.endsWith('.test.ts') && !file.endsWith('.test.js') && !file.endsWith('.config.ts'),
+      ),
+      copy: [
+        {
+          from: path.join(cwd, 'server/views/**/*'),
+          to: path.join(cwd, 'dist/server/views'),
+          watch: isWatchMode,
+        },
+      ],
+    },
+
+    assets: {
+      outDir: path.join(cwd, 'dist/assets'),
+      entryPoints: globSync([
+        path.join(cwd, 'assets/js/*.js'),
+        path.join(cwd, 'assets/js/*.ts'),
+        path.join(cwd, 'assets/scss/*.scss'),
+      ]),
+      copy: [
+        {
+          from: path.join(cwd, 'assets/images/**/*'),
+          to: path.join(cwd, 'dist/assets/images'),
+          watch: isWatchMode,
+        },
+        // UOF: Legacy `.js` scripts that use globals/jQuery, copied/served as-is
+        {
+          from: path.join(cwd, 'assets/js/legacy/**/*'),
+          to: path.join(cwd, 'dist/assets/js/legacy'),
+          watch: isWatchMode,
+        },
+      ],
+      clear: globSync([path.join(cwd, 'dist/assets/{css,js,manifest.json}')]),
+    },
+  }
+}
+
+module.exports = { getBuildConfig }

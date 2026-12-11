@@ -95,30 +95,29 @@ real `NotifyClient`. A string never satisfies that, so any value at all falls th
 It works in deployed environments only because helm never sets the variable, letting the boolean
 default through. Leave it unset. Fixing this is a tracked follow-up.
 
-### `feature.env` quoting
+### `.env`/`feature.env` quoting
 
-`npm run start-feature` loads `feature.env` with `export $(cat feature.env)`, which does **no quote
-removal and no escaping**. Two live consequences:
+The `start:dev` npm script loads `.env`.
+The `start-feature`/`start-feature:dev` npm scripts load `feature.env`.
 
-- `NODE_ENV=development` has a trailing space in the file.
-- `FEATURE_FLAG_REMOVE_CELL_LOCATION_AGENCIES='HMI'` keeps its literal single quotes, so the value is
-  `'HMI'`, not `HMI`.
-
-Don't add quotes or spaces to that file.
+In these files `KEY=VALUE` is acceptable when the value doesn't contain special
+characters (e.g. `#`, `$`, `\n`, etc...), otherwise prefer `KEY='VALUE'` which
+sets the value as-is (without the quotes).
 
 ## npm scripts
 
 | Script | What it does |
 | --- | --- |
 | `setup` | `npm ci && hmpps-npm-script-run-allowlist`. **The correct bootstrap.** |
-| `build` | `compile-sass && tsc && copy-views`. |
-| `start:dev` | Build, then four concurrent watchers (TS, Sass, views, nodemon). Port 3000. |
-| `start-feature` | Loads `feature.env`, runs `dist/server.js`. Port 3007. Wiremock-backed. |
-| `start-feature:dev` | As above with nodemon. |
+| `build` | builds app into `dist/` |
+| `start` | starts the app |
+| `start:dev` | builds and starts the app in watch mode. **Requires `.env`, ask the team.** |
+| `start-feature` | starts app for integration tests. **Uses `feature.env`.** |
+| `start-feature:dev` | builds and starts app in watch mode for integration tests. **Uses `feature.env`.** |
 | `test` / `test-coverage` / `test:ci` | Jest. |
 | `int-test` / `int-test-ui` | Cypress headless / UI. Requires a prior `npm run build`. |
-| `lint` | `eslint . --cache --max-warnings 50`. Note the 50-warning budget. |
-| `typecheck` | `tsc` with no emit. |
+| `lint` | Run linter |
+| `typecheck` | Check TypeScript types |
 | `compile-sass` / `watch-sass` | SCSS → `assets/stylesheets/application.css`. |
 | `copy-views` / `watch-views` | Nunjucks templates into `dist/`. They are copied, not compiled. |
 | `send-reminders` | Runs the reminder job locally. Forces `DB_PORT=5433`. |
@@ -128,19 +127,14 @@ Don't add quotes or spaces to that file.
 | `generate-manage-users-api-types` | Same, for manage-users. |
 | `migrate` | **Broken — do not use.** See below. |
 
-Two absences worth knowing:
+One absence worth knowing:
 
-- **There is no `start` script**, yet the Dockerfile ends with `CMD ["npm","start"]`. It works only
-  because npm falls back to `node server.js`, and the Dockerfile copies the *contents* of `dist/`
-  into `/app`. Fragile; a tracked follow-up.
 - **`npm run migrate` does not work.** `knexfile.ts` is TypeScript and the knex CLI needs `ts-node`,
   which is in neither `package.json` nor `node_modules`. Migrations run at application boot from
   `server.ts` instead.
 
 ## Testing conventions
 
-- Jest configuration is **inside `package.json`**, not a `jest.config.js`. Tests are colocated as
-  `*.test.ts` next to the code, under `server/` and `job/`.
 - `collectCoverageFrom` covers `server/**` only, so **`job/` is tested but excluded from coverage**.
 - ts-jest runs with `isolatedModules: true` — type errors do not fail tests. Run `npm run typecheck`
   separately.
@@ -158,9 +152,6 @@ Two absences worth knowing:
 ## Debugging
 
 ```bash
-# readable logs - the app emits bunyan JSON
-node dist/server.js | bunyan -o short
-
 # the dev database
 psql -h localhost -p 5433 -U use-of-force use-of-force
 

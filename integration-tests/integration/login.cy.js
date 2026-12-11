@@ -52,7 +52,7 @@ context('Login functionality', () => {
 
   it('Favicon is successfully displayed in tab', () => {
     cy.request({
-      url: '/favicon.ico',
+      url: '/assets/images/favicon.ico',
     }).then(resp => {
       expect(resp.status).to.eq(200)
     })

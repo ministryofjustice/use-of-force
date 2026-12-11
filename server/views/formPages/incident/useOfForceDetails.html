@@ -22,7 +22,7 @@
       }, {
         value: false,
         label: "No"
-      }] 
+      }]
     %}
 
     <!-- Q1 -->
@@ -150,7 +150,7 @@
         options: [{
           value: 1,
           label: "1"
-        }, 
+        },
         {
           value: 2,
           label: "2"
@@ -181,7 +181,7 @@
         options: data.types.ControlAndRestraintPosition | list | extractAttr('value') | toOptions('value', 'label'),
         errorMessage: errors | findError('restraintPositions')
       }
-    }) 
+    })
   }}
   </div>
 
@@ -196,7 +196,7 @@
           errorMessage: errors | findError('painInducingTechniquesUsed'),
           options: data.types.PainInducingTechniquesUsed | list | extractAttr('value') | toOptions('value', 'label')
         }
-      }) 
+      })
     }}
     </div>
 
@@ -214,7 +214,7 @@
 {% endblock %}
 
 {% block script %}
-<script src="/assets/deselect-children.js"></script>
-<script src="/assets/add-another-evidence.js"></script>
-<script src="/assets/add-another-detail.js"></script>
+<script src="/assets/js/legacy/deselect-children.js"></script>
+<script src="/assets/js/legacy/add-another-evidence.js"></script>
+<script src="/assets/js/legacy/add-another-detail.js"></script>
 {% endblock %}

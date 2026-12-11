@@ -6,6 +6,7 @@ import { flushTelemetry, initialiseAppInsights } from './server/utils/azureAppIn
 
 initialiseAppInsights()
 
+import path from 'path'
 import knex from 'knex'
 import knexfile from './knexfile'
 
@@ -26,6 +27,7 @@ const selectSql = message => {
 
 const init = {
   ...knexfile,
+  migrations: { directory: path.join(__dirname, 'migrations') },
   log: {
     debug(message) {
       log.debug(selectSql(message))
