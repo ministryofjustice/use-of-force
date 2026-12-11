@@ -123,7 +123,6 @@ Don't add quotes or spaces to that file.
 | `copy-views` / `watch-views` | Nunjucks templates into `dist/`. They are copied, not compiled. |
 | `send-reminders` | Runs the reminder job locally. Forces `DB_PORT=5433`. |
 | `security_audit` | `audit-ci` against `audit-ci.json`. |
-| `record-build-info` | Writes `build-info.json`. Used by the Docker build. |
 | `generate-prisoner-search-api-types` | Regenerates `server/@types/prisonerSearchApi/index.d.ts` from the dev environment's OpenAPI spec. |
 | `generate-locations-api-types` | Same, for locations-inside-prison. |
 | `generate-manage-users-api-types` | Same, for manage-users. |

@@ -146,12 +146,10 @@ Practical consequences:
 
 ## Docker image
 
-Two stages, both `node:22.12-bookworm-slim`.
+Two stages, using `hmpps-node:26-alpine`/`hmpps-node:26-alpine-runtime`.
 
-The builder installs build tools, downloads the **RDS global truststore** to `/app/root.cert` (used
-by `knexfile.ts` when `DB_SSL_ENABLED=true`), then runs `npm run setup && npm run build &&
-npm run record-build-info` with `CYPRESS_INSTALL_BINARY=0`, and prunes to production dependencies.
+The builder downloads the **RDS global truststore** to `/app/root.cert` (used
+by `knexfile.ts` when `DB_SSL_ENABLED=true`), then runs `npm run setup && npm run build` with
+`CYPRESS_INSTALL_BINARY=0`, and prunes to production dependencies.
 
-The runtime stage asserts `BUILD_NUMBER`, `GIT_REF` and `GIT_BRANCH` are set, runs as uid/gid 2000,
-sets `TZ=Europe/London`, and copies the **contents** of `dist/` into `/app` — which is why
-`CMD ["npm","start"]` resolves to `node server.js` despite there being no `start` script.
+See [`Dockerfile`](../Dockerfile) for details.
