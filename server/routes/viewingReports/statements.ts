@@ -66,16 +66,16 @@ export default class StatementsRoutes {
       reportId,
       StatementStatus.PENDING,
     )
-    const offenderDetail = await this.offenderService.getOffenderDetails(statement.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(statement, res.locals.user.username)
     const { displayName, offenderNo } = offenderDetail
 
     res.render('pages/statement/write-your-statement', {
       errors,
       data: {
+        ...statement,
         reportId,
         displayName,
         offenderNo,
-        ...statement,
         months: moment.months().map((month, i) => ({ value: i, label: month })),
       },
       pageTitle: 'Your use of force statement',
@@ -115,16 +115,16 @@ export default class StatementsRoutes {
       reportId,
       StatementStatus.PENDING,
     )
-    const offenderDetail = await this.offenderService.getOffenderDetails(statement.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(statement, res.locals.user.username)
     const { displayName, offenderNo } = offenderDetail
     const errors = req.flash('errors')
     res.render('pages/statement/check-your-statement', {
       errors,
       data: {
+        ...statement,
         reportId,
         displayName,
         offenderNo,
-        ...statement,
         lastTrainingMonth: moment.months(statement.lastTrainingMonth),
       },
     })
@@ -156,14 +156,14 @@ export default class StatementsRoutes {
       StatementStatus.SUBMITTED,
     )
 
-    const offenderDetail = await this.offenderService.getOffenderDetails(statement.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(statement, res.locals.user.username)
     const { displayName, offenderNo } = offenderDetail
     res.render('pages/statement/your-statement', {
       data: {
+        ...statement,
         reportId,
         displayName,
         offenderNo,
-        ...statement,
         lastTrainingMonth: moment.months(statement.lastTrainingMonth),
       },
     })
@@ -177,15 +177,15 @@ export default class StatementsRoutes {
       reportId,
       StatementStatus.SUBMITTED,
     )
-    const offenderDetail = await this.offenderService.getOffenderDetails(statement.bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(statement, res.locals.user.username)
     const { displayName, offenderNo } = offenderDetail
 
     return res.render('pages/statement/add-comment-to-statement', {
       data: {
+        ...statement,
         reportId,
         displayName,
         offenderNo,
-        ...statement,
         lastTrainingMonth: moment.months(statement.lastTrainingMonth),
       },
     })

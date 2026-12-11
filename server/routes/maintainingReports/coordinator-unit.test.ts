@@ -119,6 +119,7 @@ const report = {
     },
   },
   bookingId: '123456',
+  offenderNo: 'A1234AA',
   status: 'SUBMITTED',
 }
 
@@ -182,9 +183,9 @@ beforeEach(() => {
   reportDetailBuilder.build.mockResolvedValue({ incidentDetails } as any)
   reviewService.getReportEdits.mockResolvedValue([])
   reviewService.getStatements.mockResolvedValue([])
-  offenderService.getOffenderDetails.mockResolvedValue({ name: 'An Offender' })
+  offenderService.getPrisonerDetails.mockResolvedValue({ name: 'An Offender' })
   reportEditService.persistDeleteIncident = jest.fn()
-  reviewService.getBookingIdWithReportId = jest.fn()
+  reviewService.getPrisonerIdentifiers = jest.fn()
   involvedStaffService.findInvolvedStaffFuzzySearch.mockResolvedValue({
     content: [],
     pageNumber: 0,
@@ -437,7 +438,7 @@ describe('CoordinatorEditReportController', () => {
 
         expect(authService.getSystemClientToken).toHaveBeenCalledWith('USER')
         expect(reviewService.getReport).toHaveBeenCalledWith(1)
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('123456', 'USER')
+        expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'USER')
         expect(locationService.getIncidentLocations).toHaveBeenCalledWith('token', 'ABC')
         expect(res.render).toHaveBeenCalledWith('pages/coordinator/incident-details.njk', editIncidentDetailsViewModel)
         req.query = { 'new-prison': 'MDI' }
@@ -645,7 +646,7 @@ describe('CoordinatorEditReportController', () => {
         flash.mockReturnValueOnce([]) // flash.errors
         await controller.viewEditWhyWasUOFApplied(req, res)
         expect(reviewService.getReport).toHaveBeenCalledWith(1)
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('123456', 'USER')
+        expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'USER')
         expect(res.render).toHaveBeenCalledWith(
           'pages/coordinator/why-uof-applied.njk',
           expect.objectContaining({ coordinatorEditJourney: true }),
@@ -728,7 +729,7 @@ describe('CoordinatorEditReportController', () => {
         await controller.viewEditPrimaryReasonForUof(req, res)
 
         expect(reviewService.getReport).toHaveBeenCalledWith(1)
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('123456', 'USER')
+        expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'USER')
         expect(res.render).toHaveBeenCalledWith(
           'pages/coordinator/why-uof-applied-primary-reason.njk',
           expect.objectContaining({
@@ -783,7 +784,7 @@ describe('CoordinatorEditReportController', () => {
         ]
         await controller.viewEditUseOfForceDetails(req, res)
         expect(reviewService.getReport).toHaveBeenCalledWith(1)
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('123456', 'USER')
+        expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'USER')
         expect(res.render).toHaveBeenCalled()
       })
 
@@ -791,7 +792,7 @@ describe('CoordinatorEditReportController', () => {
         req.session.incidentReport = undefined
         await controller.viewEditUseOfForceDetails(req, res)
         expect(reviewService.getReport).not.toHaveBeenCalledWith(1)
-        expect(offenderService.getOffenderDetails).not.toHaveBeenCalledWith('123456', 'USER')
+        expect(offenderService.getPrisonerDetails).not.toHaveBeenCalledWith(report, 'USER')
         expect(res.render).not.toHaveBeenCalled()
         expect(res.redirect).toHaveBeenCalledWith('/1/view-incident?tab=report')
       })
@@ -1109,7 +1110,7 @@ describe('CoordinatorEditReportController', () => {
       ]
       res.locals = { user: { username: 'USER' } }
       reviewService.getReport.mockResolvedValue(report as any)
-      offenderService.getOffenderDetails.mockResolvedValue({ name: 'An Offender' })
+      offenderService.getPrisonerDetails.mockResolvedValue({ name: 'An Offender' })
       reportEditService.constructChangesToView.mockResolvedValue([
         { question: 'some question', oldValue: 'a', newValue: 'b' },
       ])
@@ -1119,7 +1120,7 @@ describe('CoordinatorEditReportController', () => {
       req.flash = jest.fn().mockReturnValue([])
       await controller.viewReasonForChange(req, res)
       expect(reviewService.getReport).toHaveBeenCalledWith(1)
-      expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('123456', 'USER')
+      expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'USER')
       expect(reportEditService.constructChangesToView).toHaveBeenCalled()
       expect(res.render).toHaveBeenCalledWith(
         'pages/coordinator/reason-for-change.njk',
@@ -1195,10 +1196,10 @@ describe('CoordinatorEditReportController', () => {
       it('should render delete-incident.njk with correct data if session.incidentReport is undefined', async () => {
         req.flash.mockReturnValue([])
         req.session.incidentReport = undefined
-        offenderService.getOffenderDetails.mockResolvedValue({ name: 'An Offender' })
+        offenderService.getPrisonerDetails.mockResolvedValue({ name: 'An Offender' })
         await controller.viewDeleteIncident(req, res)
         expect(reviewService.getReport).toHaveBeenCalledWith(1)
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('123456', 'USER')
+        expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'USER')
         expect(res.render).toHaveBeenCalledWith('pages/coordinator/delete-incident.njk', {
           data: {
             reportId: 1,
@@ -1213,7 +1214,7 @@ describe('CoordinatorEditReportController', () => {
         req.session.incidentReport = [{ reportId: 1, confirmation: 'yes' }]
         await controller.viewDeleteIncident(req, res)
         expect(reviewService.getReport).toHaveBeenCalledWith(1)
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('123456', 'USER')
+        expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'USER')
         expect(res.render).toHaveBeenCalledWith('pages/coordinator/delete-incident.njk', {
           data: {
             reportId: 1,
@@ -1259,7 +1260,7 @@ describe('CoordinatorEditReportController', () => {
         req.session.incidentReport = [{ reportId: 1, reasonForDelete: 'reason', reasonForDeleteText: 'text' }]
         await controller.viewReasonForDeletingIncident(req, res)
         expect(reviewService.getReport).toHaveBeenCalledWith(1)
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('123456', 'USER')
+        expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'USER')
         expect(res.render).toHaveBeenCalledWith('pages/coordinator/delete-incident-reason.njk', {
           data: {
             reportId: 1,
@@ -1322,11 +1323,14 @@ describe('CoordinatorEditReportController', () => {
       it('should render delete-incident-success page with correct data', async () => {
         req.params = { reportId: 1 }
         res.locals = { user: { username: 'USER' } }
-        reviewService.getBookingIdWithReportId.mockResolvedValue('123456')
-        offenderService.getOffenderDetails.mockResolvedValue({ name: 'An Offender' })
+        reviewService.getPrisonerIdentifiers.mockResolvedValue({ offenderNo: 'A1234AA', bookingId: 123456 })
+        offenderService.getPrisonerDetails.mockResolvedValue({ name: 'An Offender' })
         await controller.viewDeleteIncidentSuccess(req, res)
-        expect(reviewService.getBookingIdWithReportId).toHaveBeenCalledWith(1)
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(123456, 'USER')
+        expect(reviewService.getPrisonerIdentifiers).toHaveBeenCalledWith(1)
+        expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(
+          { offenderNo: 'A1234AA', bookingId: 123456 },
+          'USER',
+        )
         expect(res.render).toHaveBeenCalledWith('pages/coordinator/delete-incident-success.njk', {
           data: {
             reportId: 1,
@@ -1663,7 +1667,7 @@ describe('CoordinatorEditReportController', () => {
       await controller.viewNoResultsFoundInvolvedStaffSearch(req, res)
 
       expect(reviewService.getReport).toHaveBeenCalledWith(1)
-      expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('123456', 'USER')
+      expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'USER')
       expect(res.render).toHaveBeenCalledWith('pages/coordinator/no-results-edit-add-involved-staff.njk', {
         data: {
           reportId: 1,
@@ -1684,7 +1688,7 @@ describe('CoordinatorEditReportController', () => {
       await controller.editViewAddNewInvolvedStaffMember(req, res)
 
       expect(reviewService.getReport).toHaveBeenCalledWith(1)
-      expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('123456', 'USER')
+      expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'USER')
       expect(authService.getSystemClientToken).toHaveBeenCalledWith('USER')
       expect(res.render).toHaveBeenCalledWith('pages/coordinator/reason-for-adding-this-person.njk', {
         data: {

@@ -96,17 +96,17 @@ describe('reviewService', () => {
     })
   })
 
-  describe('getBookingIdWithReportId', () => {
-    it('should return bookingId if present', async () => {
-      incidentClient.getBookingId.mockResolvedValue({ bookingId: '12345' })
-      const result = await service.getBookingIdWithReportId(1)
-      expect(incidentClient.getBookingId).toHaveBeenCalledWith(1)
-      expect(result).toBe('12345')
+  describe('getPrisonerIdentifiers', () => {
+    it('returns the prison number and booking for the report', async () => {
+      incidentClient.getPrisonerIdentifiers.mockResolvedValue({ offenderNo: 'A1234AA', bookingId: 12345 })
+      const result = await service.getPrisonerIdentifiers(1)
+      expect(incidentClient.getPrisonerIdentifiers).toHaveBeenCalledWith(1)
+      expect(result).toEqual({ offenderNo: 'A1234AA', bookingId: 12345 })
     })
 
-    it('should throw if bookingId is missing', async () => {
-      incidentClient.getBookingId.mockResolvedValue({ bookingId: undefined })
-      await expect(service.getBookingIdWithReportId(1)).rejects.toThrow("Booking Id: '1' does not exist")
+    it('throws if the report does not exist', async () => {
+      incidentClient.getPrisonerIdentifiers.mockResolvedValue(undefined)
+      await expect(service.getPrisonerIdentifiers(1)).rejects.toThrow("Report: '1' does not exist")
     })
   })
   describe('getReportEdits', () => {

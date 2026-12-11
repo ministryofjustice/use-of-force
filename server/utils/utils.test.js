@@ -1,6 +1,7 @@
 const moment = require('moment')
 const {
   properCaseName,
+  firstNameLastName,
   properCaseFullName,
   forenameToInitial,
   isNilOrEmpty,
@@ -11,6 +12,18 @@ const {
   getChangedValues,
   toJSDate,
 } = require('./utils')
+
+describe('firstNameLastName', () => {
+  it('puts the first name before the last name in proper case', () => {
+    expect(firstNameLastName({ firstName: 'JOHN', lastName: 'SMITH-JONES' })).toEqual('John Smith-Jones')
+  })
+
+  it('leaves out a missing name', () => {
+    expect(firstNameLastName({ firstName: 'JOHN' })).toEqual('John')
+    expect(firstNameLastName({ lastName: 'SMITH' })).toEqual('Smith')
+    expect(firstNameLastName({})).toEqual('')
+  })
+})
 
 describe('properCaseName', () => {
   it('null string', () => {

@@ -24,6 +24,7 @@ beforeEach(() => {
   statementService.getStatementForUser.mockResolvedValue({
     additionalComments: [{ additionalComment: 'An additional text', dateSubmitted: date }],
     bookingId: 2,
+    offenderNo: 'A1234AA',
     incidentDate: new Date(),
     lastTrainingMonth: 1,
     lastTrainingYear: 1,
@@ -34,7 +35,7 @@ beforeEach(() => {
     id: 1,
     statement: 'Some initial statement',
   })
-  offenderService.getOffenderDetails.mockResolvedValue({ displayName: 'Jimmy Choo', offenderNo: '123456' })
+  offenderService.getPrisonerDetails.mockResolvedValue({ displayName: 'Jimmy Choo', offenderNo: '123456' })
   authService.getSystemClientToken.mockResolvedValue('a-token')
   app = appWithAllRoutes({ statementService, offenderService, authService })
 })

@@ -119,6 +119,7 @@ context('Submit statement', () => {
 
         expect(vals).to.deep.equal({
           bookingId: '1001',
+          offenderNo: 'A1234AC',
           lastTrainingMonth: 2,
           lastTrainingYear: 2010,
           jobStartYear: 1999,

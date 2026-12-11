@@ -67,7 +67,7 @@ describe('Build details', () => {
       { name: 'MAUREEN TYLER', userId: 'M_TYLER', statementId: 24, email: 'maureen@gmail.com' },
     ] as InvolvedStaff[])
 
-    offenderService.getOffenderDetails.mockResolvedValue({ displayName: 'Jim Burgler', offenderNo: 'A1234AA' })
+    offenderService.getPrisonerDetails.mockResolvedValue({ displayName: 'Jim Burgler', offenderNo: 'A1234AA' })
 
     const report: Report = {
       id: 1,
@@ -84,6 +84,7 @@ describe('Build details', () => {
 
     const result = await reportDetailBuilder.build('Bob', report)
 
+    expect(offenderService.getPrisonerDetails).toHaveBeenCalledWith(report, 'Bob')
     expect(result).toStrictEqual({
       bookingId: 33,
       evidence: {
@@ -172,7 +173,7 @@ describe('Build details', () => {
 
     involvedStaffService.getInvolvedStaff.mockResolvedValue([] as InvolvedStaff[])
 
-    offenderService.getOffenderDetails.mockResolvedValue({ displayName: 'Jim Burgler', offenderNo: 'A1234AA' })
+    offenderService.getPrisonerDetails.mockResolvedValue({ displayName: 'Jim Burgler', offenderNo: 'A1234AA' })
 
     const report: Report = {
       id: 1,
@@ -199,7 +200,7 @@ describe('Build details', () => {
 
     involvedStaffService.getInvolvedStaff.mockResolvedValue([] as InvolvedStaff[])
 
-    offenderService.getOffenderDetails.mockResolvedValue({ displayName: 'Jim Burgler', offenderNo: 'A1234AA' })
+    offenderService.getPrisonerDetails.mockResolvedValue({ displayName: 'Jim Burgler', offenderNo: 'A1234AA' })
 
     const report: Report = {
       id: 1,

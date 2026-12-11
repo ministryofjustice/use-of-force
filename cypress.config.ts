@@ -46,7 +46,9 @@ export default defineConfig({
         stubCoordinatorLogin: () =>
           Promise.all([auth.stubLogin({ isCoordinator: true }), manageUsersApi.stubCurrentUser()]),
 
-        stubOffenderDetails: prisonApi.stubOffenderDetails,
+        // Existing reports look the prisoner up in Prisoner Search, the create journey still uses the booking (IR-2157)
+        stubOffenderDetails: details =>
+          Promise.all([prisonApi.stubOffenderDetails(details), search.stubPrisonerDetails(details)]),
 
         stubOffenderImage: prisonApi.stubOffenderImage,
 

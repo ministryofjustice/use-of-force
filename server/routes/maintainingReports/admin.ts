@@ -20,9 +20,9 @@ export default class AdminRoutes {
     const { reportId, formName } = req.params
 
     const report = await this.reviewService.getReport(Number(reportId))
-    const { bookingId, reporterName, submittedDate, form } = report
+    const { reporterName, submittedDate, form } = report
 
-    const offenderDetail = await this.offenderService.getOffenderDetails(bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getPrisonerDetails(report, res.locals.user.username)
 
     return res.render('pages/admin/edit-form.html', {
       errors: req.flash('errors'),

@@ -37,7 +37,7 @@ beforeEach(() => {
   reviewService.getCompletedReports.mockResolvedValue(
     new PageResponse({ min: 0, max: 0, page: 1, totalCount: 0, totalPages: 1 }, []),
   )
-  offenderService.getOffenderDetails.mockResolvedValue({ displayName: 'Jimmy Choo', offenderNo: '123456' })
+  offenderService.getPrisonerDetails.mockResolvedValue({ displayName: 'Jimmy Choo', offenderNo: '123456' })
   reportDetailBuilder.build.mockResolvedValue({} as ReportDetail)
 })
 
@@ -287,6 +287,7 @@ describe('GET /view-statements', () => {
     userId: 'COORDINATOR_USER',
     isSubmitted: false,
     bookingId: 1,
+    offenderNo: 'A1234AA',
     incidentDate: new Date(),
     lastTrainingMonth: null,
     lastTrainingYear: null,

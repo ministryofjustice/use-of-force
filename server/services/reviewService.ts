@@ -2,6 +2,7 @@ import type { AgencyId } from '../@types/uof'
 import type {
   IncidentSearchQuery,
   IncompleteReportSummary,
+  PrisonerIdentifiers,
   Report,
   ReportEdit,
   ReportSummary,
@@ -73,12 +74,12 @@ export default class ReviewService {
     return report
   }
 
-  async getBookingIdWithReportId(reportId: number): Promise<string> {
-    const { bookingId } = await this.incidentClient.getBookingId(reportId)
-    if (!bookingId) {
-      throw new Error(`Booking Id: '${reportId}' does not exist`)
+  async getPrisonerIdentifiers(reportId: number): Promise<PrisonerIdentifiers> {
+    const identifiers = await this.incidentClient.getPrisonerIdentifiers(reportId)
+    if (!identifiers) {
+      throw new Error(`Report: '${reportId}' does not exist`)
     }
-    return bookingId
+    return identifiers
   }
 
   async getReportEdits(reportId: number): Promise<ReportEdit[]> {

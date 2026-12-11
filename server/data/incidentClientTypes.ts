@@ -8,6 +8,11 @@ export interface IncidentSearchQuery {
   dateTo?: moment.Moment
 }
 
+export interface PrisonerIdentifiers {
+  offenderNo: string
+  bookingId: number
+}
+
 export interface ReportSummary {
   id: number
   bookingId: number

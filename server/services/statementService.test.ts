@@ -64,6 +64,7 @@ describe('statmentService', () => {
       const statement = {
         id: 1,
         bookingId: 12,
+        offenderNo: 'A1234AA',
         incidentDate: date,
         lastTrainingMonth: 1,
         lastTrainingYear: 2009,
@@ -152,6 +153,7 @@ describe('statmentService', () => {
       statementsClient.getStatementForUser.mockResolvedValue({
         id: 1223,
         bookingId: 19,
+        offenderNo: 'A1234AA',
         incidentDate: date,
         lastTrainingMonth: 1,
         lastTrainingYear: 2000,
@@ -189,6 +191,7 @@ describe('statmentService', () => {
       statementsClient.getStatementForReviewer.mockResolvedValue({
         id: 1,
         bookingId: 19,
+        offenderNo: 'A1234AA',
         reportId: 1223,
         userId: 'user1',
         isOverdue: false,
