@@ -39,12 +39,11 @@ its binary.
 
 ```bash
 docker compose up -d      # postgres on 5433, redis on 6379
-cp .env.example .env      # optional but recommended - see below
+cp .env.example .env      # required by start:dev - ask the team
 npm run start:dev
 ```
 
-The app is on <http://localhost:3000>. `start:dev` builds once and then runs four watchers
-concurrently: TypeScript, Sass, the Nunjucks views (copied into `dist/`), and nodemon on `dist/`.
+The app is on <http://localhost:3000>. `start:dev` builds and starts the app in watch mode.
 
 Sign in with your **`_GEN` development credentials**.
 
@@ -64,10 +63,14 @@ Read this one twice; it catches nearly everyone.
 | `docker-compose.test.yml` (integration tests) | **5432** | `use-of-force-int` |
 | `server/config.ts` default for `DB_PORT` | **5432** | `use-of-force` |
 
-Only the `watch-node` and `send-reminders` npm scripts inject `DB_PORT=5433`. So `npm run start:dev`
-finds the dev database, but running `node dist/server.js` by hand does not — it silently connects to
-5432, which is either nothing or your integration-test database. Setting `DB_PORT=5433` in `.env`
-(as `.env.example` does) avoids this for `start:dev`.
+- The (development) `send-reminders` npm script sets `DB_PORT=5433`.
+- The `int-test`/`int-test-ui` npm scripts set `DB_PORT=5432`.
+- Running `npm run start:dev` connects to the DB port specified in the `.env` file.
+- Similarly, `start-feature`/`start-feature:dev` connect to the DB port specified
+  in the `feature.env` file.
+- When not set, the default is `5432` (see [`server/config.ts`](../server/config.ts)).
+  That's the case for the deployed application, the deployed CronJob and when
+  running `node dist/server.js` (or similar) manually.
 
 ### Migrations
 
@@ -84,10 +87,10 @@ hand for a normal local setup.
 
 `.env` is gitignored; `.env.example` in the repo root is the template. Copy it and edit.
 
-The important limitation: **`.env` is only read by `npm run start:dev`**, because only the
-`watch-node` and `watch-node-feature` scripts pass `-r dotenv/config`. It is not read by
-`npm run start-feature`, by `node dist/server.js`, or in deployed environments. Feature-mode
-configuration comes from `feature.env` instead, and deployed configuration from helm.
+The important limitation: **`.env` is only read by `npm run start:dev`**.
+It is not read by `npm run start-feature`/`start-feature:dev`, by
+`node dist/server.js`, or in deployed environments.
+Feature-mode configuration comes from `feature.env` instead, and deployed configuration from helm.
 
 ### Roles
 
@@ -154,6 +157,7 @@ fingerprints in `.gitleaks/.gitleaksignore`.
 | `gitleaks: command not found` on commit | `brew install gitleaks`. It isn't an npm dependency. |
 | Cypress binary missing / cypress won't launch | You ran `npm install` instead of `npm run setup`. |
 | Cypress fails on code you just changed | `dist/` is stale. `npm run build` before running cypress. |
+| `start:dev` fails with `.env: not found` | `start:dev` needs a `.env` file, see `.env.example` and ask the team. |
 | App starts but has no data, or writes vanish | Wrong database — see the port trap above. Set `DB_PORT=5433`. |
 | Port 6379 already allocated | The other compose stack is running. `docker compose down` first. |
 | Reviewer/coordinator list pages are empty | Your active caseload doesn't match the `agency_id` on the reports. List views are caseload-scoped in SQL. |

@@ -106,8 +106,8 @@ and backfills it.
 
 ## Statement reminders
 
-A Kubernetes CronJob, not an in-process timer. `helm_deploy/use-of-force/templates/job.yaml` runs
-`node job/sendReminders` every five minutes, with `concurrencyPolicy: Replace` and
+A Kubernetes CronJob, not an in-process timer. [`helm_deploy/use-of-force/templates/job.yaml`](../helm_deploy/use-of-force/templates/job.yaml) runs
+`node dist/job/sendReminders` every five minutes, with `concurrencyPolicy: Replace` and
 `activeDeadlineSeconds: 298`.
 
 ```mermaid
