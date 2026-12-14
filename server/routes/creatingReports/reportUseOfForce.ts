@@ -11,7 +11,10 @@ export default class ReportUseOfForceRoutes {
 
   public view = async (req, res) => {
     const { bookingId } = req.params
-    const { form = {}, incidentDate } = await this.draftReportService.getCurrentDraft(req.user.username, bookingId)
+    const { form = {}, incidentDate } = await this.draftReportService.getCurrentEditableDraft(
+      req.user.username,
+      bookingId,
+    )
 
     let submissionAllowed = true
 

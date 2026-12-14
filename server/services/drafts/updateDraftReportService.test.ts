@@ -33,6 +33,7 @@ beforeEach(() => {
     authService,
   )
   draftReportClient.get.mockResolvedValue({ id: 1, a: 'b', incidentDate: 'today' })
+  draftReportClient.closeLockedDrafts.mockResolvedValue([])
   prisonClient.getOffenderDetails.mockResolvedValue({ offenderNo: 'AA123ABC', agencyId: 'MDI' } as InmateDetail)
 })
 
@@ -107,14 +108,86 @@ describe('create', () => {
     await service.process(currentUser, 1, 'form', formObject, incidentDate)
 
     expect(draftReportClient.create).toHaveBeenCalledTimes(1)
-    expect(draftReportClient.create).toHaveBeenCalledWith({
-      userId: 'user1',
-      bookingId: 1,
+    expect(draftReportClient.create).toHaveBeenCalledWith(
+      {
+        userId: 'user1',
+        bookingId: 1,
+        agencyId: 'MDI',
+        offenderNo: 'AA123ABC',
+        reporterName: 'Bob Smith',
+        formResponse: { form: formObject },
+        incidentDate,
+      },
+      transactionalClient,
+    )
+  })
+
+  test('closes any locked drafts for the prisoner in the same transaction before creating the new one', async () => {
+    draftReportClient.get.mockResolvedValue({ id: null, form: {} })
+    draftReportClient.closeLockedDrafts.mockResolvedValue([5])
+
+    await service.process(currentUser, 1, 'form', {}, incidentDate)
+
+    expect(draftReportClient.closeLockedDrafts).toHaveBeenCalledWith('user1', 1, transactionalClient)
+    expect(draftReportClient.closeLockedDrafts.mock.invocationCallOrder[0]).toBeLessThan(
+      draftReportClient.create.mock.invocationCallOrder[0],
+    )
+  })
+
+  test('does not close drafts when updating the current draft', async () => {
+    await service.process(currentUser, 1, 'incidentDetails', {}, incidentDate)
+
+    expect(draftReportClient.closeLockedDrafts).not.toHaveBeenCalled()
+  })
+})
+
+describe('when the current draft is locked', () => {
+  const lockedForm = { incidentDetails: { witnesses: [] }, involvedStaff: [{ username: 'STAFF_1' }] }
+
+  beforeEach(() => {
+    draftReportClient.get.mockResolvedValue({
+      id: 9,
+      incidentDate: new Date('2026-01-01T10:00:00'),
+      form: lockedForm,
       agencyId: 'MDI',
-      offenderNo: 'AA123ABC',
-      reporterName: 'Bob Smith',
-      formResponse: { form: formObject },
-      incidentDate,
+      locked: true,
     })
+  })
+
+  test.each(['involvedStaff', 'useOfForceDetails', 'reasonsForUseOfForce', 'relocationAndInjuries', 'evidence'])(
+    'saving %s neither changes the locked draft nor starts a new report',
+    async formName => {
+      const result = await service.process(currentUser, 1, formName, { some: 'answer' })
+
+      expect(result).toBeNull()
+      expect(incidentClient.update).not.toHaveBeenCalled()
+      expect(draftReportClient.create).not.toHaveBeenCalled()
+      expect(draftReportClient.closeLockedDrafts).not.toHaveBeenCalled()
+    },
+  )
+
+  test('saving incident details starts a new report with only that section and closes the locked draft', async () => {
+    const incidentDetails = { plannedUseOfForce: true }
+
+    await service.process(currentUser, 1, 'incidentDetails', incidentDetails, incidentDate)
+
+    expect(incidentClient.update).not.toHaveBeenCalled()
+    expect(draftReportClient.closeLockedDrafts).toHaveBeenCalledWith('user1', 1, transactionalClient)
+    expect(draftReportClient.create).toHaveBeenCalledWith(
+      expect.objectContaining({ formResponse: { incidentDetails }, incidentDate }),
+      transactionalClient,
+    )
+  })
+
+  test('saving incident details without a date (prisoner in transfer or out) still starts a new report', async () => {
+    const incidentDetails = { plannedUseOfForce: undefined, authorisedBy: undefined, witnesses: undefined }
+
+    await service.process(currentUser, 1, 'incidentDetails', incidentDetails, null)
+
+    expect(draftReportClient.closeLockedDrafts).toHaveBeenCalledWith('user1', 1, transactionalClient)
+    expect(draftReportClient.create).toHaveBeenCalledWith(
+      expect.objectContaining({ formResponse: { incidentDetails }, incidentDate: null }),
+      transactionalClient,
+    )
   })
 })

@@ -1,11 +1,23 @@
+import { addDays, startOfDay, subWeeks } from 'date-fns'
 import { QueryPerformer } from './dataAccess/db'
 import { ReportStatus } from '../config/types'
 import { DraftReport, NoDraftReport, StaffDetails, OffenderReport } from './draftReportClientTypes'
 import type { AgencyId, DateRange } from '../@types/uof'
 import ReportLogClient from './reportLogClient'
+import config from '../config'
 
 const maxSequenceForBooking =
   '(select max(r2.sequence_no) from report r2 where r2.booking_id = r.booking_id and user_id = r.user_id)'
+
+/**
+ * The start of the earliest incident day for which a draft can still be submitted. A draft with an earlier incident
+ * date is locked: it can no longer be edited or submitted. The user can still view it, and can start a new report
+ * from the incident details page, which closes it.
+ * Gives the same answer as DraftReportService.isIncidentDateWithinSubmissionWindow. It is passed to the database as a
+ * point in time, not a date, so the day starts at local midnight whatever time zone the database session uses.
+ */
+export const firstSubmittableIncidentDate = (today: Date = new Date()): Date =>
+  startOfDay(addDays(subWeeks(today, config.maxWeeksFromIncidentDateToSubmitOrEditReport), 1))
 
 export default class DraftReportClient {
   constructor(
@@ -17,7 +29,8 @@ export default class DraftReportClient {
     { userId, bookingId, agencyId, reporterName, offenderNo, incidentDate, formResponse },
     query: QueryPerformer = this.query,
   ): Promise<number> {
-    const nextSequence = `(select COALESCE(MAX(sequence_no), 0) + 1 from v_report where booking_id = $5 and user_id = $2)`
+    // Counts deleted reports too, so a new draft always has the highest sequence number and is found by get()
+    const nextSequence = `(select COALESCE(MAX(sequence_no), 0) + 1 from report where booking_id = $5 and user_id = $2)`
     const result = await query({
       text: `insert into report (form_response, user_id, reporter_name, offender_no, booking_id, agency_id, status, incident_date, sequence_no, created_date)
               values ($1, CAST($2 AS VARCHAR), $3, $4, $5, $6, $7, $8, ${nextSequence}, CURRENT_TIMESTAMP)
@@ -53,6 +66,7 @@ export default class DraftReportClient {
     userId: string,
     bookingId: number,
     query: QueryPerformer = this.query,
+    today: Date = new Date(),
   ): Promise<DraftReport | NoDraftReport> {
     const results = await query({
       text: `select id, incident_date "incidentDate", form_response "form", agency_id "agencyId" from v_report r
@@ -62,7 +76,12 @@ export default class DraftReportClient {
           and r.sequence_no = ${maxSequenceForBooking}`,
       values: [userId, bookingId, ReportStatus.IN_PROGRESS.value],
     })
-    return results.rows[0] || {}
+    const draft = results.rows[0]
+    if (!draft) {
+      return {}
+    }
+    const locked = Boolean(draft.incidentDate) && new Date(draft.incidentDate) < firstSubmittableIncidentDate(today)
+    return { ...draft, locked }
   }
 
   async getInvolvedStaff(
@@ -92,6 +111,34 @@ export default class DraftReportClient {
                   and r.sequence_no = ${maxSequenceForBooking}`,
       values: [agencyId, username, bookingId],
     })
+  }
+
+  /**
+   * Closes the user's locked drafts for this booking, so that starting a new report leaves one report in progress.
+   * Returns the ids of the drafts closed.
+   */
+  async closeLockedDrafts(
+    userId: string,
+    bookingId: number,
+    query: QueryPerformer,
+    today: Date = new Date(),
+  ): Promise<number[]> {
+    const results = await query({
+      text: `update v_report r
+              set deleted = now()
+              where r.user_id = $1
+              and r.booking_id = $2
+              and r.status = $3
+              and r.incident_date < $4
+              returning id`,
+      values: [userId, bookingId, ReportStatus.IN_PROGRESS.value, firstSubmittableIncidentDate(today)],
+    })
+    const ids: number[] = results.rows.map(row => row.id)
+    for (const id of ids) {
+      // eslint-disable-next-line no-await-in-loop
+      await this.reportLogClient.insert(query, userId, id, 'REPORT_DELETED', { reason: 'LOCKED_DRAFT_REPLACED' })
+    }
+    return ids
   }
 
   async getDuplicateReports(bookingId: number, [startDate, endDate]: DateRange): Promise<OffenderReport[]> {

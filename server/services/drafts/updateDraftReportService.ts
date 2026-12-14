@@ -24,7 +24,24 @@ export default class UpdateDraftReportService {
     updatedSection: unknown,
     incidentDate?: Date | null,
   ): Promise<void> {
-    const { id: formId, form: existingReport = {} } = await this.draftReportClient.get(currentUser.username, bookingId)
+    const {
+      id: formId,
+      form: existingReport = {},
+      locked,
+    } = await this.draftReportClient.get(currentUser.username, bookingId)
+
+    if (locked) {
+      // Only the incident details page starts a report. Saving it replaces the locked draft with a new report holding
+      // just this section; startNewReport closes the locked draft in the same transaction. Any other section of a
+      // locked draft is read only, so nothing is saved.
+      if (formName !== 'incidentDetails') {
+        logger.warn(
+          `Ignored a change to ${formName} on locked draft report ${formId} for user: ${currentUser.username} on booking: ${bookingId}`,
+        )
+        return null
+      }
+      return this.startNewReport(bookingId, currentUser, incidentDate, { [formName]: updatedSection })
+    }
 
     const updatedPayload = this.getUpdatedReport(existingReport, formName, updatedSection)
 
@@ -70,15 +87,26 @@ export default class UpdateDraftReportService {
     const { offenderNo, agencyId } = await this.prisonClient.getOffenderDetails(bookingId, token)
 
     return this.inTransaction(async client => {
-      const id = await this.draftReportClient.create({
-        userId,
-        reporterName,
-        bookingId,
-        agencyId,
-        offenderNo,
-        incidentDate: incidentDateValue,
-        formResponse: formObject,
-      })
+      // A locked draft (past the submission window) would otherwise stay in progress alongside the new one
+      const closedIds = await this.draftReportClient.closeLockedDrafts(userId, bookingId, client)
+      if (closedIds.length) {
+        logger.info(
+          `Closed locked draft report(s) ${closedIds.join(', ')} for user: ${userId} on booking: ${bookingId}`,
+        )
+      }
+
+      const id = await this.draftReportClient.create(
+        {
+          userId,
+          reporterName,
+          bookingId,
+          agencyId,
+          offenderNo,
+          incidentDate: incidentDateValue,
+          formResponse: formObject,
+        },
+        client,
+      )
       await this.reportLogClient.create(client, userId, id)
 
       logger.info(`Created new report with id: ${id} for user: ${userId} on booking: ${bookingId}`)

@@ -59,6 +59,15 @@ export default class DraftReportService {
     return this.draftReportClient.get(userId, bookingId)
   }
 
+  /**
+   * The draft to carry on with when starting or resuming a report. A locked draft is not returned, so the user starts
+   * a new report instead of being taken back to one they can no longer submit.
+   */
+  public async getCurrentEditableDraft(userId: string, bookingId: number): Promise<DraftReport | NoDraftReport> {
+    const draft = await this.getCurrentDraft(userId, bookingId)
+    return draft.locked ? {} : draft
+  }
+
   public getInvolvedStaff(token: string, username: string, bookingId: number): Promise<DraftInvolvedStaff[]> {
     return this.draftInvolvedStaffService.getInvolvedStaff(token, username, bookingId)
   }

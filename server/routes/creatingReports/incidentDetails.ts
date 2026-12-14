@@ -38,7 +38,7 @@ export default class IncidentDetailsRoutes {
       incidentDate,
       form = {},
       agencyId,
-    } = await this.draftReportService.getCurrentDraft(req.user.username, bookingId)
+    } = await this.draftReportService.getCurrentEditableDraft(req.user.username, bookingId)
     return { formId, incidentDate, form, persistedAgencyId: agencyId, isComplete: isReportComplete(form) }
   }
 
