@@ -140,3 +140,54 @@ describe('create', () => {
     expect(draftReportClient.closeLockedDrafts).not.toHaveBeenCalled()
   })
 })
+
+describe('when the current draft is locked', () => {
+  const lockedForm = { incidentDetails: { witnesses: [] }, involvedStaff: [{ username: 'STAFF_1' }] }
+
+  beforeEach(() => {
+    draftReportClient.get.mockResolvedValue({
+      id: 9,
+      incidentDate: new Date('2026-01-01T10:00:00'),
+      form: lockedForm,
+      agencyId: 'MDI',
+      locked: true,
+    })
+  })
+
+  test.each(['involvedStaff', 'useOfForceDetails', 'reasonsForUseOfForce', 'relocationAndInjuries', 'evidence'])(
+    'saving %s neither changes the locked draft nor starts a new report',
+    async formName => {
+      const result = await service.process(currentUser, 1, formName, { some: 'answer' })
+
+      expect(result).toBeNull()
+      expect(incidentClient.update).not.toHaveBeenCalled()
+      expect(draftReportClient.create).not.toHaveBeenCalled()
+      expect(draftReportClient.closeLockedDrafts).not.toHaveBeenCalled()
+    },
+  )
+
+  test('saving incident details starts a new report with only that section and closes the locked draft', async () => {
+    const incidentDetails = { plannedUseOfForce: true }
+
+    await service.process(currentUser, 1, 'incidentDetails', incidentDetails, incidentDate)
+
+    expect(incidentClient.update).not.toHaveBeenCalled()
+    expect(draftReportClient.closeLockedDrafts).toHaveBeenCalledWith('user1', 1, transactionalClient)
+    expect(draftReportClient.create).toHaveBeenCalledWith(
+      expect.objectContaining({ formResponse: { incidentDetails }, incidentDate }),
+      transactionalClient,
+    )
+  })
+
+  test('saving incident details without a date (prisoner in transfer or out) still starts a new report', async () => {
+    const incidentDetails = { plannedUseOfForce: undefined, authorisedBy: undefined, witnesses: undefined }
+
+    await service.process(currentUser, 1, 'incidentDetails', incidentDetails, null)
+
+    expect(draftReportClient.closeLockedDrafts).toHaveBeenCalledWith('user1', 1, transactionalClient)
+    expect(draftReportClient.create).toHaveBeenCalledWith(
+      expect.objectContaining({ formResponse: { incidentDetails }, incidentDate: null }),
+      transactionalClient,
+    )
+  })
+})

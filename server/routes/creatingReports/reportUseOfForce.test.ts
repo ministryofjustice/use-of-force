@@ -26,7 +26,7 @@ let app
 
 beforeEach(() => {
   app = appWithAllRoutes({ draftReportService, offenderService, authService })
-  draftReportService.getCurrentDraft.mockResolvedValue({})
+  draftReportService.getCurrentEditableDraft.mockResolvedValue({})
   offenderService.getOffenderDetails.mockResolvedValue({})
   authService.getSystemClientToken.mockResolvedValue('user1-system-token')
 })
@@ -37,7 +37,7 @@ afterEach(() => {
 
 describe('GET /task-list', () => {
   it('should render page content for new report', () => {
-    draftReportService.getCurrentDraft.mockResolvedValue({})
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({})
     return request(app)
       .get('/report/-35/report-use-of-force')
       .expect('Content-Type', /html/)
@@ -48,7 +48,7 @@ describe('GET /task-list', () => {
   })
 
   it('should render page content for existing report', () => {
-    draftReportService.getCurrentDraft.mockResolvedValue({ id: '1' })
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1' })
     return request(app)
       .get('/report/-35/report-use-of-force')
       .expect('Content-Type', /html/)
@@ -59,7 +59,7 @@ describe('GET /task-list', () => {
   })
 
   it('shows the exit link', () => {
-    draftReportService.getCurrentDraft.mockResolvedValue({ id: '1' })
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1' })
     return request(app)
       .get('/report/-35/report-use-of-force')
       .expect('Content-Type', /html/)
@@ -70,7 +70,7 @@ describe('GET /task-list', () => {
 
   it(`should prevent report submission if incident date is more than ${submissionWindow} weeks ago`, async () => {
     const incidentDate = subDays(subWeeks(new Date(), submissionWindow), 1).toISOString()
-    draftReportService.getCurrentDraft.mockResolvedValue({ incidentDate })
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ incidentDate })
     draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(false)
     offenderService.getOffenderDetails.mockResolvedValue({
       displayName: 'John Doe',
@@ -85,7 +85,7 @@ describe('GET /task-list', () => {
 
   it(`should NOT prevent report submission if incident date exactly  ${submissionWindow} weeks ago`, async () => {
     const incidentDate = subWeeks(new Date(), submissionWindow).toISOString()
-    draftReportService.getCurrentDraft.mockResolvedValue({ incidentDate })
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ incidentDate })
     draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
     offenderService.getOffenderDetails.mockResolvedValue({
       displayName: 'John Doe',
@@ -100,7 +100,7 @@ describe('GET /task-list', () => {
 
   it(`should NOT prevent report submission if incident date is less than ${submissionWindow} weeks ago`, async () => {
     const incidentDate = addDays(subWeeks(new Date(), submissionWindow), 1).toISOString()
-    draftReportService.getCurrentDraft.mockResolvedValue({ incidentDate })
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ incidentDate })
     draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
     offenderService.getOffenderDetails.mockResolvedValue({
       displayName: 'John Doe',
@@ -114,7 +114,7 @@ describe('GET /task-list', () => {
   })
 
   it('should NOT prevent report submission if there is no incident date', async () => {
-    draftReportService.getCurrentDraft.mockResolvedValue({})
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({})
     draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
     offenderService.getOffenderDetails.mockResolvedValue({
       displayName: 'John Doe',

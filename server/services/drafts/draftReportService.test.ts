@@ -77,6 +77,34 @@ describe('getCurrentDraft', () => {
   })
 })
 
+describe('getCurrentEditableDraft', () => {
+  test('returns the current draft when it is not locked', async () => {
+    const draft = { id: 1, incidentDate: new Date(), form: { incidentDetails: {} }, agencyId: 'MDI', locked: false }
+    draftReportClient.get.mockResolvedValue(draft)
+
+    expect(await service.getCurrentEditableDraft('user1', 1)).toEqual(draft)
+    expect(draftReportClient.get).toHaveBeenCalledWith('user1', 1)
+  })
+
+  test('returns no draft when the current draft is locked, so a new report is started', async () => {
+    draftReportClient.get.mockResolvedValue({
+      id: 1,
+      incidentDate: new Date('2026-01-01'),
+      form: { incidentDetails: {} },
+      agencyId: 'MDI',
+      locked: true,
+    })
+
+    expect(await service.getCurrentEditableDraft('user1', 1)).toEqual({})
+  })
+
+  test('returns no draft when there is none', async () => {
+    draftReportClient.get.mockResolvedValue({})
+
+    expect(await service.getCurrentEditableDraft('user1', 1)).toEqual({})
+  })
+})
+
 describe('getUoFReasonState', () => {
   test('it should call client', async () => {
     draftReportClient.get.mockResolvedValue({})

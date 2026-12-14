@@ -35,7 +35,7 @@ const incidentLocationId = 'incident-location-id'
 const submissionWindow = config.maxWeeksFromIncidentDateToSubmitOrEditReport
 beforeEach(() => {
   app = appWithAllRoutes({ draftReportService, offenderService, locationService, authService }, undefined, false, flash)
-  draftReportService.getCurrentDraft.mockResolvedValue({})
+  draftReportService.getCurrentEditableDraft.mockResolvedValue({})
   offenderService.getOffenderDetails.mockResolvedValue({
     displayName: 'Bob Smith',
     offenderNo: '1234',
@@ -60,7 +60,7 @@ describe('GET /section/form', () => {
   test(`should render 'no edit or submit' banner if incident date over ${submissionWindow} weeks ago`, () => {
     draftReportService.isDraftComplete.mockResolvedValue(true)
 
-    draftReportService.getCurrentDraft.mockResolvedValue({
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({
       form: {
         incidentDetails: {
           plannedUseOfForce: false,
@@ -89,7 +89,7 @@ describe('GET /section/form', () => {
   test(`should NOT render 'no edit or submit' banner if incident date is within ${submissionWindow} weeks ago`, () => {
     draftReportService.isDraftComplete.mockResolvedValue(true)
 
-    draftReportService.getCurrentDraft.mockResolvedValue({
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({
       form: {
         incidentDetails: {
           plannedUseOfForce: false,
@@ -159,7 +159,7 @@ describe('GET /section/form', () => {
   })
 
   test('should render incident-details for existing report using system creds', () => {
-    draftReportService.getCurrentDraft.mockResolvedValue({ id: '1' })
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1' })
     return request(app)
       .get(`/report/1/incident-details`)
       .expect('Content-Type', /html/)
@@ -170,7 +170,7 @@ describe('GET /section/form', () => {
   })
 
   test('should render incident-details using locations for current agency if new report', () => {
-    draftReportService.getCurrentDraft.mockResolvedValue({ incidentDate: new Date().toISOString() })
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ incidentDate: new Date().toISOString() })
     draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
     return request(app)
       .get(`/report/1/incident-details`)
@@ -182,7 +182,7 @@ describe('GET /section/form', () => {
   })
 
   test('should render saved data', () => {
-    draftReportService.getCurrentDraft.mockResolvedValue({
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({
       form: {
         incidentDetails: {
           plannedUseOfForce: true,
@@ -201,7 +201,7 @@ describe('GET /section/form', () => {
 
   test('should preference flash state over persisted data', () => {
     flash.mockReturnValue([{ plannedUseOfForce: true }])
-    draftReportService.getCurrentDraft.mockResolvedValue({
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({
       form: {
         incidentDetails: {
           plannedUseOfForce: true,
@@ -218,7 +218,7 @@ describe('GET /section/form', () => {
       })
   })
   test('should render incident-details using locations for persisted agency if existing report', () => {
-    draftReportService.getCurrentDraft.mockResolvedValue({ id: '1', agencyId: 'persisted-agency-id' })
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1', agencyId: 'persisted-agency-id' })
     return request(app)
       .get(`/report/1/incident-details`)
       .expect('Content-Type', /html/)
@@ -228,7 +228,7 @@ describe('GET /section/form', () => {
       })
   })
   test('should redirect to /prison-of-incident if agencyId is TRN', () => {
-    draftReportService.getCurrentDraft.mockResolvedValue({ id: '1', agencyId: 'TRN' })
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1', agencyId: 'TRN' })
     return request(app)
       .get(`/report/1/incident-details`)
       .expect(302)
@@ -239,7 +239,7 @@ describe('GET /section/form', () => {
   })
 
   test('should redirect to /prison-of-incident if agencyId is OUT', () => {
-    draftReportService.getCurrentDraft.mockResolvedValue({ id: '1', agencyId: 'OUT' })
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1', agencyId: 'OUT' })
     return request(app)
       .get(`/report/1/incident-details`)
       .expect(302)

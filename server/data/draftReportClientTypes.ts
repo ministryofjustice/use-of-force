@@ -6,6 +6,8 @@ export interface DraftReport {
   incidentDate?: Date
   form: unknown
   agencyId: string
+  /** True when the incident date is outside the submission window, so the draft can no longer be edited or submitted */
+  locked: boolean
 }
 
 export interface StaffDetails {

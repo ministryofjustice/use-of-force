@@ -54,4 +54,17 @@ context('A reporter has a locked report in progress for the prisoner', () => {
       evidence: 'NOT_STARTED',
     })
   })
+
+  it('still shows a later section of the locked report as read only, and keeps the locked report', () => {
+    cy.login()
+
+    cy.visit(`/report/${offender.bookingId}/use-of-force-details`)
+    cy.get('h1').should('contain.text', 'Use of force details')
+    cy.get('[data-qa=use-of-force-incidents-link-in-banner]').should('exist')
+    cy.get('[data-qa=save]').should('not.exist')
+
+    const yourReportsPage = YourReportsPage.goTo()
+    cy.get('[data-qa=reports] tbody tr').should('have.length', 1)
+    yourReportsPage.reports(0).date().should('contain', moment(lockedIncidentDate).format('DD/MM/YYYY'))
+  })
 })

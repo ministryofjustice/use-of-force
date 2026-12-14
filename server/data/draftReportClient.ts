@@ -11,7 +11,8 @@ const maxSequenceForBooking =
 
 /**
  * The start of the earliest incident day for which a draft can still be submitted. A draft with an earlier incident
- * date is locked: it can no longer be edited or submitted, so it is not treated as the user's current draft.
+ * date is locked: it can no longer be edited or submitted. The user can still view it, and can start a new report
+ * from the incident details page, which closes it.
  * Gives the same answer as DraftReportService.isIncidentDateWithinSubmissionWindow. It is passed to the database as a
  * point in time, not a date, so the day starts at local midnight whatever time zone the database session uses.
  */
@@ -72,26 +73,25 @@ export default class DraftReportClient {
           where r.user_id = $1
           and r.booking_id = $2
           and r.status = $3
-          and (r.incident_date is null or r.incident_date >= $4)
           and r.sequence_no = ${maxSequenceForBooking}`,
-      values: [userId, bookingId, ReportStatus.IN_PROGRESS.value, firstSubmittableIncidentDate(today)],
+      values: [userId, bookingId, ReportStatus.IN_PROGRESS.value],
     })
-    return results.rows[0] || {}
+    const draft = results.rows[0]
+    if (!draft) {
+      return {}
+    }
+    const locked = Boolean(draft.incidentDate) && new Date(draft.incidentDate) < firstSubmittableIncidentDate(today)
+    return { ...draft, locked }
   }
 
   async getInvolvedStaff(
     username: string,
     bookingId: number,
     query: QueryPerformer = this.query,
-    today: Date = new Date(),
   ): Promise<StaffDetails[]> {
     const results = await query({
-      text: `select form_response "form" from v_report r
-          where r.booking_id = $1
-          and r.user_id = $2
-          and r.status = $3
-          and (r.incident_date is null or r.incident_date >= $4)`,
-      values: [bookingId, username, ReportStatus.IN_PROGRESS.value, firstSubmittableIncidentDate(today)],
+      text: 'select form_response "form" from v_report where booking_id = $1 and user_id = $2 and status = $3',
+      values: [bookingId, username, ReportStatus.IN_PROGRESS.value],
     })
 
     if (results.rows.length) {

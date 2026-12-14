@@ -24,17 +24,34 @@ describe('get', () => {
   })
 
   test('it should pass om the correct sql', () => {
-    draftReportClient.get('user1', -1, undefined, new Date('2026-12-14T10:00:00'))
+    draftReportClient.get('user1', -1)
 
     expect(query).toHaveBeenCalledWith({
       text: `select id, incident_date "incidentDate", form_response "form", agency_id "agencyId" from v_report r
           where r.user_id = $1
           and r.booking_id = $2
           and r.status = $3
-          and (r.incident_date is null or r.incident_date >= $4)
           and r.sequence_no = (select max(r2.sequence_no) from report r2 where r2.booking_id = r.booking_id and user_id = r.user_id)`,
-      values: ['user1', -1, ReportStatus.IN_PROGRESS.value, new Date('2026-09-15T00:00:00')],
+      values: ['user1', -1, ReportStatus.IN_PROGRESS.value],
     })
+  })
+
+  test('returns an empty object when there is no draft', async () => {
+    query.mockResolvedValue({ rows: [] })
+
+    expect(await draftReportClient.get('user1', -1)).toEqual({})
+  })
+
+  test.each([
+    ['inside the submission window', new Date('2026-09-15T00:00:00'), false],
+    ['before the submission window', new Date('2026-09-14T23:59:00'), true],
+    ['not yet entered', null, false],
+  ])('marks a draft with an incident date %s as locked: %s', async (_, incidentDate, locked) => {
+    query.mockResolvedValue({ rows: [{ id: 1, incidentDate, form: {}, agencyId: 'MDI' }] })
+
+    const draft = await draftReportClient.get('user1', -1, undefined, new Date('2026-12-14T10:00:00'))
+
+    expect(draft).toEqual({ id: 1, incidentDate, form: {}, agencyId: 'MDI', locked })
   })
 })
 
@@ -116,16 +133,12 @@ test('getInvolvedStaff', async () => {
   ]
   query.mockReturnValue({ rows: expected })
 
-  const result = await draftReportClient.getInvolvedStaff('user-1', 1, undefined, new Date('2026-12-14T10:00:00'))
+  const result = await draftReportClient.getInvolvedStaff('user-1', 1)
 
   expect(result).toEqual([{ name: 'AAA User' }, { name: 'BBB User' }])
   expect(query).toHaveBeenCalledWith({
-    text: `select form_response "form" from v_report r
-          where r.booking_id = $1
-          and r.user_id = $2
-          and r.status = $3
-          and (r.incident_date is null or r.incident_date >= $4)`,
-    values: [1, 'user-1', ReportStatus.IN_PROGRESS.value, new Date('2026-09-15T00:00:00')],
+    text: `select form_response "form" from v_report where booking_id = $1 and user_id = $2 and status = $3`,
+    values: [1, 'user-1', ReportStatus.IN_PROGRESS.value],
   })
 })
 
