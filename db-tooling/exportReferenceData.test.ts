@@ -64,6 +64,8 @@ const ACTIONS: Record<Action, string> = {
   REPORT_SUBMITTED: 'A report was submitted, creating the statements it requires',
   REPORT_STATUS_CHANGED: 'The report moved between IN_PROGRESS, SUBMITTED and COMPLETE',
   REPORT_COMPLETED: 'Every required statement had been submitted, completing the report',
+  NO_STATEMENT_RECORDED: 'A coordinator recorded that a statement will not be given (statement_status NIL)',
+  NO_STATEMENT_UNDONE: 'A coordinator undid a NIL statement, reopening it as PENDING',
 }
 
 // report_edit.reason. REASON is a flat object of KEY / KEY_DESCRIPTION string pairs rather than a

@@ -124,6 +124,7 @@ export const ReportStatus = toEnum({
 export const StatementStatus = toEnum({
   PENDING: { value: 'PENDING', label: 'Pending' },
   SUBMITTED: { value: 'SUBMITTED', label: 'Submitted' },
+  NIL: { value: 'NIL', label: 'No statement' },
 })
 
 export const RelocationType = toEnum({

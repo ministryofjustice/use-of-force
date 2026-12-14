@@ -13,7 +13,9 @@ stateDiagram-v2
     IN_PROGRESS --> deleted : draft cancelled<br/>DraftReportClient.deleteReport
     SUBMITTED --> COMPLETE : last pending statement submitted<br/>statementService.submitStatement
     SUBMITTED --> COMPLETE : last pending statement removed<br/>involvedStaffService
+    SUBMITTED --> COMPLETE : last pending statement marked "No statement"<br/>statementService.markNoStatement
     COMPLETE --> SUBMITTED : coordinator adds involved staff<br/>involvedStaffService
+    COMPLETE --> SUBMITTED : coordinator undoes "No statement"<br/>statementService.undoNoStatement
     SUBMITTED --> deleted : coordinator deletes report
     COMPLETE --> deleted : coordinator deletes report
     deleted --> [*]
@@ -28,10 +30,18 @@ stateDiagram-v2
 
 Two edges surprise people:
 
-- **`SUBMITTED → COMPLETE` happens twice over.** It fires when the last pending statement is
-  submitted, and also when the last pending statement is *removed* by a coordinator. Both paths
-  recount pending statements and flip the report if the count reaches zero.
+- **`SUBMITTED → COMPLETE` happens three ways.** It fires when the last pending statement is
+  submitted, when the last pending statement is *removed* by a coordinator, and when a coordinator
+  marks the last pending statement as "No statement" (`NIL`, IR-2145). Each path recounts pending
+  statements and flips the report if the count reaches zero.
 - **`COMPLETE → SUBMITTED` is a real transition.** A completed report is not frozen.
+
+A statement is `PENDING`, `SUBMITTED` or `NIL`. `NIL` means a coordinator recorded that it will not
+be given, with a reason (`no_statement_reason`), for example because the officer has left the
+service. It is allowed at any time after submission, including after the 13-week editing limit. A
+coordinator can undo it, which sets the statement back to `PENDING` so the officer can still submit
+it. Marking and undoing are logged in `report_log` as `NO_STATEMENT_RECORDED` and
+`NO_STATEMENT_UNDONE` under the coordinator's username.
 
 Automatic transitions are audited in `report_log` under the username `SYSTEM` (there are
 `// TODO provide real username` comments at those call sites).

@@ -70,6 +70,7 @@ const statements = [
     userId: 'TUSER_GEN',
     isOverdue: false,
     isSubmitted: true,
+    isNoStatement: false,
     isRemovalRequested: false,
     bookingId: 159466,
     offenderNo: 'A1234AA',

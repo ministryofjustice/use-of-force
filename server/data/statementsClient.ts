@@ -35,10 +35,10 @@ export default class StatementsClient {
             inner join report r on s.report_id = r.id
           where s.user_id = $1
           and s.deleted is null
-          order by status, r.incident_date desc
+          order by case s.statement_status when $4 then 0 when $5 then 1 else 2 end, r.incident_date desc
           offset $2
           limit $3`,
-      values: [userId, offset, limit],
+      values: [userId, offset, limit, StatementStatus.PENDING.value, StatementStatus.SUBMITTED.value],
     })
 
     return buildPageResponse(result.rows, page)
@@ -92,8 +92,11 @@ export default class StatementsClient {
             ,      s.name
             ,      s.user_id                                 "userId"
             ,      (s.overdue_date <= now()) and
-                   (s.statement_status != $1)                "isOverdue"
+                   (s.statement_status = $3)                "isOverdue"
             ,      s.statement_status = $1                   "isSubmitted"
+            ,      s.statement_status = $4                   "isNoStatement"
+            ,      s.no_statement_reason                     "noStatementReason"
+            ,      s.no_statement_date                       "noStatementDate"
             ,      s.removal_requested_date is not null      "isRemovalRequested"
             ,      r.booking_id                              "bookingId"
             ,      r.offender_no                             "offenderNo"
@@ -106,7 +109,7 @@ export default class StatementsClient {
             from v_report r
             left join v_statement s on r.id = s.report_id
             where s.id = $2`,
-      values: [StatementStatus.SUBMITTED.value, statementId],
+      values: [StatementStatus.SUBMITTED.value, statementId, StatementStatus.PENDING.value, StatementStatus.NIL.value],
     })
     return results.rows[0]
   }
@@ -119,8 +122,11 @@ export default class StatementsClient {
             ,      s.email
             ,      s.user_id                              "userId"
             ,      (s.overdue_date <= now()) and
-                   (s.statement_status != $1)             "isOverdue"
+                   (s.statement_status = $3)             "isOverdue"
             ,      s.statement_status = $1                "isSubmitted"
+            ,      s.statement_status = $4                "isNoStatement"
+            ,      s.no_statement_reason                  "noStatementReason"
+            ,      s.no_statement_date                    "noStatementDate"
             ,      s.removal_requested_date is not null   "isRemovalRequested"
             ,      r.booking_id                           "bookingId"
             ,      r.offender_no                          "offenderNo"
@@ -134,7 +140,7 @@ export default class StatementsClient {
             left join v_statement s on r.id = s.report_id
             where report_id = $2
             order by s.name`,
-      values: [StatementStatus.SUBMITTED.value, reportId],
+      values: [StatementStatus.SUBMITTED.value, reportId, StatementStatus.PENDING.value, StatementStatus.NIL.value],
     })
     return results.rows
   }
@@ -203,6 +209,46 @@ export default class StatementsClient {
     and statement_status = $4`,
       values: [StatementStatus.SUBMITTED.value, userId, reportId, StatementStatus.PENDING.value],
     })
+  }
+
+  /** Records that a pending statement will not be given. Returns false if it was not pending. */
+  async markNoStatement(
+    statementId: number,
+    reportId: number,
+    reason: string,
+    username: string,
+    query: QueryPerformer = this.query,
+  ): Promise<boolean> {
+    const { rowCount } = await query({
+      text: `update v_statement
+    set statement_status = $1
+    ,   no_statement_reason = $2
+    ,   no_statement_by = $3
+    ,   no_statement_date = CURRENT_TIMESTAMP
+    ,   updated_date = CURRENT_TIMESTAMP
+    where id = $4
+    and report_id = $5
+    and statement_status = $6`,
+      values: [StatementStatus.NIL.value, reason, username, statementId, reportId, StatementStatus.PENDING.value],
+    })
+    return rowCount === 1
+  }
+
+  /** Reopens a statement marked as not given, so it can be submitted. Returns false if it was not marked. */
+  async undoNoStatement(statementId: number, reportId: number, query: QueryPerformer = this.query): Promise<boolean> {
+    const { rowCount } = await query({
+      text: `update v_statement
+    set statement_status = $1
+    ,   no_statement_reason = null
+    ,   no_statement_by = null
+    ,   no_statement_date = null
+    ,   updated_date = CURRENT_TIMESTAMP
+    where id = $2
+    and report_id = $3
+    and statement_status = $4`,
+      values: [StatementStatus.PENDING.value, statementId, reportId, StatementStatus.NIL.value],
+    })
+    return rowCount === 1
   }
 
   async setEmail(

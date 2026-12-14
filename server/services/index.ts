@@ -108,7 +108,7 @@ export const services = () => {
     authService,
   )
 
-  const statementService = new StatementService(statementsClient, incidentClient, db.inTransaction)
+  const statementService = new StatementService(statementsClient, incidentClient, db.inTransaction, reportLogClient)
   const reviewService = new ReviewService(
     statementsClient,
     incidentClient,

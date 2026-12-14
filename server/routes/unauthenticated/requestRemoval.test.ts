@@ -13,7 +13,7 @@ jest.mock('../../services/statementService')
 
 describe('Request removal controller', () => {
   const reportService = new ReportService(null, null, null, null, null, null) as jest.Mocked<ReportService>
-  const statementService = new StatementService(null, null, null) as jest.Mocked<StatementService>
+  const statementService = new StatementService(null, null, null, null) as jest.Mocked<StatementService>
   const authService = new AuthService(null) as jest.Mocked<AuthService>
 
   let app

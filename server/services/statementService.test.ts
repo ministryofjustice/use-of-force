@@ -2,14 +2,17 @@ import StatementService from './statementService'
 import { StatementStatus, ReportStatus } from '../config/types'
 import IncidentClient from '../data/incidentClient'
 import StatementsClient from '../data/statementsClient'
+import ReportLogClient from '../data/reportLogClient'
 import { PageResponse } from '../utils/page'
 import { Statement, StatementUpdate } from '../data/statementsClientTypes'
 
 jest.mock('../data/incidentClient')
 jest.mock('../data/statementsClient')
+jest.mock('../data/reportLogClient')
 
 const incidentClient = new IncidentClient(null, null, null) as jest.Mocked<IncidentClient>
 const statementsClient = new StatementsClient(jest.fn()) as jest.Mocked<StatementsClient>
+const reportLogClient = new ReportLogClient() as jest.Mocked<ReportLogClient>
 
 const client = 'client-1'
 const inTransaction = fn => fn(client)
@@ -18,11 +21,103 @@ let service: StatementService
 
 describe('statmentService', () => {
   beforeEach(() => {
-    service = new StatementService(statementsClient, incidentClient, inTransaction)
+    service = new StatementService(statementsClient, incidentClient, inTransaction, reportLogClient)
   })
 
   afterEach(() => {
     jest.resetAllMocks()
+  })
+
+  describe('markNoStatement', () => {
+    test('records the reason and completes the report when nothing else is pending', async () => {
+      statementsClient.markNoStatement.mockResolvedValue(true)
+      statementsClient.getNumberOfPendingStatements.mockResolvedValue(0)
+
+      await service.markNoStatement('COORDINATOR', 1, 2, 'Left the service')
+
+      expect(statementsClient.markNoStatement).toHaveBeenCalledWith(2, 1, 'Left the service', 'COORDINATOR', client)
+      expect(reportLogClient.insert).toHaveBeenCalledWith(client, 'COORDINATOR', 1, 'NO_STATEMENT_RECORDED', {
+        statementId: 2,
+        reason: 'Left the service',
+      })
+      expect(incidentClient.changeStatus).toHaveBeenCalledWith(
+        1,
+        'COORDINATOR',
+        ReportStatus.SUBMITTED,
+        ReportStatus.COMPLETE,
+        client,
+      )
+    })
+
+    test('leaves the report open while other statements are pending', async () => {
+      statementsClient.markNoStatement.mockResolvedValue(true)
+      statementsClient.getNumberOfPendingStatements.mockResolvedValue(1)
+
+      await service.markNoStatement('COORDINATOR', 1, 2, 'Left the service')
+
+      expect(reportLogClient.insert).toHaveBeenCalled()
+      expect(incidentClient.changeStatus).not.toHaveBeenCalled()
+    })
+
+    test('refuses a statement that is not pending, changing nothing else', async () => {
+      statementsClient.markNoStatement.mockResolvedValue(false)
+
+      await expect(service.markNoStatement('COORDINATOR', 1, 2, 'Left the service')).rejects.toThrow(
+        "Statement: '2' on report: '1' is not pending",
+      )
+
+      expect(reportLogClient.insert).not.toHaveBeenCalled()
+      expect(incidentClient.changeStatus).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('undoNoStatement', () => {
+    test('reopens the statement and moves a completed report back to not completed', async () => {
+      incidentClient.getReportForReviewer.mockResolvedValue({ status: ReportStatus.COMPLETE.value } as never)
+      statementsClient.undoNoStatement.mockResolvedValue(true)
+
+      await service.undoNoStatement('COORDINATOR', 1, 2)
+
+      expect(statementsClient.undoNoStatement).toHaveBeenCalledWith(2, 1, client)
+      expect(reportLogClient.insert).toHaveBeenCalledWith(client, 'COORDINATOR', 1, 'NO_STATEMENT_UNDONE', {
+        statementId: 2,
+      })
+      expect(incidentClient.changeStatus).toHaveBeenCalledWith(
+        1,
+        'COORDINATOR',
+        ReportStatus.COMPLETE,
+        ReportStatus.SUBMITTED,
+        client,
+      )
+    })
+
+    test('leaves a report that is still not completed as it is', async () => {
+      incidentClient.getReportForReviewer.mockResolvedValue({ status: ReportStatus.SUBMITTED.value } as never)
+      statementsClient.undoNoStatement.mockResolvedValue(true)
+
+      await service.undoNoStatement('COORDINATOR', 1, 2)
+
+      expect(reportLogClient.insert).toHaveBeenCalled()
+      expect(incidentClient.changeStatus).not.toHaveBeenCalled()
+    })
+
+    test('refuses a statement that is not marked as no statement', async () => {
+      incidentClient.getReportForReviewer.mockResolvedValue({ status: ReportStatus.COMPLETE.value } as never)
+      statementsClient.undoNoStatement.mockResolvedValue(false)
+
+      await expect(service.undoNoStatement('COORDINATOR', 1, 2)).rejects.toThrow(
+        "Statement: '2' on report: '1' is not marked as no statement",
+      )
+      expect(reportLogClient.insert).not.toHaveBeenCalled()
+      expect(incidentClient.changeStatus).not.toHaveBeenCalled()
+    })
+
+    test('refuses a report that does not exist', async () => {
+      incidentClient.getReportForReviewer.mockResolvedValue(undefined)
+
+      await expect(service.undoNoStatement('COORDINATOR', 1, 2)).rejects.toThrow("Report: '1' does not exist")
+      expect(statementsClient.undoNoStatement).not.toHaveBeenCalled()
+    })
   })
 
   describe('saveAdditionalComment', () => {
@@ -196,6 +291,7 @@ describe('statmentService', () => {
         userId: 'user1',
         isOverdue: false,
         isSubmitted: false,
+        isNoStatement: false,
         isRemovalRequested: true,
         incidentDate: date,
         lastTrainingMonth: 1,
