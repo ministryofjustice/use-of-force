@@ -1,5 +1,6 @@
 import moment from 'moment'
-import DraftReportClient from './draftReportClient'
+import DraftReportClient, { firstSubmittableIncidentDate } from './draftReportClient'
+import DraftReportService from '../services/drafts/draftReportService'
 import { ReportStatus } from '../config/types'
 import ReportLogClient from './reportLogClient'
 
@@ -23,15 +24,16 @@ describe('get', () => {
   })
 
   test('it should pass om the correct sql', () => {
-    draftReportClient.get('user1', -1)
+    draftReportClient.get('user1', -1, undefined, new Date('2026-12-14T10:00:00'))
 
     expect(query).toHaveBeenCalledWith({
       text: `select id, incident_date "incidentDate", form_response "form", agency_id "agencyId" from v_report r
           where r.user_id = $1
           and r.booking_id = $2
           and r.status = $3
+          and (r.incident_date is null or r.incident_date >= $4)
           and r.sequence_no = (select max(r2.sequence_no) from report r2 where r2.booking_id = r.booking_id and user_id = r.user_id)`,
-      values: ['user1', -1, ReportStatus.IN_PROGRESS.value],
+      values: ['user1', -1, ReportStatus.IN_PROGRESS.value, new Date('2026-09-15T00:00:00')],
     })
   })
 })
@@ -52,7 +54,7 @@ test('create', async () => {
   expect(id).toEqual(id)
   expect(query).toHaveBeenCalledWith({
     text: `insert into report (form_response, user_id, reporter_name, offender_no, booking_id, agency_id, status, incident_date, sequence_no, created_date)
-              values ($1, CAST($2 AS VARCHAR), $3, $4, $5, $6, $7, $8, (select COALESCE(MAX(sequence_no), 0) + 1 from v_report where booking_id = $5 and user_id = $2), CURRENT_TIMESTAMP)
+              values ($1, CAST($2 AS VARCHAR), $3, $4, $5, $6, $7, $8, (select COALESCE(MAX(sequence_no), 0) + 1 from report where booking_id = $5 and user_id = $2), CURRENT_TIMESTAMP)
               returning id`,
     values: [
       { someData: true },
@@ -114,12 +116,16 @@ test('getInvolvedStaff', async () => {
   ]
   query.mockReturnValue({ rows: expected })
 
-  const result = await draftReportClient.getInvolvedStaff('user-1', 1)
+  const result = await draftReportClient.getInvolvedStaff('user-1', 1, undefined, new Date('2026-12-14T10:00:00'))
 
   expect(result).toEqual([{ name: 'AAA User' }, { name: 'BBB User' }])
   expect(query).toHaveBeenCalledWith({
-    text: `select form_response "form" from v_report where booking_id = $1 and user_id = $2 and status = $3`,
-    values: [1, 'user-1', ReportStatus.IN_PROGRESS.value],
+    text: `select form_response "form" from v_report r
+          where r.booking_id = $1
+          and r.user_id = $2
+          and r.status = $3
+          and (r.incident_date is null or r.incident_date >= $4)`,
+    values: [1, 'user-1', ReportStatus.IN_PROGRESS.value, new Date('2026-09-15T00:00:00')],
   })
 })
 
@@ -158,4 +164,69 @@ test('deleteReport', () => {
               and r.status = $4`,
     values: [now, userId, bookingId, ReportStatus.IN_PROGRESS.value],
   })
+})
+
+describe('closeLockedDrafts', () => {
+  test('closes locked drafts for the user and booking and logs each one', async () => {
+    transactionalQuery.mockResolvedValue({ rows: [{ id: 3 }, { id: 7 }] })
+
+    const ids = await draftReportClient.closeLockedDrafts(
+      'user1',
+      1,
+      transactionalQuery,
+      new Date('2026-12-14T10:00:00'),
+    )
+
+    expect(ids).toEqual([3, 7])
+    expect(transactionalQuery).toHaveBeenCalledWith({
+      text: `update v_report r
+              set deleted = now()
+              where r.user_id = $1
+              and r.booking_id = $2
+              and r.status = $3
+              and r.incident_date < $4
+              returning id`,
+      values: ['user1', 1, ReportStatus.IN_PROGRESS.value, new Date('2026-09-15T00:00:00')],
+    })
+    expect(reportLogClient.insert).toHaveBeenCalledTimes(2)
+    expect(reportLogClient.insert).toHaveBeenCalledWith(transactionalQuery, 'user1', 3, 'REPORT_DELETED', {
+      reason: 'LOCKED_DRAFT_REPLACED',
+    })
+    expect(reportLogClient.insert).toHaveBeenCalledWith(transactionalQuery, 'user1', 7, 'REPORT_DELETED', {
+      reason: 'LOCKED_DRAFT_REPLACED',
+    })
+  })
+
+  test('logs nothing when there are no locked drafts', async () => {
+    transactionalQuery.mockResolvedValue({ rows: [] })
+
+    const ids = await draftReportClient.closeLockedDrafts('user1', 1, transactionalQuery)
+
+    expect(ids).toEqual([])
+    expect(reportLogClient.insert).not.toHaveBeenCalled()
+  })
+})
+
+describe('firstSubmittableIncidentDate', () => {
+  const draftReportService = new DraftReportService(null, null, null, null, null, null, null)
+
+  test.each([
+    ['2026-12-14T00:00:00', '2026-09-15T00:00:00'],
+    ['2026-12-14T23:59:59', '2026-09-15T00:00:00'],
+    ['2026-03-30T09:00:00', '2025-12-30T00:00:00'],
+  ])('on %s the earliest submittable incident date starts at %s local time', (today, expected) => {
+    expect(firstSubmittableIncidentDate(new Date(today))).toEqual(new Date(expected))
+  })
+
+  test.each(['2026-12-14T10:00:00', '2026-03-29T10:00:00', '2026-10-25T10:00:00', '2027-01-01T00:30:00'])(
+    'on %s agrees with the submission window used by the create journey',
+    today => {
+      const todayDate = new Date(today)
+      const cutOff = firstSubmittableIncidentDate(todayDate)
+      const lastMinuteBefore = new Date(cutOff.getTime() - 60 * 1000)
+
+      expect(draftReportService.isIncidentDateWithinSubmissionWindow(cutOff, todayDate)).toBe(true)
+      expect(draftReportService.isIncidentDateWithinSubmissionWindow(lastMinuteBefore, todayDate)).toBe(false)
+    },
+  )
 })

@@ -70,15 +70,26 @@ export default class UpdateDraftReportService {
     const { offenderNo, agencyId } = await this.prisonClient.getOffenderDetails(bookingId, token)
 
     return this.inTransaction(async client => {
-      const id = await this.draftReportClient.create({
-        userId,
-        reporterName,
-        bookingId,
-        agencyId,
-        offenderNo,
-        incidentDate: incidentDateValue,
-        formResponse: formObject,
-      })
+      // A locked draft (past the submission window) would otherwise stay in progress alongside the new one
+      const closedIds = await this.draftReportClient.closeLockedDrafts(userId, bookingId, client)
+      if (closedIds.length) {
+        logger.info(
+          `Closed locked draft report(s) ${closedIds.join(', ')} for user: ${userId} on booking: ${bookingId}`,
+        )
+      }
+
+      const id = await this.draftReportClient.create(
+        {
+          userId,
+          reporterName,
+          bookingId,
+          agencyId,
+          offenderNo,
+          incidentDate: incidentDateValue,
+          formResponse: formObject,
+        },
+        client,
+      )
       await this.reportLogClient.create(client, userId, id)
 
       logger.info(`Created new report with id: ${id} for user: ${userId} on booking: ${bookingId}`)

@@ -33,6 +33,7 @@ beforeEach(() => {
     authService,
   )
   draftReportClient.get.mockResolvedValue({ id: 1, a: 'b', incidentDate: 'today' })
+  draftReportClient.closeLockedDrafts.mockResolvedValue([])
   prisonClient.getOffenderDetails.mockResolvedValue({ offenderNo: 'AA123ABC', agencyId: 'MDI' } as InmateDetail)
 })
 
@@ -107,14 +108,35 @@ describe('create', () => {
     await service.process(currentUser, 1, 'form', formObject, incidentDate)
 
     expect(draftReportClient.create).toHaveBeenCalledTimes(1)
-    expect(draftReportClient.create).toHaveBeenCalledWith({
-      userId: 'user1',
-      bookingId: 1,
-      agencyId: 'MDI',
-      offenderNo: 'AA123ABC',
-      reporterName: 'Bob Smith',
-      formResponse: { form: formObject },
-      incidentDate,
-    })
+    expect(draftReportClient.create).toHaveBeenCalledWith(
+      {
+        userId: 'user1',
+        bookingId: 1,
+        agencyId: 'MDI',
+        offenderNo: 'AA123ABC',
+        reporterName: 'Bob Smith',
+        formResponse: { form: formObject },
+        incidentDate,
+      },
+      transactionalClient,
+    )
+  })
+
+  test('closes any locked drafts for the prisoner in the same transaction before creating the new one', async () => {
+    draftReportClient.get.mockResolvedValue({ id: null, form: {} })
+    draftReportClient.closeLockedDrafts.mockResolvedValue([5])
+
+    await service.process(currentUser, 1, 'form', {}, incidentDate)
+
+    expect(draftReportClient.closeLockedDrafts).toHaveBeenCalledWith('user1', 1, transactionalClient)
+    expect(draftReportClient.closeLockedDrafts.mock.invocationCallOrder[0]).toBeLessThan(
+      draftReportClient.create.mock.invocationCallOrder[0],
+    )
+  })
+
+  test('does not close drafts when updating the current draft', async () => {
+    await service.process(currentUser, 1, 'incidentDetails', {}, incidentDate)
+
+    expect(draftReportClient.closeLockedDrafts).not.toHaveBeenCalled()
   })
 })
