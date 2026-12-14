@@ -156,13 +156,13 @@ context('A use of force coordinator can accept or refuse removal statement reque
           username: 'MRS_JONES name (MRS_JONES)',
           email: 'MRS_JONES@gov.uk',
           status: '',
-          action: '',
+          action: 'Record no statement',
         },
         {
           username: 'TEST_USER name (TEST_USER)',
           email: 'TEST_USER@gov.uk',
           status: '',
-          action: '',
+          action: 'Record no statement',
         },
       ]),
     )
