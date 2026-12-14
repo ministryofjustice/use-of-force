@@ -62,7 +62,7 @@ describe('auditPageView', () => {
   it('does not audit the prisoner photo, which report pages request', async () => {
     offenderService.getOffenderImage.mockRejectedValue(new Error('no photo'))
 
-    await request(app()).get('/api/offender/1234/image').expect(200)
+    await request(app()).get('/api/offender/A1234AA/image').expect(200)
 
     expect(auditService.logAuditEvent).not.toHaveBeenCalled()
   })

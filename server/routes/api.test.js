@@ -1,4 +1,5 @@
 const request = require('supertest')
+const { Readable } = require('stream')
 const { user, appWithAllRoutes } = require('./__test/appSetup')
 
 const userSupplier = jest.fn()
@@ -29,13 +30,22 @@ describe('api', () => {
     beforeEach(() => {
       userSupplier.mockReturnValue(user)
     })
-    it('fetches the photo by prison number using system creds', async () => {
-      await request(app)
+    it('streams the photo fetched by prison number using system creds', async () => {
+      offenderService.getOffenderImage.mockResolvedValue(Readable.from([Buffer.from('photo-bytes')]))
+
+      const res = await request(app)
         .get('/api/offender/A1234AA/image')
-        .expect('Content-Type', 'image/jpeg')
-        .expect(() => {
-          expect(offenderService.getOffenderImage).toHaveBeenCalledWith('user1-system-token', 'A1234AA')
+        .buffer(true)
+        .parse((response, callback) => {
+          const chunks = []
+          response.on('data', chunk => chunks.push(chunk))
+          response.on('end', () => callback(null, Buffer.concat(chunks)))
         })
+        .expect(200)
+        .expect('Content-Type', 'image/jpeg')
+
+      expect(res.body.toString()).toEqual('photo-bytes')
+      expect(offenderService.getOffenderImage).toHaveBeenCalledWith('user1-system-token', 'A1234AA')
     })
 
     it('shows the placeholder when there is no photo', async () => {

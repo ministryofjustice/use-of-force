@@ -61,9 +61,6 @@ export default class OffenderService {
           agencyName: result.prisonName,
           description: result.cellLocation,
         },
-        // The prisoner photo is still fetched by booking (IR-2159). This is the booking held on the report, not
-        // the one Prisoner Search returns.
-        bookingId,
       }
     } catch (error) {
       if (error?.status === 404) {

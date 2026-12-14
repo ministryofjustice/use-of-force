@@ -80,7 +80,6 @@ describe('getPrisonerDetails', () => {
       status: 'ACTIVE IN',
       agencyId: 'MDI',
       assignedLivingUnit: { agencyId: 'MDI', agencyName: 'Moorland (HMP & YOI)', description: '1-1-001' },
-      bookingId: 1001,
     })
   })
 
