@@ -49,6 +49,23 @@ describe('GET /your-statements', () => {
       .expect(res => {
         expect(res.text).toContain('Use of force incidents')
       }))
+
+  it('shows Not needed, and no link, for a statement a coordinator has marked as no statement', () => {
+    statementService.getStatements.mockResolvedValue(
+      new PageResponse({ min: 0, max: 1, page: 1, totalCount: 1, totalPages: 1 }, [
+        { id: 7, status: 'NIL', offenderNo: 'A1234AA', offenderName: 'Jimmy Choo' },
+      ] as never),
+    )
+    offenderService.getOffenderNames.mockResolvedValue({ A1234AA: 'Jimmy Choo' })
+    return request(app)
+      .get('/your-statements')
+      .expect(200)
+      .expect(res => {
+        expect(res.text).toContain('data-qa="no-statement-needed"')
+        expect(res.text).not.toContain('/7/write-your-statement')
+        expect(res.text).not.toContain('/7/your-statement')
+      })
+  })
 })
 
 describe('GET /:reportId/write-your-statement', () => {

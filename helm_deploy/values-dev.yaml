@@ -22,6 +22,7 @@ generic-service:
     DPS_URL: https://digital-dev.prison.service.justice.gov.uk
     COMPONENT_API_URL: https://frontend-components-dev.hmpps.service.justice.gov.uk
     ENVIRONMENT_NAME: 'DEV'
+    FEATURE_FLAG_NO_STATEMENT_ENABLED: true
     HMPPS_MANAGE_USERS_API_URL: https://manage-users-api-dev.hmpps.service.justice.gov.uk
     INGRESS_URL: https://dev.use-of-force.service.justice.gov.uk
 

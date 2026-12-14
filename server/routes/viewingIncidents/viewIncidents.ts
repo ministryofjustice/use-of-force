@@ -75,6 +75,7 @@ export default class ViewIncidentsRoutes {
     if (tab === 'statements') {
       const dataForStatements = {
         ...reportData,
+        noStatementMessage: req.flash('no-statement-message')[0],
         tab: 'statements',
         incidentId,
         hasReportBeenEdited,

@@ -63,6 +63,17 @@
       }) }}
     {% endif %}
 
+    {% if data.noStatementMessage %}
+      {{ mojAlert({
+        variant: "success",
+        title: "Success",
+        showTitleAsHeading: true,
+        dismissible: false,
+        text: data.noStatementMessage,
+        attributes: {'data-qa':'no-statement-success-banner'}
+      }) }}
+    {% endif %}
+
     {% if data.isCoordinator and data.reportEditOrDeletePermitted == false %}
       {% set html %}
         <p class="govuk-body">
