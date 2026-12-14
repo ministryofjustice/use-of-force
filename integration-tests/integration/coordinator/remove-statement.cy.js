@@ -123,13 +123,14 @@ context('A use of force coordinator can accept or refuse removal statement reque
           username: 'MRS_JONES name (MRS_JONES)',
           email: 'MRS_JONES@gov.uk',
           status: '',
-          action: '',
+          // Shown because FEATURE_FLAG_NO_STATEMENT_ENABLED is on in feature.env (IR-2145)
+          action: 'Record no statement',
         },
         {
           username: 'TEST_USER name (TEST_USER)',
           email: 'TEST_USER@gov.uk, REMOVAL REQUEST',
           status: '',
-          action: 'View removal request',
+          action: 'View removal request, Record no statement',
         },
       ]),
     )
