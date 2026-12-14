@@ -52,6 +52,8 @@
                   class="govuk-link">
                   View statement
                 </a>
+              {% case 'NIL' %}
+                <span data-qa="no-statement-needed">Not needed</span>
             {% endswitch %}
           </td>
           <td class="govuk-table__cell">

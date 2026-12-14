@@ -38,6 +38,10 @@ export const paths = {
       removalRequest ? `?removalRequest=${removalRequest}` : ''
     }`,
   viewInvolvedStaff: reportId => `/${reportId}/edit-report/staff-involved`,
+  viewIncidentStatements: reportId => `/${reportId}/view-incident?tab=statements`,
+  recordNoStatement: (reportId, statementId) => `/coordinator/report/${reportId}/statement/${statementId}/no-statement`,
+  undoNoStatement: (reportId, statementId) =>
+    `/coordinator/report/${reportId}/statement/${statementId}/no-statement/undo`,
   viewInvolvedStaffSearch: reportId => `/${reportId}/edit-report/staff-involved-search`,
   viewNoResultsFoundInvolvedStaffSearch: reportId => `/${reportId}/edit-report/staff-involved-search/no-results`,
 

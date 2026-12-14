@@ -43,6 +43,11 @@ coordinator can undo it, which sets the statement back to `PENDING` so the offic
 it. Marking and undoing are logged in `report_log` as `NO_STATEMENT_RECORDED` and
 `NO_STATEMENT_UNDONE` under the coordinator's username.
 
+Coordinators do this from the statements tab of a report ("Record no statement", then "View or
+undo"). The links and pages only appear when `FEATURE_FLAG_NO_STATEMENT_ENABLED` is `true`; it is on
+in dev only until the screens have had a user-centred design review. Reviewers and staff see the
+status as "No statement" and "Not needed" but cannot change it.
+
 Automatic transitions are audited in `report_log` under the username `SYSTEM` (there are
 `// TODO provide real username` comments at those call sites).
 
