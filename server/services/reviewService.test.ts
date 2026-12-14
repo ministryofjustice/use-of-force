@@ -81,6 +81,23 @@ describe('reviewService', () => {
     })
   })
 
+  describe('findStatement', () => {
+    test('returns the statement without looking up comments or email', async () => {
+      statementsClient.getStatementForReviewer.mockResolvedValue({ userId: 'USER_1', id: 2 } as ReviewerStatement)
+
+      expect(await service.findStatement(2)).toEqual({ userId: 'USER_1', id: 2 })
+      expect(statementsClient.getStatementForReviewer).toHaveBeenCalledWith(2)
+      expect(manageUsersApiClient.getEmail).not.toHaveBeenCalled()
+      expect(statementsClient.getAdditionalComments).not.toHaveBeenCalled()
+    })
+
+    test('returns undefined when there is no statement', async () => {
+      statementsClient.getStatementForReviewer.mockResolvedValue(undefined)
+
+      expect(await service.findStatement(2)).toBeUndefined()
+    })
+  })
+
   describe('getReport', () => {
     test('it should call query on db', async () => {
       incidentClient.getReportForReviewer.mockResolvedValue({ id: 2 } as Report)

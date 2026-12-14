@@ -137,6 +137,14 @@ export default class ReviewService {
     return this.decorateStatement(statement, token)
   }
 
+  /**
+   * The statement on its own, without the additional comments or the staff member's email. Returns undefined
+   * when there is no such statement, so a caller can show "not found" without hiding other failures.
+   */
+  async findStatement(statementId: number): Promise<ReviewerStatement | undefined> {
+    return (await this.statementsClient.getStatementForReviewer(statementId)) ?? undefined
+  }
+
   private async decorateStatement(statement: ReviewerStatement, token: string) {
     return Promise.all([
       this.statementsClient.getAdditionalComments(statement.id),

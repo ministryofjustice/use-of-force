@@ -98,7 +98,7 @@ export default function Index(services: Services): Router {
   }
 
   {
-    const noStatement = new NoStatementRoutes(reviewService, statementService, offenderService, authService)
+    const noStatement = new NoStatementRoutes(reviewService, statementService, offenderService)
     const get = (path, handler) => router.get(path, coordinatorOnly, asyncMiddleware(handler))
     const post = (path, handler) => router.post(path, coordinatorOnly, asyncMiddleware(handler))
 

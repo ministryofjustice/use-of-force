@@ -777,6 +777,21 @@ describe('Statements tab: no statement (IR-2145)', () => {
     expect(res.text).not.toContain('/statement/1/no-statement')
   })
 
+  it('offers a coordinator both View removal request and Record no statement when removal is requested', async () => {
+    config.featureFlagNoStatementEnabled = true
+    userSupplier.mockReturnValue(coordinatorUser)
+    reviewService.getStatements.mockResolvedValue([{ ...pending, isRemovalRequested: true }])
+    const flagApp = appWithAllRoutes(
+      { reportService, reportEditService, reportDetailBuilder, authService, reviewService },
+      userSupplier,
+    )
+
+    const res = await request(flagApp).get('/1/view-incident?tab=statements').expect(200)
+
+    expect(res.text).toContain('/coordinator/report/1/statement/2/view-removal-request')
+    expect(res.text).toContain('href="/coordinator/report/1/statement/2/no-statement"')
+  })
+
   it('does not offer the links to a reviewer', async () => {
     const res = await statementsTab(reviewerUser, true)
 
