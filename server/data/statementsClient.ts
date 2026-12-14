@@ -28,7 +28,7 @@ export default class StatementsClient {
             , r.incident_date                        "incidentDate"
             , s."name"
             , s.in_progress                          "inProgress"
-            , s.overdue_date <= now()                "isOverdue"
+            , s.overdue_date <= now() and s.statement_status = $4 "isOverdue"
             , s.removal_requested_date is not null   "isRemovalRequested"
             , s.statement_status                     "status"
             from statement s
@@ -96,6 +96,7 @@ export default class StatementsClient {
             ,      s.statement_status = $1                   "isSubmitted"
             ,      s.statement_status = $4                   "isNoStatement"
             ,      s.no_statement_reason                     "noStatementReason"
+            ,      s.no_statement_by                         "noStatementBy"
             ,      s.no_statement_date                       "noStatementDate"
             ,      s.removal_requested_date is not null      "isRemovalRequested"
             ,      r.booking_id                              "bookingId"
@@ -126,6 +127,7 @@ export default class StatementsClient {
             ,      s.statement_status = $1                "isSubmitted"
             ,      s.statement_status = $4                "isNoStatement"
             ,      s.no_statement_reason                  "noStatementReason"
+            ,      s.no_statement_by                      "noStatementBy"
             ,      s.no_statement_date                    "noStatementDate"
             ,      s.removal_requested_date is not null   "isRemovalRequested"
             ,      r.booking_id                           "bookingId"
@@ -225,6 +227,8 @@ export default class StatementsClient {
     ,   no_statement_reason = $2
     ,   no_statement_by = $3
     ,   no_statement_date = CURRENT_TIMESTAMP
+    ,   removal_requested_date = null
+    ,   removal_requested_reason = null
     ,   updated_date = CURRENT_TIMESTAMP
     where id = $4
     and report_id = $5
@@ -333,8 +337,9 @@ export default class StatementsClient {
               set removal_requested_date = now()
               ,   removal_requested_reason = $1
               ,   updated_date = now()
-              where id = $2`,
-      values: [reason, statementId],
+              where id = $2
+              and statement_status = $3`,
+      values: [reason, statementId, StatementStatus.PENDING.value],
     })
   }
 

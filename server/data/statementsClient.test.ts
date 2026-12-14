@@ -22,7 +22,7 @@ test('getStatements', async () => {
             , r.incident_date                        "incidentDate"
             , s."name"
             , s.in_progress                          "inProgress"
-            , s.overdue_date <= now()                "isOverdue"
+            , s.overdue_date <= now() and s.statement_status = $4 "isOverdue"
             , s.removal_requested_date is not null   "isRemovalRequested"
             , s.statement_status                     "status"
             from statement s
@@ -177,6 +177,8 @@ describe('markNoStatement', () => {
     const { text } = query.mock.calls[0][0]
     expect(text).toContain('no_statement_date = CURRENT_TIMESTAMP')
     expect(text).toContain('and statement_status = $6')
+    expect(text).toContain('removal_requested_date = null')
+    expect(text).toContain('removal_requested_reason = null')
   })
 
   test('reports false when the statement was not pending', async () => {
@@ -248,6 +250,7 @@ test('getStatementsForReviewer', () => {
             ,      s.statement_status = $1                "isSubmitted"
             ,      s.statement_status = $4                "isNoStatement"
             ,      s.no_statement_reason                  "noStatementReason"
+            ,      s.no_statement_by                      "noStatementBy"
             ,      s.no_statement_date                    "noStatementDate"
             ,      s.removal_requested_date is not null   "isRemovalRequested"
             ,      r.booking_id                           "bookingId"
@@ -295,6 +298,7 @@ test('getStatementForReviewer', () => {
             ,      s.statement_status = $1                   "isSubmitted"
             ,      s.statement_status = $4                   "isNoStatement"
             ,      s.no_statement_reason                     "noStatementReason"
+            ,      s.no_statement_by                         "noStatementBy"
             ,      s.no_statement_date                       "noStatementDate"
             ,      s.removal_requested_date is not null      "isRemovalRequested"
             ,      r.booking_id                              "bookingId"
@@ -332,8 +336,9 @@ test('requestStatementRemoval', async () => {
               set removal_requested_date = now()
               ,   removal_requested_reason = $1
               ,   updated_date = now()
-              where id = $2`,
-    values: ['removal reason', 1],
+              where id = $2
+              and statement_status = $3`,
+    values: ['removal reason', 1, StatementStatus.PENDING.value],
   })
 })
 

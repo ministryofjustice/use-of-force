@@ -53,6 +53,7 @@ export type ReviewerStatement = {
   isSubmitted: boolean
   isNoStatement: boolean
   noStatementReason?: string
+  noStatementBy?: string
   noStatementDate?: Date
   isRemovalRequested: boolean
   bookingId: number

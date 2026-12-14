@@ -63,19 +63,31 @@ export default class StatementService {
    * A coordinator records that a pending statement will not be given (IR-2145), for example because the
    * officer has left the service. The report completes once no statement is pending. Allowed at any time
    * after submission, including after the 13-week editing limit, which is when it is most needed.
+   * Any open removal request on the statement is closed, as the coordinator has now decided it.
    */
   async markNoStatement(username: string, reportId: number, statementId: number, reason: string): Promise<void> {
+    if (!reason?.trim()) {
+      throw new Error('A reason is required to record that a statement will not be given')
+    }
     logger.info(`Recording no statement for statement: ${statementId} on report: ${reportId}`)
 
     await this.inTransaction(async client => {
-      const marked = await this.statementsClient.markNoStatement(statementId, reportId, reason, username, client)
+      // Serialises with undoNoStatement on the same report, so the report status and the pending count agree.
+      const reportStatus = await this.incidentClient.lockReportForStatusChange(reportId, client)
+      if (!reportStatus) {
+        throw new Error(`Report: '${reportId}' does not exist`)
+      }
+      const marked = await this.statementsClient.markNoStatement(statementId, reportId, reason.trim(), username, client)
       if (!marked) {
         throw new Error(`Statement: '${statementId}' on report: '${reportId}' is not pending`)
       }
-      await this.reportLogClient.insert(client, username, reportId, 'NO_STATEMENT_RECORDED', { statementId, reason })
+      await this.reportLogClient.insert(client, username, reportId, 'NO_STATEMENT_RECORDED', {
+        statementId,
+        reason: reason.trim(),
+      })
 
       const pendingStatementCount = await this.statementsClient.getNumberOfPendingStatements(reportId, client)
-      if (pendingStatementCount === 0) {
+      if (pendingStatementCount === 0 && reportStatus === ReportStatus.SUBMITTED.value) {
         logger.info(`No statements pending on : ${reportId}, marking as complete`)
         await this.incidentClient.changeStatus(
           reportId,
@@ -95,19 +107,18 @@ export default class StatementService {
   async undoNoStatement(username: string, reportId: number, statementId: number): Promise<void> {
     logger.info(`Undoing no statement for statement: ${statementId} on report: ${reportId}`)
 
-    const report = await this.incidentClient.getReportForReviewer(reportId)
-    if (!report) {
-      throw new Error(`Report: '${reportId}' does not exist`)
-    }
-
     await this.inTransaction(async client => {
+      const reportStatus = await this.incidentClient.lockReportForStatusChange(reportId, client)
+      if (!reportStatus) {
+        throw new Error(`Report: '${reportId}' does not exist`)
+      }
       const reopened = await this.statementsClient.undoNoStatement(statementId, reportId, client)
       if (!reopened) {
         throw new Error(`Statement: '${statementId}' on report: '${reportId}' is not marked as no statement`)
       }
       await this.reportLogClient.insert(client, username, reportId, 'NO_STATEMENT_UNDONE', { statementId })
 
-      if (report.status === ReportStatus.COMPLETE.value) {
+      if (reportStatus === ReportStatus.COMPLETE.value) {
         logger.info(`There are now pending statements on : ${reportId}, moving from 'COMPLETE' to 'SUBMITTED'`)
         await this.incidentClient.changeStatus(
           reportId,

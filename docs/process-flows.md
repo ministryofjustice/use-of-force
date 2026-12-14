@@ -68,6 +68,9 @@ stateDiagram-v2
     PENDING --> PENDING : draft saved (sets in_progress = true)
     PENDING --> SUBMITTED : statement submitted
     PENDING --> deleted : coordinator removes the staff member
+    PENDING --> NIL : coordinator records "No statement", with a reason
+    NIL --> PENDING : coordinator undoes "No statement"
+    NIL --> deleted : coordinator removes the staff member
     SUBMITTED --> SUBMITTED : additional comment added<br/>(statement_amendments)
     deleted --> [*]
 ```
@@ -77,8 +80,8 @@ Three flags are orthogonal to the status, not extra states:
 | Flag | Meaning |
 | --- | --- |
 | `in_progress` | A draft has been saved but not submitted. |
-| overdue | `overdue_date <= now()`. Set to submit + 3 days. |
-| removal requested | `removal_requested_date is not null`, with a reason. A coordinator approves (deletes the statement) or refuses. |
+| overdue | `overdue_date <= now()` while the statement is `PENDING`. Set to submit + 3 days. |
+| removal requested | `removal_requested_date is not null`, with a reason. Only a `PENDING` statement can have one. A coordinator approves (deletes the statement) or refuses; recording "No statement" also closes it. |
 
 ## Report submission
 

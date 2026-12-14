@@ -8,7 +8,8 @@
  */
 const COMMENTS = `
 COMMENT ON COLUMN statement.statement_status IS 'PENDING, SUBMITTED or NIL. NIL means a coordinator recorded that the statement will not be given; see no_statement_reason. See reference-data.csv. [Sensitivity: NONE]';
-COMMENT ON COLUMN statement.no_statement_reason IS 'Why the statement will not be given, entered by the coordinator who set statement_status to NIL, for example that the officer has left the service. Null unless the status is NIL. [Sensitivity: STAFF]';
+COMMENT ON COLUMN statement.no_statement_reason IS 'Why the statement will not be given, entered by the coordinator who set statement_status to NIL, for example that the officer has left the service. Null unless the status is NIL. Tagged STAFF, but it is free text about a member of staff and can carry health, absence or disciplinary detail - handle it with the same care as a special category column. [Sensitivity: STAFF]';
+COMMENT ON COLUMN report_log.action IS 'What happened: REPORT_CREATED, REPORT_MODIFIED, REPORT_DELETED, REPORT_SUBMITTED, REPORT_STATUS_CHANGED, REPORT_COMPLETED, NO_STATEMENT_RECORDED or NO_STATEMENT_UNDONE. See reference-data.csv. [Sensitivity: NONE]';
 COMMENT ON COLUMN statement.no_statement_by IS 'HMPPS username of the coordinator who set statement_status to NIL. Null unless the status is NIL. [Sensitivity: STAFF]';
 COMMENT ON COLUMN statement.no_statement_date IS 'When statement_status was set to NIL. Null unless the status is NIL. [Sensitivity: NONE]';
 `
@@ -55,6 +56,9 @@ exports.down = async knex => {
   await knex.raw(`CREATE VIEW v_statement AS SELECT * FROM statement WHERE deleted IS NULL;`)
   await knex.raw(
     `COMMENT ON COLUMN statement.statement_status IS 'PENDING or SUBMITTED. See reference-data.csv. [Sensitivity: NONE]';`,
+  )
+  await knex.raw(
+    `COMMENT ON COLUMN report_log.action IS 'What happened: REPORT_CREATED, REPORT_MODIFIED, REPORT_DELETED, REPORT_SUBMITTED, REPORT_STATUS_CHANGED or REPORT_COMPLETED. See reference-data.csv. [Sensitivity: NONE]';`,
   )
   await knex.raw(
     `COMMENT ON VIEW v_statement IS 'Live statements: statement filtered to deleted IS NULL, auto-updatable, and the path the application uses. Columns are as per statement.';`,

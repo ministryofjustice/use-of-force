@@ -46,6 +46,15 @@ export default class IncidentClient {
     })
   }
 
+  /** Locks the report row for the rest of the transaction and returns its status, or undefined if there is no report. */
+  async lockReportForStatusChange(reportId: number, query: QueryPerformer): Promise<string | undefined> {
+    const { rows } = await query({
+      text: `select status from v_report where id = $1 for update`,
+      values: [reportId],
+    })
+    return rows[0]?.status
+  }
+
   async getReport(userId: string, reportId: number): Promise<Report> {
     const results = await this.query({
       text: `select id
@@ -138,6 +147,7 @@ export default class IncidentClient {
 
     const isRemovalRequested = `(select count(*) from "v_statement" s
                       where r.id = s.report_id
+                      and s.statement_status = $3
                       and s.removal_requested_date is not null) > 0`
 
     const results = await this.query({

@@ -63,7 +63,7 @@ const ACTIONS: Record<Action, string> = {
   REPORT_DELETED: 'A report was soft-deleted',
   REPORT_SUBMITTED: 'A report was submitted, creating the statements it requires',
   REPORT_STATUS_CHANGED: 'The report moved between IN_PROGRESS, SUBMITTED and COMPLETE',
-  REPORT_COMPLETED: 'Every required statement had been submitted, completing the report',
+  REPORT_COMPLETED: 'No statement was still pending (each was submitted or marked NIL), completing the report',
   NO_STATEMENT_RECORDED: 'A coordinator recorded that a statement will not be given (statement_status NIL)',
   NO_STATEMENT_UNDONE: 'A coordinator undid a NIL statement, reopening it as PENDING',
 }

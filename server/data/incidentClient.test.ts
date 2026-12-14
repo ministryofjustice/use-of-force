@@ -92,6 +92,7 @@ test('getIncompleteReportsForReviewer', () => {
 
   const isRemovalRequested = `(select count(*) from "v_statement" s
                       where r.id = s.report_id
+                      and s.statement_status = $3
                       and s.removal_requested_date is not null) > 0`
 
   incidentClient.getIncompleteReportsForReviewer('agency-1')
@@ -230,6 +231,24 @@ test('getAnonReportSummary', () => {
             join v_report vr on vs.report_id = vr.id
             where vs.id = $1`,
     values: [1],
+  })
+})
+
+describe('lockReportForStatusChange', () => {
+  test('locks the live report row and returns its status', async () => {
+    transactionalQuery.mockResolvedValue({ rows: [{ status: 'COMPLETE' }] })
+
+    expect(await incidentClient.lockReportForStatusChange(1, transactionalQuery)).toBe('COMPLETE')
+    expect(transactionalQuery).toHaveBeenCalledWith({
+      text: `select status from v_report where id = $1 for update`,
+      values: [1],
+    })
+  })
+
+  test('returns undefined when there is no report', async () => {
+    transactionalQuery.mockResolvedValue({ rows: [] })
+
+    expect(await incidentClient.lockReportForStatusChange(1, transactionalQuery)).toBeUndefined()
   })
 })
 
