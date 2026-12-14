@@ -16,7 +16,7 @@ context('Adding involved staff', () => {
     cy.task('stubComponents')
     cy.task('stubLogin')
     cy.task('stubOffenderDetails', offender)
-    cy.task('stubOffenderImage', offender.bookingId)
+    cy.task('stubOffenderImage', offender.offenderNo)
     cy.task('stubLocations', offender.agencyId)
     cy.task('stubLocation', dpsLocationId)
     cy.task('stubOffenders', [offender])

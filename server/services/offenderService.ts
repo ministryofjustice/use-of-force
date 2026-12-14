@@ -61,9 +61,6 @@ export default class OffenderService {
           agencyName: result.prisonName,
           description: result.cellLocation,
         },
-        // The prisoner photo is still fetched by booking (IR-2159). This is the booking held on the report, not
-        // the one Prisoner Search returns.
-        bookingId,
       }
     } catch (error) {
       if (error?.status === 404) {
@@ -77,8 +74,9 @@ export default class OffenderService {
     }
   }
 
-  async getOffenderImage(token: string, bookingId: string): Promise<Readable> {
-    return this.prisonClient.getOffenderImage(bookingId, token)
+  /** The photo from the prisoner's main (latest) booking, as the banner shows their current details. */
+  async getOffenderImage(token: string, offenderNo: string): Promise<Readable> {
+    return this.prisonClient.getOffenderImage(offenderNo, token)
   }
 
   private fullName({ firstName, lastName }: { firstName?: string | null; lastName?: string | null }): string {
