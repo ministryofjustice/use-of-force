@@ -9,13 +9,20 @@ module.exports = function Index(authenticationMiddleware, services) {
 
   const placeHolder = path.join(process.cwd(), '/assets/images/image-missing.png')
 
-  router.get('/offender/:bookingId/image', async (req, res) => {
-    const { bookingId } = req.params
+  // Prison numbers are letters and digits only. Anything else gets the placeholder without calling prison-api.
+  const PRISON_NUMBER = /^[A-Z0-9]{1,10}$/i
+
+  router.get('/offender/:offenderNo/image', async (req, res) => {
+    const { offenderNo } = req.params
+
+    if (!PRISON_NUMBER.test(offenderNo)) {
+      return res.sendFile(placeHolder)
+    }
 
     const token = await authService.getSystemClientToken(req.user.username)
 
-    await offenderService
-      .getOffenderImage(token, bookingId)
+    return offenderService
+      .getOffenderImage(token, offenderNo)
       .then(data => {
         res.type('image/jpeg')
         data.pipe(res)

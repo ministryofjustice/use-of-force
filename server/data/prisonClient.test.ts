@@ -29,4 +29,26 @@ describe('prisonClient', () => {
       expect(output).toEqual(offenderResponse)
     })
   })
+
+  describe('getOffenderImage', () => {
+    it('streams the photo for the prison number, not the booking', async () => {
+      fakePrisonApi
+        .get('/api/bookings/offenderNo/A1234AA/image/data')
+        .matchHeader('authorization', `Bearer ${token}`)
+        .reply(200, 'image-bytes', { 'Content-Type': 'image/jpeg' })
+
+      const stream = await prisonClient.getOffenderImage('A1234AA', token)
+
+      const chunks: Buffer[] = []
+      for await (const chunk of stream) chunks.push(Buffer.from(chunk))
+      expect(Buffer.concat(chunks).toString()).toEqual('image-bytes')
+      expect(fakePrisonApi.isDone()).toBe(true)
+    })
+
+    it('rejects when there is no photo, so the route can show the placeholder', async () => {
+      fakePrisonApi.get('/api/bookings/offenderNo/A1234AA/image/data').reply(404)
+
+      await expect(prisonClient.getOffenderImage('A1234AA', token)).rejects.toBeTruthy()
+    })
+  })
 })

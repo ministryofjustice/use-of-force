@@ -16,11 +16,11 @@ module.exports = {
       },
     })
   },
-  stubOffenderImage: bookingId => {
+  stubOffenderImage: offenderNo => {
     return stubFor({
       request: {
         method: 'GET',
-        urlPattern: `/api/bookings/${bookingId}/image/data`,
+        urlPattern: `/api/bookings/offenderNo/${offenderNo}/image/data`,
       },
       response: {
         status: 200,
