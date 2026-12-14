@@ -77,8 +77,9 @@ export default class OffenderService {
     }
   }
 
-  async getOffenderImage(token: string, bookingId: string): Promise<Readable> {
-    return this.prisonClient.getOffenderImage(bookingId, token)
+  /** The photo from the prisoner's main (latest) booking, as the banner shows their current details. */
+  async getOffenderImage(token: string, offenderNo: string): Promise<Readable> {
+    return this.prisonClient.getOffenderImage(offenderNo, token)
   }
 
   private fullName({ firstName, lastName }: { firstName?: string | null; lastName?: string | null }): string {

@@ -12,7 +12,7 @@ context('A reporter has a locked report in progress for the prisoner', () => {
     cy.task('stubComponents')
     cy.task('stubLogin')
     cy.task('stubOffenderDetails', offender)
-    cy.task('stubOffenderImage', offender.bookingId)
+    cy.task('stubOffenderImage', offender.offenderNo)
     cy.task('stubLocations', offender.agencyId)
     cy.task('stubOffenders', [offender])
     cy.task('stubPrisons')

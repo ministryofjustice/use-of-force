@@ -106,9 +106,9 @@ describe('getOffenderImage', () => {
   it('Can retrieve image', () => {
     const image = new PassThrough()
     prisonClient.getOffenderImage.mockResolvedValue(image)
-    service.getOffenderImage('12345', token)
+    service.getOffenderImage(token, 'A1234AA')
 
-    expect(prisonClient.getOffenderImage).toHaveBeenCalledWith(token, '12345')
+    expect(prisonClient.getOffenderImage).toHaveBeenCalledWith('A1234AA', token)
   })
 })
 
