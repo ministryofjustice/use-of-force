@@ -17,7 +17,7 @@ jest.mock('../services/statementService')
 const auditService = { logAuditEvent: jest.fn() } as unknown as jest.Mocked<AuditService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 const offenderService = new OffenderService(null, null, null) as jest.Mocked<OffenderService>
-const statementService = new StatementService(null, null, null) as jest.Mocked<StatementService>
+const statementService = new StatementService(null, null, null, null) as jest.Mocked<StatementService>
 
 /** The app as the route tests build it, which mounts the audit middleware as app.ts does */
 const app = (userSupplier = () => user) =>

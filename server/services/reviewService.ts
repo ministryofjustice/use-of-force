@@ -1,3 +1,4 @@
+import logger from '../../log'
 import type { AgencyId } from '../@types/uof'
 import type {
   IncidentSearchQuery,
@@ -137,10 +138,35 @@ export default class ReviewService {
     return this.decorateStatement(statement, token)
   }
 
+  /**
+   * The statement on its own, without the additional comments or the staff member's email. Returns undefined
+   * when there is no such statement, so a caller can show "not found" without hiding other failures.
+   */
+  async findStatement(statementId: number): Promise<ReviewerStatement | undefined> {
+    return (await this.statementsClient.getStatementForReviewer(statementId)) ?? undefined
+  }
+
+  /**
+   * Staff who have left may no longer have an account. Their email counts as not verified, so that one missing account
+   * does not stop a coordinator opening the statements on the report. Any other failure is still an error.
+   */
+  private async isEmailVerified(userId: string, token: string): Promise<boolean> {
+    try {
+      const { verified } = await this.manageUsersApiClient.getEmail(userId, token)
+      return verified
+    } catch (error) {
+      if (error.status === 404) {
+        logger.info(`No account found for user: ${userId}, treating email as not verified`)
+        return false
+      }
+      throw error
+    }
+  }
+
   private async decorateStatement(statement: ReviewerStatement, token: string) {
     return Promise.all([
       this.statementsClient.getAdditionalComments(statement.id),
-      this.manageUsersApiClient.getEmail(statement.userId, token),
-    ]).then(([additionalComments, email]) => ({ ...statement, additionalComments, isVerified: email.verified }))
+      this.isEmailVerified(statement.userId, token),
+    ]).then(([additionalComments, isVerified]) => ({ ...statement, additionalComments, isVerified }))
   }
 }

@@ -22,17 +22,17 @@ test('getStatements', async () => {
             , r.incident_date                        "incidentDate"
             , s."name"
             , s.in_progress                          "inProgress"
-            , s.overdue_date <= now()                "isOverdue"
+            , s.overdue_date <= now() and s.statement_status = $4 "isOverdue"
             , s.removal_requested_date is not null   "isRemovalRequested"
             , s.statement_status                     "status"
             from statement s
             inner join report r on s.report_id = r.id
           where s.user_id = $1
           and s.deleted is null
-          order by status, r.incident_date desc
+          order by case s.statement_status when $4 then 0 when $5 then 1 else 2 end, r.incident_date desc
           offset $2
           limit $3`,
-    values: ['user1', 0, 20],
+    values: ['user1', 0, 20, StatementStatus.PENDING.value, StatementStatus.SUBMITTED.value],
   })
 })
 
@@ -148,6 +148,21 @@ test('saveStatement', () => {
   })
 })
 
+describe('changes that only apply to a pending statement', () => {
+  const update = { lastTrainingMonth: 1, lastTrainingYear: 2, jobStartYear: 3, statement: 'text' }
+
+  test.each([
+    [1, true],
+    [0, false],
+  ])('when %i rows change, report %s', async (rowCount, expected) => {
+    query.mockResolvedValue({ rowCount, rows: [] })
+
+    expect(await statementsClient.saveStatement('user1', 1, update)).toBe(expected)
+    expect(await statementsClient.submitStatement('user1', 1)).toBe(expected)
+    expect(await statementsClient.requestStatementRemoval(1, 'reason')).toBe(expected)
+  })
+})
+
 test('submitStatement', () => {
   statementsClient.submitStatement('user1', 1)
 
@@ -160,6 +175,55 @@ test('submitStatement', () => {
     and report_id = $3
     and statement_status = $4`,
     values: [StatementStatus.SUBMITTED.value, 'user1', 1, StatementStatus.PENDING.value],
+  })
+})
+
+describe('markNoStatement', () => {
+  test('sets a pending statement to NIL with the reason and who recorded it', async () => {
+    query.mockResolvedValue({ rowCount: 1 })
+
+    const marked = await statementsClient.markNoStatement(2, 1, 'Left the service', 'COORDINATOR')
+
+    expect(marked).toBe(true)
+    expect(query).toHaveBeenCalledWith({
+      text: expect.stringContaining('update v_statement'),
+      values: [StatementStatus.NIL.value, 'Left the service', 'COORDINATOR', 2, 1, StatementStatus.PENDING.value],
+    })
+    const { text } = query.mock.calls[0][0]
+    expect(text).toContain('no_statement_date = CURRENT_TIMESTAMP')
+    expect(text).toContain('and statement_status = $6')
+    expect(text).toContain('removal_requested_date = null')
+    expect(text).toContain('removal_requested_reason = null')
+  })
+
+  test('reports false when the statement was not pending', async () => {
+    query.mockResolvedValue({ rowCount: 0 })
+
+    expect(await statementsClient.markNoStatement(2, 1, 'Left the service', 'COORDINATOR')).toBe(false)
+  })
+})
+
+describe('undoNoStatement', () => {
+  test('sets a NIL statement back to pending and clears the reason', async () => {
+    query.mockResolvedValue({ rowCount: 1 })
+
+    const reopened = await statementsClient.undoNoStatement(2, 1)
+
+    expect(reopened).toBe(true)
+    expect(query).toHaveBeenCalledWith({
+      text: expect.stringContaining('update v_statement'),
+      values: [StatementStatus.PENDING.value, 2, 1, StatementStatus.NIL.value],
+    })
+    const { text } = query.mock.calls[0][0]
+    expect(text).toContain('no_statement_reason = null')
+    expect(text).toContain('no_statement_by = null')
+    expect(text).toContain('no_statement_date = null')
+  })
+
+  test('reports false when the statement was not marked', async () => {
+    query.mockResolvedValue({ rowCount: 0 })
+
+    expect(await statementsClient.undoNoStatement(2, 1)).toBe(false)
   })
 })
 
@@ -197,8 +261,12 @@ test('getStatementsForReviewer', () => {
             ,      s.email
             ,      s.user_id                              "userId"
             ,      (s.overdue_date <= now()) and
-                   (s.statement_status != $1)             "isOverdue"
+                   (s.statement_status = $3)             "isOverdue"
             ,      s.statement_status = $1                "isSubmitted"
+            ,      s.statement_status = $4                "isNoStatement"
+            ,      s.no_statement_reason                  "noStatementReason"
+            ,      s.no_statement_by                      "noStatementBy"
+            ,      s.no_statement_date                    "noStatementDate"
             ,      s.removal_requested_date is not null   "isRemovalRequested"
             ,      r.booking_id                           "bookingId"
             ,      r.offender_no                          "offenderNo"
@@ -212,7 +280,7 @@ test('getStatementsForReviewer', () => {
             left join v_statement s on r.id = s.report_id
             where report_id = $2
             order by s.name`,
-    values: [StatementStatus.SUBMITTED.value, 1],
+    values: [StatementStatus.SUBMITTED.value, 1, StatementStatus.PENDING.value, StatementStatus.NIL.value],
   })
 })
 
@@ -241,8 +309,12 @@ test('getStatementForReviewer', () => {
             ,      s.name
             ,      s.user_id                                 "userId"
             ,      (s.overdue_date <= now()) and
-                   (s.statement_status != $1)                "isOverdue"
+                   (s.statement_status = $3)                "isOverdue"
             ,      s.statement_status = $1                   "isSubmitted"
+            ,      s.statement_status = $4                   "isNoStatement"
+            ,      s.no_statement_reason                     "noStatementReason"
+            ,      s.no_statement_by                         "noStatementBy"
+            ,      s.no_statement_date                       "noStatementDate"
             ,      s.removal_requested_date is not null      "isRemovalRequested"
             ,      r.booking_id                              "bookingId"
             ,      r.offender_no                             "offenderNo"
@@ -255,7 +327,7 @@ test('getStatementForReviewer', () => {
             from v_report r
             left join v_statement s on r.id = s.report_id
             where s.id = $2`,
-    values: [StatementStatus.SUBMITTED.value, 1],
+    values: [StatementStatus.SUBMITTED.value, 1, StatementStatus.PENDING.value, StatementStatus.NIL.value],
   })
 })
 
@@ -275,12 +347,13 @@ test('requestStatementRemoval', async () => {
   await statementsClient.requestStatementRemoval(1, 'removal reason')
 
   expect(query).toHaveBeenCalledWith({
-    text: `update "statement"
+    text: `update v_statement
               set removal_requested_date = now()
               ,   removal_requested_reason = $1
               ,   updated_date = now()
-              where id = $2`,
-    values: ['removal reason', 1],
+              where id = $2
+              and statement_status = $3`,
+    values: ['removal reason', 1, StatementStatus.PENDING.value],
   })
 })
 

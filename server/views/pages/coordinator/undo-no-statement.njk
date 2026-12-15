@@ -1,0 +1,39 @@
+{% extends "../../partials/prisonerBannerLayout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% set pageTitle = 'Statement will not be given' %}
+
+{% block content %}
+<div class="govuk-grid-row govuk-body">
+  <div class="govuk-grid-column-two-thirds govuk-!-margin-bottom-9">
+    <span class="govuk-caption-l">Use of force incident {{ data.reportId }}</span>
+    <h1 class="govuk-heading-xl">{{ pageTitle }}</h1>
+
+    {{ govukSummaryList({
+      rows: [
+        { key: { text: "Staff member" }, value: { text: data.name + " (" + data.userId + ")" }, attributes: {'data-qa': 'staff-member'} },
+        { key: { text: "Reason" }, value: { text: data.noStatementReason, classes: 'pre-wrapped' }, attributes: {'data-qa': 'reason'} },
+        { key: { text: "Recorded by" }, value: { text: data.noStatementBy }, attributes: {'data-qa': 'recorded-by'} },
+        { key: { text: "Date recorded" }, value: { text: data.noStatementDate | formatDate('D MMMM YYYY') }, attributes: {'data-qa': 'recorded-date'} }
+      ]
+    }) }}
+
+    <h2 class="govuk-heading-m">Undo this</h2>
+    <p>If you undo this, the statement will be outstanding again and {{ data.name }} will be able to submit it. If the report has been completed, it will move back to not completed.</p>
+
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="govuk-button-group">
+        {{ govukButton({
+          text: 'Undo no statement',
+          classes: 'govuk-button--secondary',
+          preventDoubleClick: true,
+          attributes: {'data-qa': 'undo'}
+        }) }}
+        <a class="govuk-link" href="{{ data.cancelHref }}" data-qa="back">Back to statements</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

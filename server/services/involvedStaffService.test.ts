@@ -94,9 +94,35 @@ describe('update', () => {
 
     beforeEach(() => {
       userService.getUser.mockResolvedValue(staff)
+      incidentClient.lockReportForStatusChange.mockResolvedValue(ReportStatus.SUBMITTED.value)
+    })
+
+    test('uses the status held under the lock, not the one read earlier', async () => {
+      incidentClient.getReportForReviewer.mockResolvedValue({
+        submittedDate: reportSubmittedDate,
+        status: ReportStatus.SUBMITTED.value,
+      } as Report)
+      incidentClient.lockReportForStatusChange.mockResolvedValue(ReportStatus.COMPLETE.value)
+
+      await service.addInvolvedStaff('token1', 1, 'Bob')
+
+      expect(incidentClient.lockReportForStatusChange).toHaveBeenCalledWith(1, client)
+      expect(incidentClient.lockReportForStatusChange.mock.invocationCallOrder[0]).toBeLessThan(
+        statementsClient.createStatements.mock.invocationCallOrder[0],
+      )
+      expect(incidentClient.changeStatus).toHaveBeenCalledTimes(1)
+    })
+
+    test('adds nobody when the report has been deleted in the meantime', async () => {
+      incidentClient.getReportForReviewer.mockResolvedValue({ submittedDate: reportSubmittedDate } as Report)
+      incidentClient.lockReportForStatusChange.mockResolvedValue(undefined)
+
+      await expect(service.addInvolvedStaff('token1', 1, 'Bob')).rejects.toThrow("Report: '1' does not exist")
+      expect(statementsClient.createStatements).not.toHaveBeenCalled()
     })
 
     test('to complete report', async () => {
+      incidentClient.lockReportForStatusChange.mockResolvedValue(ReportStatus.COMPLETE.value)
       incidentClient.getReportForReviewer.mockResolvedValue({
         submittedDate: reportSubmittedDate,
         status: ReportStatus.COMPLETE.value,
@@ -141,7 +167,7 @@ describe('update', () => {
       incidentClient.getReportForReviewer.mockResolvedValue({} as Report)
 
       await service.addInvolvedStaff('token1', 1, 'Bob')
-      expect(statementsClient.isStatementPresentForUser).toHaveBeenCalledWith(1, 'BOB')
+      expect(statementsClient.isStatementPresentForUser).toHaveBeenCalledWith(1, 'BOB', client)
     })
     test('when user already has a statement', async () => {
       incidentClient.getReportForReviewer.mockResolvedValue({
@@ -183,6 +209,64 @@ describe('update', () => {
 
       expect(statementsClient.createStatements).toHaveBeenCalledWith(1, null, overdueDate, [unverifiedStaff], client)
       expect(incidentClient.changeStatus).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('updateWithNewInvolvedStaff', () => {
+    const pageInput = { reason: 'someReason', reasonAdditionalInfo: '' }
+    const staff = { username: 'BOB', name: 'Bob Smith', exists: true, verified: true } as never
+
+    beforeEach(() => {
+      incidentClient.getInvolvedStaff.mockResolvedValue([])
+      jest.spyOn(manageUsersApiClient, 'getUser').mockResolvedValue({ name: 'Bob Smith', staffId: 3 })
+      userService.getUser.mockResolvedValue(staff)
+      incidentClient.getReportForReviewer.mockResolvedValue({
+        submittedDate: reportSubmittedDate,
+        status: ReportStatus.COMPLETE.value,
+      } as Report)
+      incidentClient.lockReportForStatusChange.mockResolvedValue(ReportStatus.COMPLETE.value)
+    })
+
+    test('reopens a completed report once', async () => {
+      statementsClient.isStatementPresentForUser.mockResolvedValue(false)
+
+      await expect(service.updateWithNewInvolvedStaff('token1', 1, 'BOB', 'Coordinator', pageInput)).resolves.toBe(
+        AddStaffResult.SUCCESS,
+      )
+      expect(incidentClient.changeStatus).toHaveBeenCalledTimes(1)
+      expect(incidentClient.insertReportEdit).toHaveBeenCalledWith(
+        expect.objectContaining({ reportId: 1, reason: 'someReason' }),
+        client,
+      )
+    })
+
+    test('leaves a completed report alone when the person is already on it', async () => {
+      statementsClient.isStatementPresentForUser.mockResolvedValue(true)
+
+      await expect(service.updateWithNewInvolvedStaff('token1', 1, 'BOB', 'Coordinator', pageInput)).resolves.toBe(
+        AddStaffResult.ALREADY_EXISTS,
+      )
+      expect(incidentClient.changeStatus).not.toHaveBeenCalled()
+      expect(incidentClient.insertReportEdit).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('removing staff', () => {
+    test.each([
+      ['removeInvolvedStaff', () => service.removeInvolvedStaff(1, 2)],
+      [
+        'removeInvolvedStaffFromReport',
+        () => service.removeInvolvedStaffFromReport('COORD', 1, 2, 'Coordinator', { reason: 'r' }),
+      ],
+    ])('%s locks the report before counting or deleting', async (_, remove) => {
+      incidentClient.getInvolvedStaff.mockResolvedValue([])
+
+      await remove()
+
+      const [locked] = incidentClient.lockReportForStatusChange.mock.invocationCallOrder
+      expect(incidentClient.lockReportForStatusChange).toHaveBeenCalledWith(1, client)
+      expect(locked).toBeLessThan(statementsClient.getNumberOfPendingStatements.mock.invocationCallOrder[0])
+      expect(locked).toBeLessThan(statementsClient.deleteStatement.mock.invocationCallOrder[0])
     })
   })
 

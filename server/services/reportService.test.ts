@@ -68,7 +68,13 @@ describe('reportService', () => {
   })
   describe('getAnonReportSummary', () => {
     test('it should call query on db', async () => {
-      const report = { statementId: 1, incidentDate: new Date(1), agencyId: 'MDI', isRemovalRequested: true }
+      const report = {
+        statementId: 1,
+        incidentDate: new Date(1),
+        agencyId: 'MDI',
+        isRemovalRequested: true,
+        isPending: true,
+      }
       locationService.getPrisonById.mockResolvedValue({ description: 'Moorland HMP' } as Prison)
       incidentClient.getAnonReportSummary.mockResolvedValue(report)
 
@@ -78,6 +84,7 @@ describe('reportService', () => {
         agencyId: 'MDI',
         prisonName: 'Moorland HMP',
         isRemovalRequested: true,
+        isPending: true,
       })
       expect(locationService.getPrisonById).toHaveBeenCalledWith('token-1', 'MDI')
       expect(incidentClient.getAnonReportSummary).toHaveBeenCalledWith(1)

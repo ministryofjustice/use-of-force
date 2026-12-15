@@ -7,6 +7,8 @@ export type Action =
   | 'REPORT_SUBMITTED'
   | 'REPORT_STATUS_CHANGED'
   | 'REPORT_COMPLETED'
+  | 'NO_STATEMENT_RECORDED'
+  | 'NO_STATEMENT_UNDONE'
 
 export default class ReportLogClient {
   public async create(query: QueryPerformer, username: string, id: number): Promise<void> {

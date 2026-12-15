@@ -286,6 +286,7 @@ describe('GET /view-statements', () => {
     name: 'Mr Coordinator',
     userId: 'COORDINATOR_USER',
     isSubmitted: false,
+    isNoStatement: false,
     bookingId: 1,
     offenderNo: 'A1234AA',
     incidentDate: new Date(),
@@ -346,11 +347,24 @@ describe('GET /view-statements', () => {
       id: params.id,
       isOverdue: false,
       isSubmitted: params.submitted,
+      isNoStatement: false,
       statement: `Statement for user ${params.id}`,
       isVerified: true,
       name: `User ${params.id}`,
       userId: `USER_${params.id}`,
     } as ReviewerStatementWithComments)
+
+  it('should display NO STATEMENT badge for a statement marked as no statement', () => {
+    userSupplier.mockReturnValue(reviewerUser)
+    reviewService.getStatements.mockResolvedValue([{ ...statement({ id: 4, submitted: false }), isNoStatement: true }])
+    return request(app)
+      .get('/1/view-statements')
+      .expect(200)
+      .expect(res => {
+        expect(res.text).toContain('data-qa="no-statement"')
+        expect(res.text).not.toContain('data-qa="overdue"')
+      })
+  })
 
   it('should only render submitted statements', async () => {
     userSupplier.mockReturnValue(coordinatorUser)

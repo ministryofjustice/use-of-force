@@ -44,6 +44,25 @@ describe('reviewService', () => {
     expect(statementsClient.getStatementsForReviewer).toHaveBeenCalledWith(1)
   })
 
+  test('getStatements treats a member of staff with no account as not verified', async () => {
+    manageUsersApiClient.getEmail
+      .mockRejectedValueOnce(Object.assign(new Error('Not Found'), { status: 404 }))
+      .mockResolvedValueOnce({ verified: true } as EmailResult)
+    statementsClient.getStatementsForReviewer.mockResolvedValue([{ id: 1 }, { id: 2 }] as ReviewerStatement[])
+
+    await expect(service.getStatements('token-1', 1)).resolves.toEqual([
+      { id: 1, isVerified: false },
+      { id: 2, isVerified: true },
+    ])
+  })
+
+  test('getStatements still fails when the email lookup fails for another reason', async () => {
+    manageUsersApiClient.getEmail.mockRejectedValue(Object.assign(new Error('Unavailable'), { status: 503 }))
+    statementsClient.getStatementsForReviewer.mockResolvedValue([{ id: 1 }] as ReviewerStatement[])
+
+    await expect(service.getStatements('token-1', 1)).rejects.toThrow('Unavailable')
+  })
+
   describe('getStatement', () => {
     test('success', async () => {
       const date = new Date('2019-03-05 01:03:28')
@@ -78,6 +97,23 @@ describe('reviewService', () => {
       statementsClient.getStatementForReviewer.mockReturnValue(null)
 
       await expect(service.getStatement('token-1', 1)).rejects.toThrow("Statement: '1' does not exist")
+    })
+  })
+
+  describe('findStatement', () => {
+    test('returns the statement without looking up comments or email', async () => {
+      statementsClient.getStatementForReviewer.mockResolvedValue({ userId: 'USER_1', id: 2 } as ReviewerStatement)
+
+      expect(await service.findStatement(2)).toEqual({ userId: 'USER_1', id: 2 })
+      expect(statementsClient.getStatementForReviewer).toHaveBeenCalledWith(2)
+      expect(manageUsersApiClient.getEmail).not.toHaveBeenCalled()
+      expect(statementsClient.getAdditionalComments).not.toHaveBeenCalled()
+    })
+
+    test('returns undefined when there is no statement', async () => {
+      statementsClient.getStatementForReviewer.mockResolvedValue(undefined)
+
+      expect(await service.findStatement(2)).toBeUndefined()
     })
   })
 

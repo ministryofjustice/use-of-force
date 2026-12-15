@@ -4,6 +4,7 @@ import { coordinatorOnly, reviewerOrCoordinatorOnly } from '../../middleware/rol
 
 import ReviewRoutes from './reviewer'
 import CoordinatorRoutes from './coordinator'
+import NoStatementRoutes from './noStatement'
 
 import { Services } from '../../services'
 
@@ -94,6 +95,17 @@ export default function Index(services: Services): Router {
       '/coordinator/report/:reportId/statement/:statementId/staff-member-not-removed',
       coordinator.viewStaffMemberNotRemoved,
     )
+  }
+
+  {
+    const noStatement = new NoStatementRoutes(reviewService, statementService, offenderService)
+    const get = (path, handler) => router.get(path, coordinatorOnly, asyncMiddleware(handler))
+    const post = (path, handler) => router.post(path, coordinatorOnly, asyncMiddleware(handler))
+
+    get('/coordinator/report/:reportId/statement/:statementId/no-statement', noStatement.viewRecordNoStatement)
+    post('/coordinator/report/:reportId/statement/:statementId/no-statement', noStatement.submitRecordNoStatement)
+    get('/coordinator/report/:reportId/statement/:statementId/no-statement/undo', noStatement.viewUndoNoStatement)
+    post('/coordinator/report/:reportId/statement/:statementId/no-statement/undo', noStatement.submitUndoNoStatement)
   }
 
   return router

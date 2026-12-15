@@ -1,6 +1,7 @@
 {% from  "../../macros.njk" import overdueBadge %} 
 {% from "../../macros.njk" import submittedBadge %}  
 {% from "../../macros.njk" import removalRequestedBadge %}  
+{% from "../../macros.njk" import noStatementBadge %}
 
 <div class = 'govuk-!-display-none-print'>
   <div class="flex-container-space-between">
@@ -79,11 +80,19 @@
                   qa: 'submitted'
                 })
               }}           
+            {% elif statement.isNoStatement %}
+              {{
+                noStatementBadge({
+                  text: 'NO STATEMENT',
+                  qa: 'no-statement'
+                })
+              }}
             {% endif %}
           </td>
 
         
-          {% if statement.isSubmitted or removalRequested %}
+          {% set canRecordNoStatement = data.isCoordinator and featureFlagNoStatementEnabled and not statement.isSubmitted %}
+          {% if statement.isSubmitted or removalRequested or canRecordNoStatement %}
             <td class="govuk-table__cell" data-qa="action">
               {% if statement.isSubmitted %}
                 <a
@@ -93,16 +102,36 @@
                   aria-label="View statement for {{statement.name}} ({{statement.userId}})">
                     View statement
                 </a>
-
-              {% elif removalRequested %}
-                <a
-                href= {{ '/coordinator/report/'+ data.incidentId +'/statement/' + statement.id + '/view-removal-request' }}  
-                draggable="false"
-                class="govuk-link"
-                data-qa="view-removal-request"
-                aria-label="View removal request for {{statement.name}} ({{statement.userId}})">
-                View removal request
-                </a>
+              {% else %}
+                {% if removalRequested %}
+                  <a
+                  href= {{ '/coordinator/report/'+ data.incidentId +'/statement/' + statement.id + '/view-removal-request' }}  
+                  draggable="false"
+                  class="govuk-link govuk-!-display-block govuk-!-margin-bottom-2"
+                  data-qa="view-removal-request"
+                  aria-label="View removal request for {{statement.name}} ({{statement.userId}})">
+                  View removal request
+                  </a>
+                {% endif %}
+                {% if canRecordNoStatement and statement.isNoStatement %}
+                  <a
+                  href="{{ '/coordinator/report/' + data.incidentId + '/statement/' + statement.id + '/no-statement/undo' }}"
+                  draggable="false"
+                  class="govuk-link govuk-!-display-none-print"
+                  data-qa="view-no-statement"
+                  aria-label="View or undo no statement for {{statement.name}} ({{statement.userId}})">
+                  View or undo
+                  </a>
+                {% elif canRecordNoStatement %}
+                  <a
+                  href="{{ '/coordinator/report/' + data.incidentId + '/statement/' + statement.id + '/no-statement' }}"
+                  draggable="false"
+                  class="govuk-link govuk-!-display-none-print"
+                  data-qa="record-no-statement"
+                  aria-label="Record no statement for {{statement.name}} ({{statement.userId}})">
+                  Record no statement
+                  </a>
+                {% endif %}
               {% endif %}
             </td>
           {% else %}

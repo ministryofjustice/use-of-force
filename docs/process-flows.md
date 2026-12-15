@@ -13,7 +13,9 @@ stateDiagram-v2
     IN_PROGRESS --> deleted : draft cancelled<br/>DraftReportClient.deleteReport
     SUBMITTED --> COMPLETE : last pending statement submitted<br/>statementService.submitStatement
     SUBMITTED --> COMPLETE : last pending statement removed<br/>involvedStaffService
+    SUBMITTED --> COMPLETE : last pending statement marked "No statement"<br/>statementService.markNoStatement
     COMPLETE --> SUBMITTED : coordinator adds involved staff<br/>involvedStaffService
+    COMPLETE --> SUBMITTED : coordinator undoes "No statement"<br/>statementService.undoNoStatement
     SUBMITTED --> deleted : coordinator deletes report
     COMPLETE --> deleted : coordinator deletes report
     deleted --> [*]
@@ -28,10 +30,23 @@ stateDiagram-v2
 
 Two edges surprise people:
 
-- **`SUBMITTED → COMPLETE` happens twice over.** It fires when the last pending statement is
-  submitted, and also when the last pending statement is *removed* by a coordinator. Both paths
-  recount pending statements and flip the report if the count reaches zero.
+- **`SUBMITTED → COMPLETE` happens three ways.** It fires when the last pending statement is
+  submitted, when the last pending statement is *removed* by a coordinator, and when a coordinator
+  marks the last pending statement as "No statement" (`NIL`, IR-2145). Each path recounts pending
+  statements and flips the report if the count reaches zero.
 - **`COMPLETE → SUBMITTED` is a real transition.** A completed report is not frozen.
+
+A statement is `PENDING`, `SUBMITTED` or `NIL`. `NIL` means a coordinator recorded that it will not
+be given, with a reason (`no_statement_reason`), for example because the officer has left the
+service. It is allowed at any time after submission, including after the 13-week editing limit. A
+coordinator can undo it, which sets the statement back to `PENDING` so the officer can still submit
+it. Marking and undoing are logged in `report_log` as `NO_STATEMENT_RECORDED` and
+`NO_STATEMENT_UNDONE` under the coordinator's username.
+
+Coordinators do this from the statements tab of a report ("Record no statement", then "View or
+undo"). The links and pages only appear when `FEATURE_FLAG_NO_STATEMENT_ENABLED` is `true`; it is on
+in dev only until the screens have had a user-centred design review. Reviewers and staff see the
+status as "No statement" and "Not needed" but cannot change it.
 
 Automatic transitions are audited in `report_log` under the username `SYSTEM` (there are
 `// TODO provide real username` comments at those call sites).
@@ -58,6 +73,9 @@ stateDiagram-v2
     PENDING --> PENDING : draft saved (sets in_progress = true)
     PENDING --> SUBMITTED : statement submitted
     PENDING --> deleted : coordinator removes the staff member
+    PENDING --> NIL : coordinator records "No statement", with a reason
+    NIL --> PENDING : coordinator undoes "No statement"
+    NIL --> deleted : coordinator removes the staff member
     SUBMITTED --> SUBMITTED : additional comment added<br/>(statement_amendments)
     deleted --> [*]
 ```
@@ -67,8 +85,8 @@ Three flags are orthogonal to the status, not extra states:
 | Flag | Meaning |
 | --- | --- |
 | `in_progress` | A draft has been saved but not submitted. |
-| overdue | `overdue_date <= now()`. Set to submit + 3 days. |
-| removal requested | `removal_requested_date is not null`, with a reason. A coordinator approves (deletes the statement) or refuses. |
+| overdue | `overdue_date <= now()` while the statement is `PENDING`. Set to submit + 3 days. |
+| removal requested | `removal_requested_date is not null`, with a reason. Only a `PENDING` statement can have one. A coordinator approves (deletes the statement) or refuses; recording "No statement" also closes it. |
 
 ## Report submission
 
@@ -137,6 +155,16 @@ Setting `next_reminder_date` to `NULL` is terminal — no further reminders for 
 
 Run it locally with `npm run send-reminders` (which compiles nothing, so `npm run build` first, and
 which forces `DB_PORT=5433`).
+
+### Locking
+
+Submitting, adding or removing a statement, and recording or undoing "No statement", all first lock the report row
+(`incidentClient.lockReportForStatusChange`). Without it, two people acting at the same moment could leave a report
+`SUBMITTED` with nothing pending, or `COMPLETE` with a statement pending. Take the same lock in any new code that changes
+which statements are pending. Look up staff accounts before opening the transaction, so it is held only briefly.
+
+If a statement stops being pending while its author has the page open, nothing is saved or sent. The page says so and
+shows what they wrote. A removal request made from an old email link is answered in the same way.
 
 ## Statement removal request
 
