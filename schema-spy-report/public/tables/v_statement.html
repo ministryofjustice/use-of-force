@@ -238,7 +238,7 @@
                                         <table border='0' cellspacing='0' cellpadding='0'>
                                         </table>
                                     </td>
-                                    <td><p>PENDING or SUBMITTED. See reference-data.csv. <a href="./../null">Sensitivity: NONE</a></p></td>
+                                    <td><p>PENDING, SUBMITTED or NIL. NIL means a coordinator recorded that the statement will not be given; see no_statement_reason. See reference-data.csv. <a href="./../null">Sensitivity: NONE</a></p></td>
                                 </tr>
                                 <tr>
                                     <td><span id="last_training_month">last_training_month</span></td>
@@ -461,6 +461,57 @@
                                     </td>
                                     <td><p>When removal from the report was requested. <a href="./../null">Sensitivity: NONE</a></p></td>
                                 </tr>
+                                <tr>
+                                    <td><span id="no_statement_reason">no_statement_reason</span></td>
+                                    <td>text</td>
+                                    <td>2147483647</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>Why the statement will not be given, entered by the coordinator who set statement_status to NIL, for example that the officer has left the service. Null unless the status is NIL. Tagged STAFF, but it is free text about a member of staff and can carry health, absence or disciplinary detail - handle it with the same care as a special category column. <a href="./../null">Sensitivity: STAFF</a></p></td>
+                                </tr>
+                                <tr>
+                                    <td><span id="no_statement_by">no_statement_by</span></td>
+                                    <td>varchar</td>
+                                    <td>255</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>HMPPS username of the coordinator who set statement_status to NIL. Null unless the status is NIL. <a href="./../null">Sensitivity: STAFF</a></p></td>
+                                </tr>
+                                <tr>
+                                    <td><span id="no_statement_date">no_statement_date</span></td>
+                                    <td>timestamptz</td>
+                                    <td>35,6</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>When statement_status was set to NIL. Null unless the status is NIL. <a href="./../null">Sensitivity: NONE</a></p></td>
+                                </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -499,7 +550,7 @@
                             </div>
                         </div>
                         <div class="box-body">
-                            <textarea id="sql-script-codemirror" name="sql-script-codemirror" rows="" style="display: none;">SELECT id,&#10;    report_id,&#10;    user_id,&#10;    name,&#10;    email,&#10;    submitted_date,&#10;    statement_status,&#10;    last_training_month,&#10;    last_training_year,&#10;    job_start_year,&#10;    statement,&#10;    staff_id,&#10;    created_date,&#10;    updated_date,&#10;    next_reminder_date,&#10;    overdue_date,&#10;    in_progress,&#10;    deleted,&#10;    removal_requested_reason,&#10;    removal_requested_date&#10;   FROM statement&#10;  WHERE (deleted IS NULL);</textarea>
+                            <textarea id="sql-script-codemirror" name="sql-script-codemirror" rows="" style="display: none;">SELECT id,&#10;    report_id,&#10;    user_id,&#10;    name,&#10;    email,&#10;    submitted_date,&#10;    statement_status,&#10;    last_training_month,&#10;    last_training_year,&#10;    job_start_year,&#10;    statement,&#10;    staff_id,&#10;    created_date,&#10;    updated_date,&#10;    next_reminder_date,&#10;    overdue_date,&#10;    in_progress,&#10;    deleted,&#10;    removal_requested_reason,&#10;    removal_requested_date,&#10;    no_statement_reason,&#10;    no_statement_by,&#10;    no_statement_date&#10;   FROM statement&#10;  WHERE (deleted IS NULL);</textarea>
                             <div style="padding-top: 5px;"><hr></div>
                             <div class="box box-solid">
                                 <div class="box-header with-border">
