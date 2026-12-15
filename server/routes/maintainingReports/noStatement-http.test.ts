@@ -55,6 +55,8 @@ beforeEach(() => {
   flash.mockReturnValue([])
   offenderService.getPrisonerDetails.mockResolvedValue({ displayName: 'John Smith' })
   reviewService.findStatement.mockResolvedValue(pendingStatement)
+  statementService.markNoStatement.mockResolvedValue(true)
+  statementService.undoNoStatement.mockResolvedValue(true)
   app = buildApp()
 })
 
@@ -124,6 +126,21 @@ describe('record no statement', () => {
     expect(statementService.markNoStatement).not.toHaveBeenCalled()
   })
 
+  it('returns to the statements tab with no message when someone else got there first', async () => {
+    statementService.markNoStatement.mockResolvedValue(false)
+    await request(app)
+      .post(recordPath)
+      .send({ reason: 'Has left' })
+      .expect(302)
+      .expect('Location', '/1/view-incident?tab=statements')
+    expect(flash).not.toHaveBeenCalledWith('no-statement-message', expect.anything())
+  })
+
+  it('shows the error page when recording fails', async () => {
+    statementService.markNoStatement.mockRejectedValue(new Error('database unavailable'))
+    await request(app).post(recordPath).send({ reason: 'Has left' }).expect(500)
+  })
+
   it('counts a line break as one character', async () => {
     const reason = `${'a'.repeat(MAX_REASON_LENGTH - 6)}\r\nabcd`
     await request(app).post(recordPath).send({ reason }).expect(302)
@@ -184,6 +201,12 @@ describe('undo no statement', () => {
 
     expect(statementService.undoNoStatement).toHaveBeenCalledWith('user1', 1, 2)
     expect(flash).toHaveBeenCalledWith('no-statement-message', "Jo Bloggs's statement is outstanding again.")
+  })
+
+  it('returns to the statements tab with no message when someone else undid it first', async () => {
+    statementService.undoNoStatement.mockResolvedValue(false)
+    await request(app).post(undoPath).expect(302).expect('Location', '/1/view-incident?tab=statements')
+    expect(flash).not.toHaveBeenCalledWith('no-statement-message', expect.anything())
   })
 
   it('does not let a reviewer undo it', async () => {

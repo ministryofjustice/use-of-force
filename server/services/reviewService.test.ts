@@ -44,6 +44,25 @@ describe('reviewService', () => {
     expect(statementsClient.getStatementsForReviewer).toHaveBeenCalledWith(1)
   })
 
+  test('getStatements treats a member of staff with no account as not verified', async () => {
+    manageUsersApiClient.getEmail
+      .mockRejectedValueOnce(Object.assign(new Error('Not Found'), { status: 404 }))
+      .mockResolvedValueOnce({ verified: true } as EmailResult)
+    statementsClient.getStatementsForReviewer.mockResolvedValue([{ id: 1 }, { id: 2 }] as ReviewerStatement[])
+
+    await expect(service.getStatements('token-1', 1)).resolves.toEqual([
+      { id: 1, isVerified: false },
+      { id: 2, isVerified: true },
+    ])
+  })
+
+  test('getStatements still fails when the email lookup fails for another reason', async () => {
+    manageUsersApiClient.getEmail.mockRejectedValue(Object.assign(new Error('Unavailable'), { status: 503 }))
+    statementsClient.getStatementsForReviewer.mockResolvedValue([{ id: 1 }] as ReviewerStatement[])
+
+    await expect(service.getStatements('token-1', 1)).rejects.toThrow('Unavailable')
+  })
+
   describe('getStatement', () => {
     test('success', async () => {
       const date = new Date('2019-03-05 01:03:28')

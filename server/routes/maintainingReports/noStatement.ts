@@ -81,8 +81,11 @@ export default class NoStatementRoutes {
       })
     }
 
-    await this.statementService.markNoStatement(res.locals.user.username, statement.reportId, statement.id, reason)
-    req.flash('no-statement-message', `You have recorded that ${statement.name} will not give a statement.`)
+    const { username } = res.locals.user
+    // False when someone else submitted or marked it since it was loaded above: nothing was recorded, so no message.
+    if (await this.statementService.markNoStatement(username, statement.reportId, statement.id, reason)) {
+      req.flash('no-statement-message', `You have recorded that ${statement.name} will not give a statement.`)
+    }
     return res.redirect(paths.viewIncidentStatements(statement.reportId))
   }
 
@@ -99,8 +102,9 @@ export default class NoStatementRoutes {
     // Already undone, for example from a second click or another tab: nothing to do.
     if (!statement.isNoStatement) return res.redirect(paths.viewIncidentStatements(statement.reportId))
 
-    await this.statementService.undoNoStatement(res.locals.user.username, statement.reportId, statement.id)
-    req.flash('no-statement-message', `${statement.name}'s statement is outstanding again.`)
+    if (await this.statementService.undoNoStatement(res.locals.user.username, statement.reportId, statement.id)) {
+      req.flash('no-statement-message', `${statement.name}'s statement is outstanding again.`)
+    }
     return res.redirect(paths.viewIncidentStatements(statement.reportId))
   }
 }

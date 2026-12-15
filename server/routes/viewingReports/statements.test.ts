@@ -17,6 +17,8 @@ let app
 
 beforeEach(() => {
   statementService.validateSavedStatement.mockResolvedValue([])
+  statementService.save.mockResolvedValue(true)
+  statementService.submitStatement.mockResolvedValue(true)
   statementService.getStatements.mockResolvedValue(
     new PageResponse({ min: 0, max: 0, page: 1, totalCount: 1, totalPages: 1 }, []),
   )
@@ -100,6 +102,22 @@ describe('POST /:reportId/write-your-statement', () => {
       .send('submitType=save-and-continue&statement=bob&jobStartYear=1999&lastTrainingMonth=1&lastTrainingYear=1999')
       .expect(302)
       .expect('Location', '/-1/check-your-statement'))
+
+  it.each(['save-and-return', 'save-and-continue'])(
+    '%s gives back what was written when the statement is no longer outstanding',
+    submitType => {
+      statementService.save.mockResolvedValue(false)
+      return request(app)
+        .post('/-1/write-your-statement')
+        .send({ submitType, statement: 'What I saw <b>' })
+        .expect(409)
+        .expect('Content-Type', /html/)
+        .expect(res => {
+          expect(res.text).toContain('Your statement was not saved')
+          expect(res.text).toContain('What I saw &lt;b&gt;')
+        })
+    },
+  )
 })
 
 describe('POST /:reportId/check-your-statement', () => {
@@ -109,6 +127,29 @@ describe('POST /:reportId/check-your-statement', () => {
       .send('confirmed=confirmed')
       .expect(302)
       .expect('Location', '/-1/statement-submitted'))
+
+  it('says the statement was not sent when it is no longer outstanding', () => {
+    statementService.validateSavedStatement.mockResolvedValue(undefined)
+    statementService.submitStatement.mockClear()
+    return request(app)
+      .post('/-1/check-your-statement')
+      .expect(409)
+      .expect(res => {
+        expect(res.text).toContain('Your statement was not sent')
+        expect(res.text).not.toContain('What you wrote')
+        expect(statementService.submitStatement).not.toHaveBeenCalled()
+      })
+  })
+
+  it('says the statement was not sent when it stops being outstanding during the submission', () => {
+    statementService.submitStatement.mockResolvedValue(false)
+    return request(app)
+      .post('/-1/check-your-statement')
+      .expect(409)
+      .expect(res => {
+        expect(res.text).toContain('Your statement was not sent')
+      })
+  })
 
   it('submit redirects due to form not being complete', () => {
     statementService.validateSavedStatement.mockResolvedValue([{ href: '#field', text: 'An error' }])

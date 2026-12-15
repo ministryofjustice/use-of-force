@@ -37,7 +37,7 @@ describe('statmentService', () => {
       statementsClient.markNoStatement.mockResolvedValue(true)
       statementsClient.getNumberOfPendingStatements.mockResolvedValue(0)
 
-      await service.markNoStatement('COORDINATOR', 1, 2, '  Left the service ')
+      await expect(service.markNoStatement('COORDINATOR', 1, 2, '  Left the service ')).resolves.toBe(true)
 
       expect(incidentClient.lockReportForStatusChange).toHaveBeenCalledWith(1, client)
       expect(statementsClient.markNoStatement).toHaveBeenCalledWith(2, 1, 'Left the service', 'COORDINATOR', client)
@@ -80,12 +80,10 @@ describe('statmentService', () => {
       expect(statementsClient.markNoStatement).not.toHaveBeenCalled()
     })
 
-    test('refuses a statement that is not pending, changing nothing else', async () => {
+    test('returns false for a statement that is not pending, changing nothing else', async () => {
       statementsClient.markNoStatement.mockResolvedValue(false)
 
-      await expect(service.markNoStatement('COORDINATOR', 1, 2, 'Left the service')).rejects.toThrow(
-        "Statement: '2' on report: '1' is not pending",
-      )
+      await expect(service.markNoStatement('COORDINATOR', 1, 2, 'Left the service')).resolves.toBe(false)
 
       expect(reportLogClient.insert).not.toHaveBeenCalled()
       expect(incidentClient.changeStatus).not.toHaveBeenCalled()
@@ -97,7 +95,7 @@ describe('statmentService', () => {
       incidentClient.lockReportForStatusChange.mockResolvedValue(ReportStatus.COMPLETE.value)
       statementsClient.undoNoStatement.mockResolvedValue(true)
 
-      await service.undoNoStatement('COORDINATOR', 1, 2)
+      await expect(service.undoNoStatement('COORDINATOR', 1, 2)).resolves.toBe(true)
 
       expect(incidentClient.lockReportForStatusChange).toHaveBeenCalledWith(1, client)
       expect(statementsClient.undoNoStatement).toHaveBeenCalledWith(2, 1, client)
@@ -123,13 +121,11 @@ describe('statmentService', () => {
       expect(incidentClient.changeStatus).not.toHaveBeenCalled()
     })
 
-    test('refuses a statement that is not marked as no statement', async () => {
+    test('returns false for a statement that is not marked as no statement', async () => {
       incidentClient.lockReportForStatusChange.mockResolvedValue(ReportStatus.COMPLETE.value)
       statementsClient.undoNoStatement.mockResolvedValue(false)
 
-      await expect(service.undoNoStatement('COORDINATOR', 1, 2)).rejects.toThrow(
-        "Statement: '2' on report: '1' is not marked as no statement",
-      )
+      await expect(service.undoNoStatement('COORDINATOR', 1, 2)).resolves.toBe(false)
       expect(reportLogClient.insert).not.toHaveBeenCalled()
       expect(incidentClient.changeStatus).not.toHaveBeenCalled()
     })
@@ -229,14 +225,37 @@ describe('statmentService', () => {
 
   test('should call save', async () => {
     const statement = {} as StatementUpdate
+    statementsClient.saveStatement.mockResolvedValue(true)
 
-    await service.save('user1', 1, statement)
+    await expect(service.save('user1', 1, statement)).resolves.toBe(true)
 
     expect(statementsClient.saveStatement).toHaveBeenCalledTimes(1)
     expect(statementsClient.saveStatement).toHaveBeenCalledWith('user1', 1, statement)
   })
 
   describe('submitStatement', () => {
+    beforeEach(() => {
+      statementsClient.submitStatement.mockResolvedValue(true)
+    })
+
+    test('locks the report before changing the statement', async () => {
+      await expect(service.submitStatement('user1', 1)).resolves.toBe(true)
+
+      expect(incidentClient.lockReportForStatusChange).toHaveBeenCalledWith(1, client)
+      expect(incidentClient.lockReportForStatusChange.mock.invocationCallOrder[0]).toBeLessThan(
+        statementsClient.submitStatement.mock.invocationCallOrder[0],
+      )
+    })
+
+    test('does not complete the report when the statement was no longer pending', async () => {
+      statementsClient.submitStatement.mockResolvedValue(false)
+      statementsClient.getNumberOfPendingStatements.mockResolvedValue(0)
+
+      await expect(service.submitStatement('user1', 1)).resolves.toBe(false)
+
+      expect(incidentClient.changeStatus).not.toHaveBeenCalled()
+    })
+
     test('does not mark report as complete if still pending statements', async () => {
       statementsClient.getNumberOfPendingStatements.mockResolvedValue(1)
       await service.submitStatement('user1', 1)
@@ -283,6 +302,13 @@ describe('statmentService', () => {
 
       const errors = await service.validateSavedStatement('user-1', 1)
       expect(errors).toEqual([])
+    })
+
+    test('statement that is no longer pending', async () => {
+      statementsClient.getStatementForUser.mockResolvedValue(undefined)
+
+      await expect(service.validateSavedStatement('user-1', 1)).resolves.toBeUndefined()
+      expect(statementsClient.getStatementForUser).toHaveBeenCalledWith('user-1', 1, StatementStatus.PENDING)
     })
 
     test('invalid statement', async () => {

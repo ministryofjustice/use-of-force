@@ -156,6 +156,16 @@ Setting `next_reminder_date` to `NULL` is terminal — no further reminders for 
 Run it locally with `npm run send-reminders` (which compiles nothing, so `npm run build` first, and
 which forces `DB_PORT=5433`).
 
+### Locking
+
+Submitting, adding or removing a statement, and recording or undoing "No statement", all first lock the report row
+(`incidentClient.lockReportForStatusChange`). Without it, two people acting at the same moment could leave a report
+`SUBMITTED` with nothing pending, or `COMPLETE` with a statement pending. Take the same lock in any new code that changes
+which statements are pending. Look up staff accounts before opening the transaction, so it is held only briefly.
+
+If a statement stops being pending while its author has the page open, nothing is saved or sent. The page says so and
+shows what they wrote. A removal request made from an old email link is answered in the same way.
+
 ## Statement removal request
 
 The one unauthenticated flow in the app.

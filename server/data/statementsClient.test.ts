@@ -148,6 +148,21 @@ test('saveStatement', () => {
   })
 })
 
+describe('changes that only apply to a pending statement', () => {
+  const update = { lastTrainingMonth: 1, lastTrainingYear: 2, jobStartYear: 3, statement: 'text' }
+
+  test.each([
+    [1, true],
+    [0, false],
+  ])('when %i rows change, report %s', async (rowCount, expected) => {
+    query.mockResolvedValue({ rowCount, rows: [] })
+
+    expect(await statementsClient.saveStatement('user1', 1, update)).toBe(expected)
+    expect(await statementsClient.submitStatement('user1', 1)).toBe(expected)
+    expect(await statementsClient.requestStatementRemoval(1, 'reason')).toBe(expected)
+  })
+})
+
 test('submitStatement', () => {
   statementsClient.submitStatement('user1', 1)
 
@@ -332,7 +347,7 @@ test('requestStatementRemoval', async () => {
   await statementsClient.requestStatementRemoval(1, 'removal reason')
 
   expect(query).toHaveBeenCalledWith({
-    text: `update "statement"
+    text: `update v_statement
               set removal_requested_date = now()
               ,   removal_requested_reason = $1
               ,   updated_date = now()

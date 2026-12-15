@@ -27,6 +27,7 @@ export interface AnonReportSummary {
   incidentDate: Date
   agencyId: string
   isRemovalRequested: boolean
+  isPending: boolean
 }
 
 export interface IncompleteReportSummary extends ReportSummary {

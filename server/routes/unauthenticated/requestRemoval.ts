@@ -36,6 +36,10 @@ export default class RemovalRequest {
       return res.redirect(paths.alreadyRemoved())
     }
 
+    if (!report.isPending) {
+      return res.redirect(paths.removalNotNeeded())
+    }
+
     if (report.isRemovalRequested) {
       return res.redirect(paths.removalAlreadyRequested())
     }
@@ -61,8 +65,8 @@ export default class RemovalRequest {
       return res.redirect(paths.requestRemoval(statementId, encodeURIComponent(signature)))
     }
 
-    await this.statementService.requestStatementRemoval(statementId, reason)
-    return res.redirect(paths.removalRequested())
+    const requested = await this.statementService.requestStatementRemoval(statementId, reason)
+    return res.redirect(requested ? paths.removalRequested() : paths.removalNotNeeded())
   }
 
   viewConfirmation: RequestHandler = (_req, res) => res.render(`pages/statement/removal-requested.html`)
@@ -71,4 +75,6 @@ export default class RemovalRequest {
 
   viewRemovalAlreadyRequested: RequestHandler = (_req, res) =>
     res.render('pages/statement/removal-already-requested.html')
+
+  viewRemovalNotNeeded: RequestHandler = (_req, res) => res.render('pages/statement/removal-not-needed.html')
 }

@@ -53,7 +53,16 @@ export class InvolvedStaffService {
     return found
   }
 
-  public async addInvolvedStaff(token: string, reportId: number, username: string): Promise<AddStaffResult> {
+  /**
+   * Adds a pending statement for the person, reopening the report if it was complete. Any edit history entry given is
+   * saved in the same transaction, and only if the person was added.
+   */
+  public async addInvolvedStaff(
+    token: string,
+    reportId: number,
+    username: string,
+    edits?: Parameters<IncidentClient['insertReportEdit']>[0],
+  ): Promise<AddStaffResult> {
     logger.info(`Adding involved staff with username: ${username} to report: '${reportId}'`)
 
     const foundUser = await this.userService.getUser(token, username)
@@ -69,11 +78,15 @@ export class InvolvedStaffService {
       throw new Error(`Report: '${reportId}' does not exist`)
     }
 
-    if (await this.statementsClient.isStatementPresentForUser(reportId, foundUser.username)) {
-      return AddStaffResult.ALREADY_EXISTS
-    }
-
     return this.inTransaction(async client => {
+      // The status may have changed since the report was read, so use the one held under the lock.
+      const reportStatus = await this.incidentClient.lockReportForStatusChange(reportId, client)
+      if (!reportStatus) {
+        throw new Error(`Report: '${reportId}' does not exist`)
+      }
+      if (await this.statementsClient.isStatementPresentForUser(reportId, foundUser.username, client)) {
+        return AddStaffResult.ALREADY_EXISTS
+      }
       await this.statementsClient.createStatements(
         reportId,
         null,
@@ -82,7 +95,7 @@ export class InvolvedStaffService {
         client,
       )
 
-      if (report.status === ReportStatus.COMPLETE.value) {
+      if (reportStatus === ReportStatus.COMPLETE.value) {
         logger.info(`There are now pending statements on : ${reportId}, moving from 'COMPLETE' to 'SUBMITTED'`)
         // TODO provide real username
         await this.incidentClient.changeStatus(
@@ -92,6 +105,9 @@ export class InvolvedStaffService {
           ReportStatus.SUBMITTED,
           client,
         )
+      }
+      if (edits) {
+        await this.updateReportEditWithInvolvedStaff(edits, client)
       }
       return foundUser.verified ? AddStaffResult.SUCCESS : AddStaffResult.SUCCESS_UNVERIFIED
     })
@@ -103,6 +119,7 @@ export class InvolvedStaffService {
     const involvedStaff = await this.statementsClient.getInvolvedStaffToRemove(statementId)
 
     await this.inTransaction(async client => {
+      await this.incidentClient.lockReportForStatusChange(reportId, client)
       const pendingStatementBeforeDeletion = await this.statementsClient.getNumberOfPendingStatements(reportId, client)
 
       await this.statementsClient.deleteStatement({
@@ -186,6 +203,7 @@ export class InvolvedStaffService {
     }
 
     await this.inTransaction(async client => {
+      await this.incidentClient.lockReportForStatusChange(reportId, client)
       const pendingStatementBeforeDeletion = await this.statementsClient.getNumberOfPendingStatements(reportId, client)
 
       await this.statementsClient.deleteStatement({ statementId, query: client })
@@ -270,22 +288,6 @@ export class InvolvedStaffService {
       reportOwnerChanged: false,
     }
 
-    const report = await this.incidentClient.getReportForReviewer(reportId)
-
-    let result
-
-    await this.inTransaction(async query => {
-      result = await this.addInvolvedStaff(token, reportId, username)
-
-      await this.updateReportEditWithInvolvedStaff(edits, query)
-
-      if (report.status === ReportStatus.COMPLETE.value) {
-        logger.info(`There are now pending statements on : ${reportId}, moving from 'COMPLETE' to 'SUBMITTED'`)
-        // TODO provide real username
-        await this.incidentClient.changeStatus(reportId, 'SYSTEM', ReportStatus.COMPLETE, ReportStatus.SUBMITTED, query)
-      }
-    })
-
-    return result
+    return this.addInvolvedStaff(token, reportId, username, edits)
   }
 }

@@ -171,13 +171,14 @@ export default class StatementsClient {
     })
   }
 
+  /** Saves the user's pending statement. Returns false if it was not pending, so nothing was saved. */
   async saveStatement(
     userId: string,
     reportId: number,
     { lastTrainingMonth, lastTrainingYear, jobStartYear, statement }: StatementUpdate,
     query: QueryPerformer = this.query,
-  ): Promise<void> {
-    await query({
+  ): Promise<boolean> {
+    const { rowCount } = await query({
       text: `update v_statement
     set last_training_month = $1
     ,   last_training_year = $2
@@ -198,10 +199,12 @@ export default class StatementsClient {
         StatementStatus.PENDING.value,
       ],
     })
+    return rowCount > 0
   }
 
-  async submitStatement(userId: string, reportId: number, query: QueryPerformer = this.query): Promise<void> {
-    await query({
+  /** Submits the user's pending statement. Returns false if it was not pending, so nothing was submitted. */
+  async submitStatement(userId: string, reportId: number, query: QueryPerformer = this.query): Promise<boolean> {
+    const { rowCount } = await query({
       text: `update v_statement
     set submitted_date = CURRENT_TIMESTAMP
     ,   statement_status = $1
@@ -211,6 +214,7 @@ export default class StatementsClient {
     and statement_status = $4`,
       values: [StatementStatus.SUBMITTED.value, userId, reportId, StatementStatus.PENDING.value],
     })
+    return rowCount > 0
   }
 
   /** Records that a pending statement will not be given. Returns false if it was not pending. */
@@ -331,9 +335,10 @@ export default class StatementsClient {
     return parseInt(rows[0].count, 10) > 0
   }
 
-  async requestStatementRemoval(statementId: number, reason: string): Promise<void> {
-    await this.query({
-      text: `update "statement"
+  /** Returns false if the statement was not pending, so no request was recorded. */
+  async requestStatementRemoval(statementId: number, reason: string): Promise<boolean> {
+    const { rowCount } = await this.query({
+      text: `update v_statement
               set removal_requested_date = now()
               ,   removal_requested_reason = $1
               ,   updated_date = now()
@@ -341,6 +346,7 @@ export default class StatementsClient {
               and statement_status = $3`,
       values: [reason, statementId, StatementStatus.PENDING.value],
     })
+    return rowCount > 0
   }
 
   async refuseStatementRemoval(statementId: number): Promise<void> {

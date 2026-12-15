@@ -25,6 +25,7 @@ export const paths = {
   alreadyRemoved: () => '/already-removed',
   removalAlreadyRequested: () => '/removal-already-requested',
   removalRequested: () => '/removal-requested',
+  removalNotNeeded: () => '/removal-not-needed',
 
   // coordinator
   viewRemovalRequest: (reportId, statementId) =>

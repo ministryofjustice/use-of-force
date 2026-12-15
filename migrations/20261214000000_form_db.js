@@ -46,6 +46,15 @@ exports.up = async knex => {
 }
 
 exports.down = async knex => {
+  // The version before this one cannot submit or undo a NIL statement, and dropping the columns would lose why it was
+  // recorded. Deleted statements count too, as their reason would also be lost.
+  const { rows } = await knex.raw(`SELECT count(*)::int AS total FROM statement WHERE statement_status = 'NIL'`)
+  if (rows[0].total > 0) {
+    throw new Error(
+      `Cannot roll back: ${rows[0].total} statement(s) are recorded as not being given (NIL). Undo these first.`,
+    )
+  }
+
   // A view cannot lose columns through CREATE OR REPLACE, so it is dropped and recreated.
   await knex.raw(`DROP VIEW v_statement;`)
   await knex.schema.alterTable('statement', table => {
