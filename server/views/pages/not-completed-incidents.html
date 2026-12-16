@@ -8,6 +8,9 @@
 
 {% block tabContent %}
 <section class="govuk-tabs__panel">
+  {% set clearHref = "/not-completed-incidents" %}
+  {% include "../partials/incidentSearchPanel.html" %}
+
   {% if pageData.totalPages == 1 %}
     <div class="displayResultsCountOnly">
       {{ mojPagination( pageData | toPagination(rawQuery) ) }}
@@ -64,7 +67,7 @@
   </tbody>
 </table>
 {% else %}
-<p class="govuk-body" data-qa="no-incidents-todo">There are no incomplete incidents</p>
+<p class="govuk-body" data-qa="no-incidents-todo">There are no incomplete incidents{% if query | length %} that match your search{% endif %}</p>
 {% endif %}
 
 {% if pageData.totalPages > 1 %}

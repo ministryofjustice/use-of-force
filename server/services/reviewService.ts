@@ -117,12 +117,14 @@ export default class ReviewService {
   async getIncompleteReports(
     username: string,
     agencyId: AgencyId,
+    query: ReportQuery,
     page: number,
   ): Promise<PageResponse<IncidentSummary>> {
-    const incomplete = await this.incidentClient.getIncompleteReportsForReviewer(agencyId)
+    const incomplete = await this.incidentClient.getIncompleteReportsForReviewer(agencyId, query)
     const namesByOffenderNumber = await this.getOffenderNames(username, incomplete)
+    const summaries = incomplete.map(toIncidentSummary(namesByOffenderNumber))
 
-    return toPage(page, incomplete.map(toIncidentSummary(namesByOffenderNumber)))
+    return toPage(page, query.prisonerName ? summaries.filter(offenderNameFilter(query.prisonerName)) : summaries)
   }
 
   async getStatements(token: string, reportId: number): Promise<ReviewerStatementWithComments[]> {
