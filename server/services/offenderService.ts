@@ -20,18 +20,20 @@ export default class OffenderService {
 
   /**
    * The prisoner's details for the pages that create a report. The prison and cell are hidden if the prisoner is
-   * high-profile and outside the user's caseloads, so a restricted prisoner has no agencyId.
+   * high-profile and outside the user's caseloads, so a restricted prisoner has no agencyId
+   * and has isRestricted set.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async getOffenderDetails(bookingId: number, user: UserWithCaseLoads): Promise<any> {
     const details = await this.getBookingDetails(bookingId, user.username)
-    const restricted = await this.highProfilePrisonerService.isRestricted(
+    const isRestricted = await this.highProfilePrisonerService.isRestricted(
       { prisonerNumber: details.offenderNo, prisonId: details.agencyId },
       user,
     )
-    return restricted
+    return isRestricted
       ? {
           ...details,
+          isRestricted: true,
           agencyId: undefined,
           assignedLivingUnitId: undefined,
           assignedLivingUnit: { agencyName: RESTRICTED, description: RESTRICTED },

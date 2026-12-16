@@ -55,6 +55,22 @@ describe('/report-may-already-exist', () => {
         })
     })
 
+    it.each([
+      [true, { isRestricted: true }],
+      [false, {}],
+    ])(
+      'should say whether the prisoner is restricted when looking for duplicates: %s',
+      async (isRestricted, details) => {
+        offenderService.getOffenderDetails.mockResolvedValue(details)
+        draftReportService.getCurrentDraft.mockResolvedValue({ id: 1, incidentDate: '2026-12-01T10:00:00' })
+        draftReportService.getPotentialDuplicates.mockResolvedValue([])
+
+        await request(app).get('/report/3/report-may-already-exist').expect(200)
+
+        expect(draftReportService.getPotentialDuplicates).toHaveBeenCalledWith(3, expect.anything(), user, isRestricted)
+      },
+    )
+
     it('should redirect if no current draft report', () => {
       draftReportService.getCurrentDraft.mockResolvedValue({ id: null })
       return request(app)

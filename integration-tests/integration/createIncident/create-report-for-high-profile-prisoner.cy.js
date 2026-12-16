@@ -1,9 +1,12 @@
+import { subDays } from 'date-fns'
+
 const { offender } = require('../../mockApis/data')
 const YourStatementsPage = require('../../pages/yourStatements/yourStatementsPage')
 const SearchForPrisonerPage = require('../../pages/createReport/searchForPrisonerPage')
 const ReportUseOfForcePage = require('../../pages/createReport/reportUseOfForcePage')
 const ChangePrisonPage = require('../../pages/createReport/changePrisonPage')
 const IncidentDetailsPage = require('../../pages/createReport/incidentDetailsPage')
+const { ReportStatus } = require('../../../server/config/types')
 
 // The caseload of the signed-in user is Moorland (MDI)
 const offenderInLeeds = {
@@ -53,6 +56,11 @@ context('Creating reports for prisoners in other prisons who may be high-profile
 
   it('Hides the prison, cell and photo of a high-profile prisoner, who can still be reported on', () => {
     cy.task('stubHighProfilePrisoners', [offender.offenderNo])
+    cy.task('seedReport', {
+      status: ReportStatus.SUBMITTED,
+      agencyId: 'LEI',
+      incidentDate: subDays(new Date(), 1).toISOString(),
+    })
 
     const reportUseOfForcePage = searchAndSelectPrisoner('Restricted')
     reportUseOfForcePage.bannerOffenderName().contains('Smith, Norman')
@@ -62,6 +70,10 @@ context('Creating reports for prisoners in other prisons who may be high-profile
 
     // the prison of the incident is not filled in, as it would show where the prisoner is held
     cy.get('[data-qa-incident-details-link]').click()
+    ChangePrisonPage.verifyOnPage().clickCancel()
+    ReportUseOfForcePage.verifyOnPage()
+
+    cy.get('[data-qa-incident-details-link]').click()
     const changePrisonPage = ChangePrisonPage.verifyOnPage()
     changePrisonPage.prison().select('MDI')
     changePrisonPage.clickSave()
@@ -70,6 +82,7 @@ context('Creating reports for prisoners in other prisons who may be high-profile
     incidentDetailsPage.prison().contains('Moorland')
     cy.get('body').should('not.contain.text', 'Leeds')
     incidentDetailsPage.fillForm()
+    // not told about a report made that day at the prison where they are held, as that would show which prison it is
     incidentDetailsPage.save()
   })
 

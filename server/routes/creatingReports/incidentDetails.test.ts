@@ -360,6 +360,20 @@ describe('POST save and continue /section/form', () => {
 })
 
 describe('POST save and return to tasklist', () => {
+  test('should say that the prisoner is restricted when looking for duplicates', async () => {
+    offenderService.getOffenderDetails.mockResolvedValue({ isRestricted: true })
+
+    await request(app)
+      .post(`/report/1/incident-details`)
+      .send({
+        submitType: 'save-and-return',
+        incidentDate: { date: yesterday, time: { hour: '12', minute: '45' } },
+      })
+      .expect(302)
+
+    expect(draftReportService.getPotentialDuplicates).toHaveBeenCalledWith(1, expect.anything(), user, true)
+  })
+
   test('successfully submit valid update', () => {
     return request(app)
       .post(`/report/1/incident-details`)

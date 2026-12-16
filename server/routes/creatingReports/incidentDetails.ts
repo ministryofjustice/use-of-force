@@ -132,7 +132,6 @@ export default class IncidentDetailsRoutes {
   public submit = async (req, res: Response): Promise<void> => {
     const { bookingId } = req.params
     const { submitType } = req.body
-    const token = await this.authService.getSystemClientToken(res.locals.user.username)
 
     const fullValidation = submitType === SubmitType.SAVE_AND_CONTINUE
 
@@ -165,10 +164,12 @@ export default class IncidentDetailsRoutes {
       // clear content in flash when not going to 'change the prison' page
       req.flash('userInputForIncidentDetails')
 
+      const { isRestricted } = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
       const duplicates = await this.draftReportService.getPotentialDuplicates(
         parseInt(bookingId, 10),
         moment(incidentDate.value),
-        token,
+        res.locals.user,
+        Boolean(isRestricted),
       )
 
       if (duplicates.length) {

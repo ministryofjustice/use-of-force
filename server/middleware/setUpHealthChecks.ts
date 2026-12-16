@@ -17,8 +17,9 @@ export default function setUpHealthChecks(applicationInfo: ApplicationInfo): Rou
       typeof options === 'object' &&
       options !== null &&
       typeof (options as Record<string, unknown>).url === 'string' &&
-      // the Permissions API is only called when the high-profile prisoner check is switched on
-      (name !== 'permissions' || config.featureFlagHighProfilePrisonersEnabled),
+      // /health decides whether pods are restarted. If the Permissions API is down the service keeps working and hides
+      // more details, so it must not be restarted.
+      name !== 'permissions',
   )
 
   const middleware = monitoringMiddleware({

@@ -78,6 +78,7 @@ describe('getOffenderDetails', () => {
         expect.objectContaining({
           displayName: 'Sam Smith',
           offenderNo: 'A1234AA',
+          isRestricted: true,
           assignedLivingUnit: { agencyName: 'Restricted', description: 'Restricted' },
         }),
       )

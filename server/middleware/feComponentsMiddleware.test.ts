@@ -75,24 +75,28 @@ describe('feComponentsMiddleware', () => {
     expect(next).toHaveBeenCalled()
   })
 
-  test('Should leave the session caseload alone when the response has no meta', async () => {
+  test('Should keep only the active caseload when the response has no meta', async () => {
     const header = { html: '<header></header>', javascript: [], css: [] }
     const footer = { html: '<footer></footer>', javascript: [], css: [] }
     feComponentsService.getFeComponents.mockResolvedValue({ header, footer })
     req.session.activeCaseLoadId = 'MDI'
+    req.session.caseLoadIds = ['MDI', 'LEI']
 
     await feComponentsMiddleware(feComponentsService)(req, res, next)
 
     expect(req.session.activeCaseLoadId).toEqual('MDI')
+    expect(req.session.caseLoadIds).toBeUndefined()
   })
 
   test('Should log errors', async () => {
     const error = new Error('Failed to retrieve front end components')
     feComponentsService.getFeComponents.mockRejectedValue(error)
     req.session.activeCaseLoadId = 'MDI'
+    req.session.caseLoadIds = ['MDI', 'LEI']
 
     await feComponentsMiddleware(feComponentsService as unknown as Services)(req, res, next)
     expect(logger.error).toHaveBeenCalledWith(error, 'Failed to retrieve front end components')
     expect(req.session.activeCaseLoadId).toEqual('MDI')
+    expect(req.session.caseLoadIds).toBeUndefined()
   })
 })

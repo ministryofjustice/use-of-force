@@ -1,6 +1,5 @@
 import { endpointHealthComponent } from '@ministryofjustice/hmpps-monitoring'
 import type { ApplicationInfo } from '../applicationInfo'
-import config from '../config'
 import setUpHealthChecks from './setUpHealthChecks'
 
 jest.mock('@ministryofjustice/hmpps-monitoring', () => ({
@@ -9,27 +8,11 @@ jest.mock('@ministryofjustice/hmpps-monitoring', () => ({
 }))
 
 describe('setUpHealthChecks', () => {
-  const wasEnabled = config.featureFlagHighProfilePrisonersEnabled
-
-  afterEach(() => {
-    config.featureFlagHighProfilePrisonersEnabled = wasEnabled
-    jest.clearAllMocks()
-  })
-
-  const checkedApis = (): string[] => {
+  it('checks the APIs the service cannot work without, which does not include the Permissions API', () => {
     setUpHealthChecks({} as ApplicationInfo)
-    return (endpointHealthComponent as jest.Mock).mock.calls.map(([, name]) => name)
-  }
 
-  it('checks the Permissions API when the high-profile prisoner check is on', () => {
-    config.featureFlagHighProfilePrisonersEnabled = true
-    expect(checkedApis()).toEqual(expect.arrayContaining(['permissions', 'prisonerSearch']))
-  })
-
-  it('does not check the Permissions API when the high-profile prisoner check is off', () => {
-    config.featureFlagHighProfilePrisonersEnabled = false
-    const apis = checkedApis()
-    expect(apis).toContain('prisonerSearch')
-    expect(apis).not.toContain('permissions')
+    const checkedApis = (endpointHealthComponent as jest.Mock).mock.calls.map(([, name]) => name)
+    expect(checkedApis).toContain('prisonerSearch')
+    expect(checkedApis).not.toContain('permissions')
   })
 })

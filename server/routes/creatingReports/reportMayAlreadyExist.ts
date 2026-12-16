@@ -13,7 +13,6 @@ export default class ReportMayAlreadyExistRoutes {
 
   public view: RequestHandler = async (req: Request, res: Response): Promise<void> => {
     const { bookingId } = req.params
-    const token = await this.authService.getSystemClientToken(res.locals.user.username)
     const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
     const { displayName: offenderName } = offenderDetail
 
@@ -29,7 +28,8 @@ export default class ReportMayAlreadyExistRoutes {
     const reports = await this.draftReportService.getPotentialDuplicates(
       parseInt(bookingId, 10),
       moment(incidentDate),
-      token,
+      res.locals.user,
+      Boolean(offenderDetail.isRestricted),
     )
 
     const data = {

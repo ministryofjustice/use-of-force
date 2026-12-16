@@ -17,16 +17,18 @@ export type PrisonerWithPrison = {
 const notInPrison = ['TRN', 'OUT']
 
 /**
- * Same rule as the high-profile prisoner check in hmpps-prison-permissions-lib: a prisoner who is being transferred
- * or has left prison is not treated as being outside the user's caseloads.
- *
  * The caseload list comes from the front end components. If it is missing, only the active caseload is known to belong
  * to the user, so every other prison is treated as outside their caseloads.
  */
-const isInPrisonOutsideCaseLoads = ({ prisonId }: PrisonerWithPrison, user: UserWithCaseLoads): boolean => {
-  const caseLoadIds = user.caseLoadIds ?? [user.activeCaseLoadId]
-  return Boolean(prisonId) && !notInPrison.includes(prisonId) && !caseLoadIds.includes(prisonId)
-}
+export const isInCaseLoads = (prisonId: string, user: UserWithCaseLoads): boolean =>
+  (user.caseLoadIds ?? [user.activeCaseLoadId]).includes(prisonId)
+
+/**
+ * Same rule as the high-profile prisoner check in hmpps-prison-permissions-lib: a prisoner who is being transferred
+ * or has left prison is not treated as being outside the user's caseloads
+ */
+const isInPrisonOutsideCaseLoads = ({ prisonId }: PrisonerWithPrison, user: UserWithCaseLoads): boolean =>
+  Boolean(prisonId) && !notInPrison.includes(prisonId) && !isInCaseLoads(prisonId, user)
 
 /**
  * Finds the high-profile prisoners whose photo, prison and cell must be hidden from a user who does not have the

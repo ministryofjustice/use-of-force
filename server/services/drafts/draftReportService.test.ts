@@ -346,9 +346,12 @@ describe('markInvolvedStaffComplete', () => {
 })
 
 describe('getPotentialDuplicates', () => {
+  const currentUser = { username: 'USER-1', activeCaseLoadId: 'MDI', caseLoadIds: ['MDI', 'BXI'] } as LoggedInUser
+
   test('should call draftReportClient with correct inputs', async () => {
     const dbMock = [
       {
+        agencyId: 'LEI',
         date: moment('10/07/2021', 'DDMMYYYY'),
         incidentLocationId: '00000000-1111-2222-3333-444444444444',
         reporter: 'Bob',
@@ -356,7 +359,7 @@ describe('getPotentialDuplicates', () => {
       },
     ]
     draftReportClient.getDuplicateReports.mockResolvedValue(dbMock)
-    await service.getPotentialDuplicates(1, moment('2021-10-07'), 'USER-1')
+    await service.getPotentialDuplicates(1, moment('2021-10-07'), currentUser, false)
     await expect(draftReportClient.getDuplicateReports).toHaveBeenCalledWith(1, [
       moment('2021-10-07').startOf('d'),
       moment('2021-10-07').endOf('d'),
@@ -365,12 +368,14 @@ describe('getPotentialDuplicates', () => {
   test('should return correct results', async () => {
     const mockCurrentReports = [
       {
+        agencyId: 'LEI',
         date: moment('2021-10-07'),
         incidentLocationId: '00000000-1111-2222-3333-444444444444',
         reporter: 'Bob',
         status: 'SUBMITTED',
       },
       {
+        agencyId: 'LEI',
         date: moment('2021-10-07'),
         incidentLocationId: '00000000-1111-2222-3333-444444444444',
         reporter: 'Harry',
@@ -379,7 +384,7 @@ describe('getPotentialDuplicates', () => {
     ]
     draftReportClient.getDuplicateReports.mockResolvedValue(mockCurrentReports)
     locationService.getLocation.mockResolvedValue('Room A')
-    const results = await service.getPotentialDuplicates(1, moment('2021-10-07'), 'USER-1')
+    const results = await service.getPotentialDuplicates(1, moment('2021-10-07'), currentUser, false)
     await expect(results).toStrictEqual([
       {
         date: moment('2021-10-07'),
@@ -392,6 +397,21 @@ describe('getPotentialDuplicates', () => {
         reporter: 'Harry',
       },
     ])
+  })
+
+  test('should only return reports from the prisons of the user for a restricted prisoner', async () => {
+    const report = { date: moment('2021-10-07'), incidentLocationId: 'location-1', status: 'SUBMITTED' }
+    draftReportClient.getDuplicateReports.mockResolvedValue([
+      { ...report, agencyId: 'BXI', reporter: 'Bob' },
+      { ...report, agencyId: 'LEI', reporter: 'Harry' },
+      { ...report, agencyId: null, reporter: 'Sally' },
+    ])
+    locationService.getLocation.mockResolvedValue('Room A')
+
+    const results = await service.getPotentialDuplicates(1, moment('2021-10-07'), currentUser, true)
+
+    expect(results).toStrictEqual([{ date: moment('2021-10-07'), location: 'Room A', reporter: 'Bob' }])
+    expect(locationService.getLocation).toHaveBeenCalledTimes(1)
   })
 })
 
