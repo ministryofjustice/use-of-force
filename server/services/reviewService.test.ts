@@ -201,6 +201,8 @@ describe('reviewService', () => {
     })
 
     test('retrieve and include offender names', async () => {
+      const query: ReportQuery = { prisonNumber: 'AA1234A' }
+
       incidentClient.getIncompleteReportsForReviewer.mockResolvedValue([reportSummary(1), reportSummary(2)])
 
       offenderService.getOffenderNames.mockResolvedValue({
@@ -221,13 +223,54 @@ describe('reviewService', () => {
         [incidentSummary(1), incidentSummary(2)],
       )
 
-      const result = await service.getIncompleteReports('userName', 'agency-1', 1)
+      const result = await service.getIncompleteReports('userName', 'agency-1', query, 1)
       expect(result).toEqual(expected)
-      expect(incidentClient.getIncompleteReportsForReviewer).toHaveBeenCalledWith('agency-1')
+      expect(incidentClient.getIncompleteReportsForReviewer).toHaveBeenCalledWith('agency-1', query)
       expect(offenderService.getOffenderNames).toHaveBeenCalledWith('userName-system-token', [
         'offender-1',
         'offender-2',
       ])
+    })
+
+    test('it can filter on prisoner name, counting only the matches', async () => {
+      const query: ReportQuery = { prisonerName: 'OnER-2' }
+
+      incidentClient.getIncompleteReportsForReviewer.mockResolvedValue([reportSummary(1), reportSummary(2)])
+
+      offenderService.getOffenderNames.mockResolvedValue({
+        'offender-1': 'Prisoner prisoner-1',
+        'offender-2': 'Prisoner prisoner-2',
+      })
+
+      const result = await service.getIncompleteReports('userName', 'agency-1', query, 1)
+      expect(result).toEqual(
+        new PageResponse(
+          { min: 1, max: 1, page: 1, totalCount: 1, totalPages: 1, nextPage: null, previousPage: null },
+          [incidentSummary(2)],
+        ),
+      )
+      expect(incidentClient.getIncompleteReportsForReviewer).toHaveBeenCalledWith('agency-1', query)
+    })
+
+    test('it pages through the reports left after filtering on prisoner name', async () => {
+      const ids = Array.from({ length: 50 }, (_, i) => i + 1)
+      incidentClient.getIncompleteReportsForReviewer.mockResolvedValue(ids.map(reportSummary))
+      offenderService.getOffenderNames.mockResolvedValue(
+        Object.fromEntries(ids.map(id => [`offender-${id}`, id % 2 ? 'Smith, Norman' : 'Jones, June'])),
+      )
+
+      const result = await service.getIncompleteReports('userName', 'agency-1', { prisonerName: 'jones' }, 2)
+
+      expect(result.metaData).toEqual({
+        min: 21,
+        max: 25,
+        page: 2,
+        totalCount: 25,
+        totalPages: 2,
+        nextPage: null,
+        previousPage: 1,
+      })
+      expect(result.items.map(({ id }) => id)).toEqual([42, 44, 46, 48, 50])
     })
   })
 

@@ -126,6 +126,71 @@ context('A use of force reviewer can view incidents at the current agency', () =
     }
   })
 
+  it('A reviewer can filter incidents', () => {
+    cy.task('stubReviewerLogin')
+    cy.login()
+
+    cy.task('stubOffenders', [offender3, offender2, offender])
+
+    const seed = (prisoner, incidentDate, reporterName, sequenceNumber) =>
+      cy.task('seedReport', {
+        status: ReportStatus.SUBMITTED,
+        submittedDate: moment().toDate(),
+        incidentDate: moment(incidentDate),
+        agencyId: prisoner.agencyId,
+        bookingId: prisoner.bookingId,
+        offenderNumber: prisoner.offenderNo,
+        reporterName,
+        sequenceNumber,
+        involvedStaff: [{ username: 'TEST_USER', name: 'TEST_USER name', email: 'TEST_USER@gov.uk' }],
+      })
+
+    seed(offender, '2019-01-22 09:57:40.000', 'James Stuart', 1)
+    seed(offender, '2019-01-25 09:57:40.000', 'Robert James', 2)
+    seed(offender, '2019-01-26 09:57:40.000', 'Robert James', 3)
+    seed(offender2, '2019-01-25 09:57:40.000', 'Robert James', 4)
+    seed(offender3, '2019-01-30 09:57:40.000', 'Anne Other', 5)
+
+    const notCompletedIncidentsPage = NotCompletedIncidentsPage.goTo()
+    const { filter } = notCompletedIncidentsPage
+    notCompletedIncidentsPage.getTodoRows().should('have.length', 5)
+
+    filter.prisonNumber().type('A1234AC')
+    filter.reporter().type('Robert')
+    filter.dateFrom().type('22/01/2019')
+    filter.dateTo().type('25/01/2019')
+    filter.apply().click()
+
+    cy.location('pathname').should('eq', '/not-completed-incidents')
+    notCompletedIncidentsPage.selectedTab().contains('Not completed')
+    notCompletedIncidentsPage.getTodoRows().should('have.length', 1)
+    {
+      const { date, prisoner, prisonNumber, reporter } = notCompletedIncidentsPage.getTodoRow(0)
+      date().contains('25/01/2019')
+      prisoner().contains('Smith, Norman')
+      prisonNumber().contains('A1234AC')
+      reporter().contains('Robert James')
+    }
+    filter.prisonNumber().should('have.value', 'A1234AC')
+    filter.reporter().should('have.value', 'Robert')
+    filter.dateFrom().should('have.value', '22/01/2019')
+    filter.dateTo().should('have.value', '25/01/2019')
+
+    filter.clear().click()
+    cy.location('pathname').should('eq', '/not-completed-incidents')
+    notCompletedIncidentsPage.getTodoRows().should('have.length', 5)
+
+    filter.prisonerName().type('jones')
+    filter.apply().click()
+    notCompletedIncidentsPage.getTodoRows().should('have.length', 1)
+    notCompletedIncidentsPage.getTodoRow(0).prisoner().contains('Jones, June')
+
+    filter.clear().click()
+    filter.prisonerName().type('HARRY')
+    filter.apply().click()
+    notCompletedIncidentsPage.getNoTodoRows().contains('There are no incomplete incidents that match your search')
+  })
+
   it('A normal user cannot view any incidents', () => {
     cy.task('stubLogin')
     cy.login()
