@@ -14,11 +14,12 @@ export default function getFrontendComponents(feComponentsService): RequestHandl
         cssIncludes: [...header.css, ...footer.css],
         jsIncludes: [...header.javascript, ...footer.javascript],
       }
-      // The components response is the source of truth for the active caseload, so it is always copied to
-      // the session, including when the user no longer has one. This picks up a prison switch elsewhere in
-      // DPS or a caseload removed in NOMIS. The session value is only kept when meta is missing or the call fails.
+      // The components response is the source of truth for the user's caseloads, so they are always copied to
+      // the session, including when the user no longer has any. This picks up a prison switch elsewhere in
+      // DPS or a caseload removed in NOMIS. The session values are only kept when meta is missing or the call fails.
       if (meta) {
         req.session.activeCaseLoadId = meta.activeCaseLoad?.caseLoadId
+        req.session.caseLoadIds = meta.caseLoads?.map(({ caseLoadId }) => caseLoadId)
       }
       return next()
     } catch (error) {

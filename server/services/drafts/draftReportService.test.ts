@@ -8,7 +8,7 @@ import DraftReportService, { AddStaffResult } from './draftReportService'
 import SubmitDraftReportService from './submitDraftReportService'
 import UpdateDraftReportService from './updateDraftReportService'
 import LocationService from '../locationService'
-import { isReportComplete } from './reportStatusChecker'
+import { check, isReportComplete } from './reportStatusChecker'
 import AuthService from '../authService'
 
 jest.mock('./reportStatusChecker')
@@ -35,6 +35,7 @@ const updateDraftReportService = new UpdateDraftReportService(
   null,
   null,
   null,
+  null,
 ) as jest.Mocked<UpdateDraftReportService>
 const draftInvolvedStaffService = new DraftInvolvedStaffService(
   null,
@@ -48,6 +49,7 @@ const authService = new AuthService(null) as jest.Mocked<AuthService>
 
 const aUser = username => ({ username }) as FoundUserResult
 const isReportCompleteMock = isReportComplete as jest.Mock
+const checkMock = check as jest.Mock
 
 let service: DraftReportService
 
@@ -442,5 +444,18 @@ describe('isIncidentDateWithinSubmissionWindow', () => {
     const result = service.isIncidentDateWithinSubmissionWindow(incidentDate, firstInvalidDay)
 
     expect(result).toBe(false)
+  })
+})
+
+describe('isDraftComplete', () => {
+  test.each([
+    [true, 'MDI', true],
+    [false, 'MDI', false],
+    [true, null, false],
+  ])('when the answers are complete: %s and the prison is %s, returns %s', async (complete, agencyId, expected) => {
+    draftReportClient.get.mockResolvedValue({ id: 1, form: {}, agencyId })
+    checkMock.mockReturnValue({ complete })
+
+    expect(await service.isDraftComplete('user1', 1)).toBe(expected)
   })
 })

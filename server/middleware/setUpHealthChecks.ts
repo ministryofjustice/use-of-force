@@ -13,8 +13,12 @@ export default function setUpHealthChecks(applicationInfo: ApplicationInfo): Rou
   const router = express.Router()
 
   const apiConfig = Object.entries(config.apis).filter(
-    ([, options]) =>
-      typeof options === 'object' && options !== null && typeof (options as Record<string, unknown>).url === 'string',
+    ([name, options]) =>
+      typeof options === 'object' &&
+      options !== null &&
+      typeof (options as Record<string, unknown>).url === 'string' &&
+      // the Permissions API is only called when the high-profile prisoner check is switched on
+      (name !== 'permissions' || config.featureFlagHighProfilePrisonersEnabled),
   )
 
   const middleware = monitoringMiddleware({

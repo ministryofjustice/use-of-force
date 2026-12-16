@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { appWithAllRoutes } from '../__test/appSetup'
+import { appWithAllRoutes, user } from '../__test/appSetup'
 import DraftReportService from '../../services/drafts/draftReportService'
 import AuthService from '../../services/authService'
 import OffenderService from '../../services/offenderService'
@@ -8,7 +8,7 @@ jest.mock('../../services/offenderService')
 jest.mock('../../services/authService')
 jest.mock('../../services/drafts/draftReportService')
 
-const offenderService = new OffenderService(null, null, null) as jest.Mocked<OffenderService>
+const offenderService = new OffenderService(null, null, null, null) as jest.Mocked<OffenderService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 const draftReportService = new DraftReportService(
   null,
@@ -41,7 +41,7 @@ describe('/report-may-already-exist', () => {
         .expect('Content-Type', /html/)
         .expect(() => {
           expect(offenderService.getOffenderDetails).toHaveBeenCalledTimes(1)
-          expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(2, 'user1')
+          expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(2, user)
         })
     })
 

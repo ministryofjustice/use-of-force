@@ -113,6 +113,7 @@
     "@ministryofjustice/hmpps-audit-client": "2.3.0",
     "@ministryofjustice/hmpps-azure-telemetry": "2.0.0",
     "@ministryofjustice/hmpps-monitoring": "^2.2.0",
+    "@ministryofjustice/hmpps-prison-permissions-lib": "6.0.0",
     "@ministryofjustice/hmpps-rest-client": "^2.3.0",
     "agentkeepalive": "^4.6.0",
     "bunyan": "^1.8.15",

@@ -22,8 +22,12 @@ module.exports = function Index(authenticationMiddleware, services) {
     const token = await authService.getSystemClientToken(req.user.username)
 
     return offenderService
-      .getOffenderImage(token, offenderNo)
+      .getOffenderImage(token, offenderNo, res.locals.user)
       .then(data => {
+        if (!data) {
+          res.sendFile(placeHolder)
+          return
+        }
         res.type('image/jpeg')
         data.pipe(res)
       })

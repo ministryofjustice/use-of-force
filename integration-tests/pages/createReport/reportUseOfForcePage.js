@@ -27,6 +27,8 @@ const tasklistPage = () =>
     bannerOffenderName: () => cy.get('[data-qa="mini-profile-person-profile-link"]'),
     nomisId: () => cy.get('[data-qa="mini-profile-prisoner-number"]'),
     dob: () => cy.get('[data-qa="mini-profile-dob"]'),
+    prisonName: () => cy.get('[data-qa="mini-profile-prison-name"]'),
+    cellLocation: () => cy.get('[data-qa="mini-profile-cell-location"]'),
     offenderImage: () => cy.get('[data-qa="mini-profile-person-img"]'),
 
     checkParts: state => {

@@ -201,9 +201,9 @@ export default class DraftReportService {
   }
 
   public async isDraftComplete(username: string, bookingId: number): Promise<boolean> {
-    const { form = {} } = await this.getCurrentDraft(username, bookingId)
+    const { form = {}, agencyId } = await this.getCurrentDraft(username, bookingId)
     const { complete } = getReportStatus(form)
-    return complete
+    return complete && Boolean(agencyId)
   }
 
   getReportStatus(report) {

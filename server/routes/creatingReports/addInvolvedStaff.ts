@@ -29,7 +29,7 @@ export default class AddInvolvedStaffRoutes {
     const errors = req.flash('errors')
     const token = await this.authService.getSystemClientToken(req.user.username)
     const staff = await this.draftReportService.getInvolvedStaffWithPrisons(token, req.user.username, Number(bookingId))
-    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), req.user.username)
+    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
 
     const complete = await this.draftReportService.isDraftComplete(req.user.username, Number(bookingId))
     let isWithinSubmissionWindow = true

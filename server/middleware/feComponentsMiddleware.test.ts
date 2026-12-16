@@ -47,16 +47,17 @@ describe('feComponentsMiddleware', () => {
     currentlyActive: true,
   })
 
-  test('Should keep the active caseload from the components response in the session', async () => {
+  test('Should keep the caseloads from the components response in the session', async () => {
     const header = { html: '<header></header>', javascript: [], css: [] }
     const footer = { html: '<footer></footer>', javascript: [], css: [] }
-    const meta = { activeCaseLoad: caseLoad('LEI'), caseLoads: [caseLoad('LEI')], services: [] }
+    const meta = { activeCaseLoad: caseLoad('LEI'), caseLoads: [caseLoad('LEI'), caseLoad('BXI')], services: [] }
     feComponentsService.getFeComponents.mockResolvedValue({ header, footer, meta })
     req.session.activeCaseLoadId = 'MDI'
 
     await feComponentsMiddleware(feComponentsService)(req, res, next)
 
     expect(req.session.activeCaseLoadId).toEqual('LEI')
+    expect(req.session.caseLoadIds).toEqual(['LEI', 'BXI'])
     expect(next).toHaveBeenCalled()
   })
 
@@ -70,6 +71,7 @@ describe('feComponentsMiddleware', () => {
     await feComponentsMiddleware(feComponentsService)(req, res, next)
 
     expect(req.session.activeCaseLoadId).toBeUndefined()
+    expect(req.session.caseLoadIds).toEqual([])
     expect(next).toHaveBeenCalled()
   })
 

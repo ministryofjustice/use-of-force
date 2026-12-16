@@ -2,19 +2,29 @@ import PrisonerSearchService from './prisonerSearchService'
 import { PrisonRegisterClient, PrisonerSearchClient } from '../data'
 import { Prison } from '../data/prisonClientTypes'
 import AuthService from './authService'
+import HighProfilePrisonerService from './highProfilePrisonerService'
 
 jest.mock('../data')
 jest.mock('../services/authService')
+jest.mock('./highProfilePrisonerService')
 
 const prisonRegisterClient = new PrisonRegisterClient() as jest.Mocked<PrisonRegisterClient>
 const prisonerSearchClient = new PrisonerSearchClient() as jest.Mocked<PrisonerSearchClient>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
+const highProfilePrisonerService = new HighProfilePrisonerService(null) as jest.Mocked<HighProfilePrisonerService>
+const user = { username: 'user1', activeCaseLoadId: 'LEI', caseLoadIds: ['LEI'] }
 
 let service: PrisonerSearchService
 
 beforeEach(() => {
   authService.getSystemClientToken.mockResolvedValue('user1-token-1')
-  service = new PrisonerSearchService(prisonerSearchClient, prisonRegisterClient, authService)
+  highProfilePrisonerService.getRestrictedPrisonerNumbers.mockResolvedValue(new Set())
+  service = new PrisonerSearchService(
+    prisonerSearchClient,
+    prisonRegisterClient,
+    authService,
+    highProfilePrisonerService,
+  )
 })
 
 afterEach(() => {
@@ -35,7 +45,7 @@ describe('prisonerSearchService', () => {
           prisonerNumber: 'AAA122AB',
         },
       ])
-      const results = await service.search('user1', { prisonNumber: 'ABC123AA' })
+      const results = await service.search(user, { prisonNumber: 'ABC123AA' })
       expect(results).toStrictEqual([
         {
           bookingId: 1,
@@ -45,6 +55,25 @@ describe('prisonerSearchService', () => {
         },
       ])
       expect(prisonerSearchClient.search).toHaveBeenCalledWith({ prisonNumber: 'ABC123AA' }, 'user1-token-1')
+    })
+
+    it('hides the prison of restricted prisoners only, who can still be selected', async () => {
+      prisonRegisterClient.getPrisons.mockResolvedValue([{ agencyId: 'MDI', description: 'HMP Moorland' } as Prison])
+      const prisoners = [
+        { bookingId: 1, firstName: 'JOHN', lastName: 'SMITH', prisonId: 'MDI', prisonerNumber: 'A1111AA' },
+        { bookingId: 2, firstName: 'JIM', lastName: 'SMITH', prisonId: 'MDI', prisonerNumber: 'B2222BB' },
+      ]
+      prisonerSearchClient.search.mockResolvedValue(prisoners)
+      highProfilePrisonerService.getRestrictedPrisonerNumbers.mockResolvedValue(new Set(['B2222BB']))
+
+      const results = await service.search(user, { lastName: 'Smith', agencyId: 'MDI' })
+
+      expect(results).toStrictEqual([
+        { bookingId: 1, name: 'Smith, John', prison: 'HMP Moorland', prisonNumber: 'A1111AA' },
+        { bookingId: 2, name: 'Smith, Jim', prison: 'Restricted', prisonNumber: 'B2222BB' },
+      ])
+      expect(highProfilePrisonerService.getRestrictedPrisonerNumbers).toHaveBeenCalledTimes(1)
+      expect(highProfilePrisonerService.getRestrictedPrisonerNumbers).toHaveBeenCalledWith(prisoners, user)
     })
   })
 

@@ -14,7 +14,7 @@ export default class ReportMayAlreadyExistRoutes {
   public view: RequestHandler = async (req: Request, res: Response): Promise<void> => {
     const { bookingId } = req.params
     const token = await this.authService.getSystemClientToken(res.locals.user.username)
-    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user.username)
+    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
     const { displayName: offenderName } = offenderDetail
 
     const { id: formId, incidentDate } = await this.draftReportService.getCurrentDraft(

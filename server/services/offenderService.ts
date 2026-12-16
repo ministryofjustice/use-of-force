@@ -6,6 +6,8 @@ import { firstNameLastName, isNilOrEmpty, properCaseName } from '../utils/utils'
 import { PrisonClient, PrisonerSearchClient } from '../data'
 import { MAX_PRISONER_NUMBERS_PER_REQUEST } from '../data/prisonerSearchClient'
 import AuthService from './authService'
+import HighProfilePrisonerService, { RESTRICTED, type UserWithCaseLoads } from './highProfilePrisonerService'
+import config from '../config'
 import type { PrisonerIdentifiers } from '../data/incidentClientTypes'
 
 export default class OffenderService {
@@ -13,10 +15,32 @@ export default class OffenderService {
     private readonly prisonClient: PrisonClient,
     private readonly authService: AuthService,
     private readonly prisonerSearchClient: PrisonerSearchClient,
+    private readonly highProfilePrisonerService: HighProfilePrisonerService,
   ) {}
 
+  /**
+   * The prisoner's details for the pages that create a report. The prison and cell are hidden if the prisoner is
+   * high-profile and outside the user's caseloads, so a restricted prisoner has no agencyId.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async getOffenderDetails(bookingId: number, username: string): Promise<any> {
+  async getOffenderDetails(bookingId: number, user: UserWithCaseLoads): Promise<any> {
+    const details = await this.getBookingDetails(bookingId, user.username)
+    const restricted = await this.highProfilePrisonerService.isRestricted(
+      { prisonerNumber: details.offenderNo, prisonId: details.agencyId },
+      user,
+    )
+    return restricted
+      ? {
+          ...details,
+          agencyId: undefined,
+          assignedLivingUnitId: undefined,
+          assignedLivingUnit: { agencyName: RESTRICTED, description: RESTRICTED },
+        }
+      : details
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private async getBookingDetails(bookingId: number, username: string): Promise<any> {
     try {
       const token = await this.authService.getSystemClientToken(username)
       const result = await this.prisonClient.getOffenderDetails(bookingId, token)
@@ -67,15 +91,24 @@ export default class OffenderService {
         logger.warn(
           `Prisoner not found in Prisoner Search, using the booking instead: prisonerNumber=${offenderNo}, bookingId=${bookingId}`,
         )
-        return this.getOffenderDetails(bookingId, username)
+        return this.getBookingDetails(bookingId, username)
       }
       logger.error(error, `Error during getPrisonerDetails: prisonerNumber=${offenderNo}`)
       throw error
     }
   }
 
-  /** The photo from the prisoner's main (latest) booking, as the banner shows their current details. */
-  async getOffenderImage(token: string, offenderNo: string): Promise<Readable> {
+  /**
+   * The photo from the prisoner's main (latest) booking, as the banner shows their current details.
+   * Returns null if the prisoner is high-profile and outside the user's caseloads.
+   */
+  async getOffenderImage(token: string, offenderNo: string, user: UserWithCaseLoads): Promise<Readable | null> {
+    if (config.featureFlagHighProfilePrisonersEnabled) {
+      const prisoner = await this.prisonerSearchClient.getPrisonerDetails(offenderNo, token)
+      if (await this.highProfilePrisonerService.isRestricted(prisoner, user)) {
+        return null
+      }
+    }
     return this.prisonClient.getOffenderImage(offenderNo, token)
   }
 

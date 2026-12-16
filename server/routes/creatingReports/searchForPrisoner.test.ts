@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { appWithAllRoutes } from '../__test/appSetup'
+import { appWithAllRoutes, user } from '../__test/appSetup'
 
 let app
 let prisonerSearchService
@@ -59,7 +59,7 @@ describe('GET /search-for-prisoner', () => {
         expect(res.text).toContain('Norman Bates')
 
         expect(prisonerSearchService.getPrisons).toHaveBeenCalledWith('user1')
-        expect(prisonerSearchService.search).toHaveBeenCalledWith('user1', {
+        expect(prisonerSearchService.search).toHaveBeenCalledWith(user, {
           agencyId: undefined,
           firstName: undefined,
           lastName: undefined,
