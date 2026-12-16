@@ -1,0 +1,32 @@
+{% extends "../../partials/prisonerBannerLayout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/textarea/macro.njk" import govukTextarea %}
+
+{% set pageTitle = 'Your statement was not ' + action %}
+
+{% block content %}
+<div class="govuk-grid-row govuk-body">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-xl mainHeading">{{ pageTitle }}</h1>
+    <p>This statement is no longer outstanding. You may have already submitted it, or a Use of Force Coordinator may have recorded that it is not needed or removed you from the incident.</p>
+    <p>If you still need to give a statement, contact your Use of Force Coordinator.</p>
+    {% if statement %}
+      {{ govukTextarea({
+        id: 'statement',
+        name: 'statement',
+        value: statement,
+        rows: 15,
+        label: { text: 'What you wrote', classes: 'govuk-label--s' },
+        hint: { text: 'Copy this before you leave the page if you want to keep it.' },
+        attributes: { readonly: 'readonly', 'data-qa': 'unsaved-statement' }
+      }) }}
+    {% endif %}
+    {{ govukButton({
+      text: 'Return to your statements',
+      href: '/your-statements',
+      classes: 'govuk-button--secondary',
+      attributes: { 'data-qa': 'return-to-your-statements' }
+    }) }}
+  </div>
+</div>
+{% endblock %}

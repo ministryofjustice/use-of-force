@@ -55,6 +55,7 @@ describe(`GET /completed-incidents`, () => {
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Use of force incidents')
+        expect(res.text).toMatch(/<a href="\/completed-incidents"[^>]*data-qa="clear"/)
       })
   })
 
@@ -156,7 +157,51 @@ describe(`GET /not-completed-incidents`, () => {
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Use of force incidents')
-        expect(reviewService.getIncompleteReports).toHaveBeenCalledWith('user1', 'LEI', 1)
+        expect(reviewService.getIncompleteReports).toHaveBeenCalledWith('user1', 'LEI', {}, 1)
+        expect(res.text).toContain('There are no incomplete incidents</p>')
+      })
+  })
+
+  it('should pass the search to the service and show it on the page', () => {
+    userSupplier.mockReturnValue(reviewerUser)
+
+    return request(app)
+      .get(
+        '/not-completed-incidents?prisonNumber=A1234AA&reporter=Bob&dateFrom=09/01/2020&dateTo=15/01/2020&prisonerName=Jimmy Choo',
+      )
+      .expect(200)
+      .expect('Content-Type', /html/)
+      .expect(res => {
+        expect(reviewService.getIncompleteReports).toHaveBeenCalledWith(
+          'user1',
+          'LEI',
+          {
+            dateFrom: parseDate('09/01/2020', 'DD/MM/YYYY'),
+            dateTo: parseDate('15/01/2020', 'DD/MM/YYYY').endOf('day'),
+            prisonNumber: 'A1234AA',
+            reporter: 'Bob',
+            prisonerName: 'Jimmy Choo',
+          },
+          1,
+        )
+        expect(res.text).toContain('value="Jimmy Choo"')
+        expect(res.text).toContain('value="A1234AA"')
+        expect(res.text).toContain('value="Bob"')
+        expect(res.text).toContain('value="09/01/2020"')
+        expect(res.text).toContain('value="15/01/2020"')
+        expect(res.text).toMatch(/<a href="\/not-completed-incidents"[^>]*data-qa="clear"/)
+        expect(res.text).toContain('There are no incomplete incidents that match your search')
+      })
+  })
+
+  it('should ignore invalid dates', () => {
+    userSupplier.mockReturnValue(reviewerUser)
+
+    return request(app)
+      .get('/not-completed-incidents?reporter=Bob&dateFrom=&dateTo=blarh')
+      .expect(200)
+      .expect(() => {
+        expect(reviewService.getIncompleteReports).toHaveBeenCalledWith('user1', 'LEI', { reporter: 'Bob' }, 1)
       })
   })
 
@@ -169,11 +214,11 @@ describe(`GET /not-completed-incidents`, () => {
       ),
     )
     return request(app)
-      .get('/not-completed-incidents?page=1')
+      .get('/not-completed-incidents?reporter=Bob&page=1')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
-        expect(res.text).toContain('<a class="moj-pagination__link" href="?page=2">')
+        expect(res.text).toContain('<a class="moj-pagination__link" href="?reporter=Bob&amp;page=2">')
       })
   })
 
@@ -286,6 +331,7 @@ describe('GET /view-statements', () => {
     name: 'Mr Coordinator',
     userId: 'COORDINATOR_USER',
     isSubmitted: false,
+    isNoStatement: false,
     bookingId: 1,
     offenderNo: 'A1234AA',
     incidentDate: new Date(),
@@ -346,11 +392,24 @@ describe('GET /view-statements', () => {
       id: params.id,
       isOverdue: false,
       isSubmitted: params.submitted,
+      isNoStatement: false,
       statement: `Statement for user ${params.id}`,
       isVerified: true,
       name: `User ${params.id}`,
       userId: `USER_${params.id}`,
     } as ReviewerStatementWithComments)
+
+  it('should display NO STATEMENT badge for a statement marked as no statement', () => {
+    userSupplier.mockReturnValue(reviewerUser)
+    reviewService.getStatements.mockResolvedValue([{ ...statement({ id: 4, submitted: false }), isNoStatement: true }])
+    return request(app)
+      .get('/1/view-statements')
+      .expect(200)
+      .expect(res => {
+        expect(res.text).toContain('data-qa="no-statement"')
+        expect(res.text).not.toContain('data-qa="overdue"')
+      })
+  })
 
   it('should only render submitted statements', async () => {
     userSupplier.mockReturnValue(coordinatorUser)

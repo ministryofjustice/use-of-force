@@ -192,6 +192,8 @@ export default {
     environment: get('TAG_MANAGER_ENVIRONMENT', ''), // The additional GTM snippet string that configures a non-prod environment
   },
   featureFlagOutageBannerEnabled: get('FEATURE_FLAG_OUTAGE_BANNER_ENABLED', 'false', requiredInProduction) === 'true',
+  // IR-2145: lets coordinators record that a statement will not be given. Off until UCD have reviewed it.
+  featureFlagNoStatementEnabled: get('FEATURE_FLAG_NO_STATEMENT_ENABLED', 'false') === 'true',
   environmentName: get('ENVIRONMENT_NAME', ''),
   ingressUrl: get('INGRESS_URL', 'http://localhost:3000', requiredInProduction),
   featureFlagRemoveCellLocationAgencies: get('FEATURE_FLAG_REMOVE_CELL_LOCATION_AGENCIES', '').split(','),

@@ -16,6 +16,19 @@ import {
 import { PageResponse, buildPageResponse, HasTotalCount, offsetAndLimitForPage } from '../utils/page'
 import ReportLogClient from './reportLogClient'
 
+// The search shared by the 'Not completed' and 'Completed' tabs. Takes parameters $3 to $6, given by incidentSearchValues
+const incidentSearchConditions = `and   r.offender_no = coalesce($3, r.offender_no)
+          and   r.reporter_name Ilike coalesce($4, r.reporter_name)
+          and   date_trunc('day', r.incident_date) >= coalesce($5, date_trunc('day', r.incident_date))
+          and   date_trunc('day', r.incident_date) <= coalesce($6, date_trunc('day', r.incident_date))`
+
+const incidentSearchValues = ({ prisonNumber, reporter, dateFrom, dateTo }: IncidentSearchQuery) => [
+  prisonNumber,
+  reporter ? `%${reporter}%` : null,
+  dateFrom && dateFrom.toDate(),
+  dateTo && dateTo.toDate(),
+]
+
 export default class IncidentClient {
   constructor(
     private readonly query: QueryPerformer,
@@ -44,6 +57,15 @@ export default class IncidentClient {
       old: startState.value,
       new: endState.value,
     })
+  }
+
+  /** Locks the report row for the rest of the transaction and returns its status, or undefined if there is no report. */
+  async lockReportForStatusChange(reportId: number, query: QueryPerformer): Promise<string | undefined> {
+    const { rows } = await query({
+      text: `select status from v_report where id = $1 for update`,
+      values: [reportId],
+    })
+    return rows[0]?.status
   }
 
   async getReport(userId: string, reportId: number): Promise<Report> {
@@ -103,10 +125,11 @@ export default class IncidentClient {
             ,  vr.incident_date "incidentDate"
             ,  vr.agency_id "agencyId"
             ,  vs.removal_requested_date is not null "isRemovalRequested"
+            ,  vs.statement_status = $2 "isPending"
             from v_statement vs
             join v_report vr on vs.report_id = vr.id
             where vs.id = $1`,
-      values: [statementId],
+      values: [statementId, StatementStatus.PENDING.value],
     })
     return results.rows[0]
   }
@@ -130,14 +153,18 @@ export default class IncidentClient {
     return results.rows[0]
   }
 
-  async getIncompleteReportsForReviewer(agencyId: AgencyId): Promise<IncompleteReportSummary[]> {
+  async getIncompleteReportsForReviewer(
+    agencyId: AgencyId,
+    query: IncidentSearchQuery,
+  ): Promise<IncompleteReportSummary[]> {
     const isOverdue = `(select count(*) from "v_statement" s
                       where r.id = s.report_id
-                      and s.statement_status = $3
+                      and s.statement_status = $7
                       and s.overdue_date <= now()) > 0`
 
     const isRemovalRequested = `(select count(*) from "v_statement" s
                       where r.id = s.report_id
+                      and s.statement_status = $7
                       and s.removal_requested_date is not null) > 0`
 
     const results = await this.query({
@@ -151,8 +178,9 @@ export default class IncidentClient {
             from v_report r
           where r.status = $1
           and   r.agency_id = $2
+          ${incidentSearchConditions}
           order by r.incident_date`,
-      values: [ReportStatus.SUBMITTED.value, agencyId, StatementStatus.PENDING.value],
+      values: [ReportStatus.SUBMITTED.value, agencyId, ...incidentSearchValues(query), StatementStatus.PENDING.value],
     })
     return results.rows
   }
@@ -166,24 +194,14 @@ export default class IncidentClient {
             from v_report r
           where r.status = $1
           and   r.agency_id = $2
-          and   r.offender_no = coalesce($3, r.offender_no)
-          and   r.reporter_name Ilike coalesce($4, r.reporter_name)
-          and   date_trunc('day', r.incident_date) >= coalesce($5, date_trunc('day', r.incident_date))
-          and   date_trunc('day', r.incident_date) <= coalesce($6, date_trunc('day', r.incident_date))
+          ${incidentSearchConditions}
           order by r.incident_date desc${paged ? ' offset $7 limit $8' : ''}`
   }
 
   async getAllCompletedReportsForReviewer(agencyId: AgencyId, query: IncidentSearchQuery): Promise<ReportSummary[]> {
     const results = await this.query({
       text: this.getCompleteReportQuery(false),
-      values: [
-        ReportStatus.COMPLETE.value,
-        agencyId,
-        query.prisonNumber,
-        query.reporter ? `%${query.reporter}%` : null,
-        query.dateFrom && query.dateFrom.toDate(),
-        query.dateTo && query.dateTo.toDate(),
-      ],
+      values: [ReportStatus.COMPLETE.value, agencyId, ...incidentSearchValues(query)],
     })
     return results.rows
   }
@@ -196,16 +214,7 @@ export default class IncidentClient {
     const [offset, limit] = offsetAndLimitForPage(page)
     const results = await this.query<HasTotalCount<ReportSummary>>({
       text: this.getCompleteReportQuery(true),
-      values: [
-        ReportStatus.COMPLETE.value,
-        agencyId,
-        query.prisonNumber,
-        query.reporter ? `%${query.reporter}%` : null,
-        query.dateFrom && query.dateFrom.toDate(),
-        query.dateTo && query.dateTo.toDate(),
-        offset,
-        limit,
-      ],
+      values: [ReportStatus.COMPLETE.value, agencyId, ...incidentSearchValues(query), offset, limit],
     })
 
     return buildPageResponse(results.rows, page)

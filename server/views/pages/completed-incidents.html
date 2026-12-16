@@ -5,6 +5,7 @@
 
 {% block tabContent %}
 <section class="govuk-tabs__panel">
+  {% set clearHref = "/completed-incidents" %}
   {% include "../partials/incidentSearchPanel.html" %}
 
   {% if pageData.totalPages == 1 %}

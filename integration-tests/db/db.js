@@ -16,7 +16,7 @@ const reportLogClient = new ReportLogClient()
 const incidentClient = new IncidentClient(db.query, db.inTransaction, reportLogClient)
 const draftReportClient = new DraftReportClient(db.query, reportLogClient)
 const statementsClient = new StatementsClient(db.query)
-const statementService = new StatementService(statementsClient, incidentClient, db.inTransaction)
+const statementService = new StatementService(statementsClient, incidentClient, db.inTransaction, reportLogClient)
 
 const getCurrentDraft = bookingId => draftReportClient.get('TEST_USER', bookingId)
 

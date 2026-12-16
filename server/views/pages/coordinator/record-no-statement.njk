@@ -1,0 +1,57 @@
+{% extends "../../partials/prisonerBannerLayout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/character-count/macro.njk" import govukCharacterCount %}
+
+{% set pageTitle = 'Record that a statement will not be given' %}
+
+{% block content %}
+<div class="govuk-grid-row govuk-body">
+  <div class="govuk-grid-column-two-thirds govuk-!-margin-bottom-9">
+
+    {% if data.errors.length > 0 %}
+      {{ govukErrorSummary({
+        titleText: 'There is a problem',
+        errorList: data.errors,
+        attributes: {'data-qa': 'error-summary'}
+      }) }}
+    {% endif %}
+
+    <span class="govuk-caption-l">Use of force incident {{ data.reportId }}</span>
+    <h1 class="govuk-heading-xl">{{ pageTitle }}</h1>
+
+    <p data-qa="staff-member">{{ data.name }} ({{ data.userId }}) has not given a statement for this incident.</p>
+    <p>Use this when the statement will never be given, for example because the person has left the service.</p>
+    <p>Once no other statements are outstanding, the report will move to completed. You can undo this later.</p>
+
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+
+      {{ govukCharacterCount({
+        name: "reason",
+        id: "reason",
+        maxlength: data.maxReasonLength,
+        value: data.reason,
+        label: {
+          text: "Why will the statement not be given?",
+          classes: "govuk-label--m"
+        },
+        hint: {
+          text: "For example, they have left the service. Do not include health details."
+        },
+        errorMessage: data.errors | findError('reason'),
+        attributes: {'data-qa': 'reason'}
+      }) }}
+
+      <div class="govuk-button-group">
+        {{ govukButton({
+          text: 'Confirm',
+          preventDoubleClick: true,
+          attributes: {'data-qa': 'confirm'}
+        }) }}
+        <a class="govuk-link" href="{{ data.cancelHref }}" data-qa="cancel">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

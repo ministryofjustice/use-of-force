@@ -17,7 +17,7 @@ jest.mock('../services/statementService')
 const auditService = { logAuditEvent: jest.fn() } as unknown as jest.Mocked<AuditService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 const offenderService = new OffenderService(null, null, null) as jest.Mocked<OffenderService>
-const statementService = new StatementService(null, null, null) as jest.Mocked<StatementService>
+const statementService = new StatementService(null, null, null, null) as jest.Mocked<StatementService>
 
 /** The app as the route tests build it, which mounts the audit middleware as app.ts does */
 const app = (userSupplier = () => user) =>
@@ -62,7 +62,7 @@ describe('auditPageView', () => {
   it('does not audit the prisoner photo, which report pages request', async () => {
     offenderService.getOffenderImage.mockRejectedValue(new Error('no photo'))
 
-    await request(app()).get('/api/offender/1234/image').expect(200)
+    await request(app()).get('/api/offender/A1234AA/image').expect(200)
 
     expect(auditService.logAuditEvent).not.toHaveBeenCalled()
   })

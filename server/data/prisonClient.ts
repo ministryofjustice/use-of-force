@@ -14,12 +14,12 @@ export default class PrisonClient extends BaseApiClient {
     return PrisonClient.restClient(token).get({ path: `/api/bookings/${bookingId}?basicInfo=false` })
   }
 
-  getOffenderImage(bookingId: string, token: string): Promise<Readable> {
+  getOffenderImage(offenderNo: string, token: string): Promise<Readable> {
     return PrisonClient.restClient(token).stream({
-      path: `/api/bookings/${bookingId}/image/data`,
+      path: `/api/bookings/offenderNo/${encodeURIComponent(offenderNo)}/image/data`,
       errorLogger: error =>
         error.status === 404
-          ? logger.info(`No offender image available for: ${bookingId}`)
+          ? logger.info(`No offender image available for: ${offenderNo}`)
           : logger.warn(sanitiseError(error), `Error calling prisonApi`),
     })
   }

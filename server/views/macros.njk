@@ -21,6 +21,10 @@
     </div>
 {% endmacro %}
 
+{% macro noStatementBadge(props) %}
+    <span data-qa="{{props.qa}}" class="govuk-tag govuk-tag--grey">{{props.text}}</span>
+{% endmacro %}
+
 {% macro submittedBadge(props) %}
     <span data-qa="{{props.qa}}" class="govuk-tag govuk-tag--green">{{props.text}}</span>
 {% endmacro %}

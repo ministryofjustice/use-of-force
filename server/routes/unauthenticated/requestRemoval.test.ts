@@ -13,7 +13,7 @@ jest.mock('../../services/statementService')
 
 describe('Request removal controller', () => {
   const reportService = new ReportService(null, null, null, null, null, null) as jest.Mocked<ReportService>
-  const statementService = new StatementService(null, null, null) as jest.Mocked<StatementService>
+  const statementService = new StatementService(null, null, null, null) as jest.Mocked<StatementService>
   const authService = new AuthService(null) as jest.Mocked<AuthService>
 
   let app
@@ -25,6 +25,7 @@ describe('Request removal controller', () => {
     agencyId: 'MDI',
     prisonName: 'Moorland HMP',
     isRemovalRequested: false,
+    isPending: true,
   }
 
   beforeEach(() => {
@@ -69,6 +70,17 @@ describe('Request removal controller', () => {
         .expect('Location', paths.removalAlreadyRequested())
     })
 
+    it.each([
+      ['submitted or marked as no statement', {}],
+      ['submitted with a removal request still open', { isRemovalRequested: true }],
+    ])('does not offer the form when the statement is %s', (_, change) => {
+      reportService.getAnonReportSummary.mockResolvedValue({ ...report, isPending: false, ...change })
+      return request(app)
+        .get(paths.requestRemoval(1, validSignature))
+        .expect(302)
+        .expect('Location', paths.removalNotNeeded())
+    })
+
     it('should redirect on invalid signature', () => {
       reportService.getAnonReportSummary.mockResolvedValue(report)
       return request(app).get(paths.requestRemoval(1, invalidSignature)).expect(404)
@@ -79,15 +91,26 @@ describe('Request removal controller', () => {
     const validSignature = stringToHash('1', config.email.urlSigningSecret)
     const invalidSignature = stringToHash('2', config.email.urlSigningSecret)
 
-    it('should successfully request removal from statement', () =>
-      request(app)
+    it('does not confirm a request when the statement is no longer pending', () => {
+      statementService.requestStatementRemoval.mockResolvedValue(false)
+      return request(app)
+        .post(paths.requestRemoval(1, null))
+        .send({ reason: 'reason', signature: validSignature })
+        .expect(302)
+        .expect('Location', paths.removalNotNeeded())
+    })
+
+    it('should successfully request removal from statement', () => {
+      statementService.requestStatementRemoval.mockResolvedValue(true)
+      return request(app)
         .post(paths.requestRemoval(1, null))
         .send({ reason: 'reason', signature: validSignature })
         .expect(302)
         .expect('Location', paths.removalRequested())
         .expect(() => {
           expect(statementService.requestStatementRemoval).toHaveBeenCalledWith(1, 'reason')
-        }))
+        })
+    })
 
     it('should fail to request removal from statement when no signature', () =>
       request(app)
@@ -135,6 +158,18 @@ describe('Request removal controller', () => {
         .expect(res => {
           expect(res.text).toContain('Your request has been submitted')
           expect(res.text).toContain('You no longer need to complete a statement.')
+        }))
+  })
+
+  describe('GET /removal-not-needed', () => {
+    it('says no request was sent', () =>
+      request(app)
+        .get(paths.removalNotNeeded())
+        .expect(200)
+        .expect('Content-Type', /html/)
+        .expect(res => {
+          expect(res.text).toContain('Your statement is no longer outstanding')
+          expect(res.text).toContain('We have not sent a request')
         }))
   })
 

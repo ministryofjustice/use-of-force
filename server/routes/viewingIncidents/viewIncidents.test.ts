@@ -7,6 +7,7 @@ import ReportEditService from '../../services/reportEditService'
 import AuthService from '../../services/authService'
 import ReportDetailBuilder, { ReportDetail } from '../../services/reportDetailBuilder'
 import logger from '../../../log'
+import config from '../../config'
 
 jest.mock('../../services/reviewService')
 jest.mock('../../services/reportService')
@@ -70,6 +71,7 @@ const statements = [
     userId: 'TUSER_GEN',
     isOverdue: false,
     isSubmitted: true,
+    isNoStatement: false,
     isRemovalRequested: false,
     bookingId: 159466,
     offenderNo: 'A1234AA',
@@ -743,5 +745,82 @@ describe('Edit history tab', () => {
           'someOtherUser attempted to access edit history for report 1 even though they are not the reporter or a reviewer/coordinator',
         )
       })
+  })
+})
+
+describe('Statements tab: no statement (IR-2145)', () => {
+  const originalFlag = config.featureFlagNoStatementEnabled
+  const pending = { ...statements[0], id: 2, name: 'Jo Bloggs', isSubmitted: false, isOverdue: true }
+  const nil = { ...statements[0], id: 3, name: 'Sam Smith', isSubmitted: false, isNoStatement: true }
+
+  const statementsTab = (who, flagOn) => {
+    config.featureFlagNoStatementEnabled = flagOn
+    userSupplier.mockReturnValue(who)
+    reviewService.getStatements.mockResolvedValue([statements[0], pending, nil])
+    const flagApp = appWithAllRoutes(
+      { reportService, reportEditService, reportDetailBuilder, authService, reviewService },
+      userSupplier,
+    )
+    return request(flagApp).get('/1/view-incident?tab=statements').expect(200)
+  }
+
+  afterEach(() => {
+    config.featureFlagNoStatementEnabled = originalFlag
+  })
+
+  it('offers a coordinator Record no statement for an outstanding statement and View or undo for a marked one', async () => {
+    const res = await statementsTab(coordinatorUser, true)
+
+    expect(res.text).toContain('href="/coordinator/report/1/statement/2/no-statement"')
+    expect(res.text).toContain('href="/coordinator/report/1/statement/3/no-statement/undo"')
+    expect(res.text).toContain('data-qa="no-statement"')
+    expect(res.text).not.toContain('/statement/1/no-statement')
+  })
+
+  it('offers a coordinator both View removal request and Record no statement when removal is requested', async () => {
+    config.featureFlagNoStatementEnabled = true
+    userSupplier.mockReturnValue(coordinatorUser)
+    reviewService.getStatements.mockResolvedValue([{ ...pending, isRemovalRequested: true }])
+    const flagApp = appWithAllRoutes(
+      { reportService, reportEditService, reportDetailBuilder, authService, reviewService },
+      userSupplier,
+    )
+
+    const res = await request(flagApp).get('/1/view-incident?tab=statements').expect(200)
+
+    expect(res.text).toContain('/coordinator/report/1/statement/2/view-removal-request')
+    expect(res.text).toContain('href="/coordinator/report/1/statement/2/no-statement"')
+  })
+
+  it('does not offer the links to a reviewer', async () => {
+    const res = await statementsTab(reviewerUser, true)
+
+    expect(res.text).not.toContain('data-qa="record-no-statement"')
+    expect(res.text).not.toContain('data-qa="view-no-statement"')
+    expect(res.text).toContain('data-qa="no-statement"')
+  })
+
+  it('does not offer the links when the setting is off', async () => {
+    const res = await statementsTab(coordinatorUser, false)
+
+    expect(res.text).not.toContain('data-qa="record-no-statement"')
+    expect(res.text).not.toContain('data-qa="view-no-statement"')
+  })
+  it('shows the success message after recording or undoing', async () => {
+    userSupplier.mockReturnValue(coordinatorUser)
+    const flash = jest.fn(key =>
+      key === 'no-statement-message' ? ["Jo Bloggs's statement is outstanding again."] : [],
+    )
+    const flashApp = appWithAllRoutes(
+      { reportService, reportEditService, reportDetailBuilder, authService, reviewService },
+      userSupplier,
+      false,
+      flash,
+    )
+
+    const res = await request(flashApp).get('/1/view-incident?tab=statements').expect(200)
+
+    expect(res.text).toContain('data-qa="no-statement-success-banner"')
+    expect(res.text).toContain('Jo Bloggs&#39;s statement is outstanding again.')
   })
 })

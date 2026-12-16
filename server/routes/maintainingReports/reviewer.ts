@@ -4,8 +4,17 @@ import { removeKeysWithEmptyValues, parseDate } from '../../utils/utils'
 import type ReportDataBuilder from '../../services/reportDetailBuilder'
 import { ReportStatus } from '../../config/types'
 import OffenderService from '../../services/offenderService'
-import ReviewService from '../../services/reviewService'
+import ReviewService, { ReportQuery } from '../../services/reviewService'
 import AuthService from '../../services/authService'
+
+const toReportQuery = ({ prisonerName, prisonNumber, reporter, dateFrom, dateTo }: Request['query']): ReportQuery =>
+  removeKeysWithEmptyValues({
+    prisonerName,
+    prisonNumber,
+    reporter,
+    dateFrom: dateFrom ? parseDate(dateFrom, 'DD/MM/YYYY') : null,
+    dateTo: dateTo ? parseDate(dateTo, 'DD/MM/YYYY')?.endOf('day') : null,
+  })
 
 export default class ReviewerRoutes {
   constructor(
@@ -16,32 +25,27 @@ export default class ReviewerRoutes {
   ) {}
 
   viewNotCompletedIncidents = async (req: Request, res: Response): Promise<void> => {
+    const query = toReportQuery(req.query)
     const page = parseInt(req.query.page as string, 10) || 1
     const { items: reports, metaData: pageData } = await this.reviewService.getIncompleteReports(
       res.locals.user.username,
       res.locals.user.activeCaseLoadId,
+      query,
       page,
     )
 
     return res.render('pages/not-completed-incidents', {
       reports,
       pageData,
+      query,
       rawQuery: req.query,
       selectedTab: 'not-completed',
     })
   }
 
   viewCompletedIncidents = async (req: Request, res: Response): Promise<void> => {
-    const { prisonerName, prisonNumber, reporter, dateFrom, dateTo } = req.query
+    const query = toReportQuery(req.query)
     const page = parseInt(req.query.page as string, 10) || 1
-
-    const query = removeKeysWithEmptyValues({
-      prisonerName,
-      prisonNumber,
-      reporter,
-      dateFrom: dateFrom ? parseDate(dateFrom, 'DD/MM/YYYY') : null,
-      dateTo: dateTo ? parseDate(dateTo, 'DD/MM/YYYY')?.endOf('day') : null,
-    })
 
     const { items: reports, metaData: pageData } = await this.reviewService.getCompletedReports(
       res.locals.user.username,

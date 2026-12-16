@@ -1,5 +1,5 @@
 import moment from 'moment'
-import { Request, RequestHandler } from 'express'
+import { Request, RequestHandler, Response } from 'express'
 import { isNilOrEmpty } from '../../utils/utils'
 import { complete } from '../../config/forms/statementForm'
 import { processInput } from '../../services/validation'
@@ -34,6 +34,14 @@ export default class StatementsRoutes {
     const offenderNos = incidents.map(incident => incident.offenderNo)
     return this.offenderService.getOffenderNames(token, offenderNos)
   }
+
+  /**
+   * The statement stopped being outstanding while the author had the page open: it was submitted in another tab, a
+   * coordinator recorded that it will not be given, or the author was removed from the report. Nothing was saved, so
+   * say so and give back what they wrote.
+   */
+  private renderNotPending = (res: Response, action: 'saved' | 'sent', statement?: string) =>
+    res.status(409).render('pages/statement/statement-no-longer-outstanding', { action, statement })
 
   viewYourStatements: RequestHandler = async (req, res) => {
     const page = parseInt(req.query.page as string, 10) || 1
@@ -95,7 +103,8 @@ export default class StatementsRoutes {
     const isValid = isNilOrEmpty(errors)
 
     // Always persist to prevent loss of work
-    await this.statementService.save(req.user.username, reportId, statement)
+    const saved = await this.statementService.save(req.user.username, reportId, statement)
+    if (!saved) return this.renderNotPending(res, 'saved', req.body.statement)
 
     if (saveAndContinue && !isValid) {
       req.flash('errors', errors)
@@ -134,13 +143,15 @@ export default class StatementsRoutes {
     const reportId = extractReportId(req)
 
     const errors = await this.statementService.validateSavedStatement(req.user.username, reportId)
+    if (!errors) return this.renderNotPending(res, 'sent')
 
     if (!isNilOrEmpty(errors)) {
       req.flash('errors', errors)
       return res.redirect(`/${reportId}/write-your-statement`)
     }
 
-    await this.statementService.submitStatement(req.user.username, reportId)
+    const submitted = await this.statementService.submitStatement(req.user.username, reportId)
+    if (!submitted) return this.renderNotPending(res, 'sent')
 
     const location = `/${reportId}/statement-submitted`
 

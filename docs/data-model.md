@@ -44,7 +44,7 @@ erDiagram
         varchar user_id
         varchar name
         varchar email
-        varchar statement_status "PENDING / SUBMITTED"
+        varchar statement_status "PENDING / SUBMITTED / NIL"
         text statement "free-text narrative"
         smallint last_training_month "0-based index"
         smallint last_training_year
@@ -56,6 +56,9 @@ erDiagram
         timestamp submitted_date
         timestamp removal_requested_date
         text removal_requested_reason
+        text no_statement_reason
+        varchar no_statement_by
+        timestamp no_statement_date
         timestamp deleted
     }
     statement_amendments {
@@ -140,7 +143,7 @@ table was originally called `involved_staff`, which still shows in its index nam
 | `id` | serial | PK. |
 | `report_id` | integer | FK → `report(id)` **ON DELETE CASCADE**. Not null. |
 | `user_id`, `name`, `email`, `staff_id` | | The staff member. `email` may be backfilled later by the reminder job. |
-| `statement_status` | varchar(255) | `PENDING` / `SUBMITTED`. Not null. |
+| `statement_status` | varchar(255) | `PENDING` / `SUBMITTED` / `NIL`. Not null. `NIL` means a coordinator recorded that the statement will not be given (IR-2145). |
 | `statement` | text | The free-text narrative. |
 | `last_training_month` | smallint | **0-based month index (0–11), not 1–12.** |
 | `last_training_year`, `job_start_year` | smallint | |
@@ -149,6 +152,7 @@ table was originally called `involved_staff`, which still shows in its index nam
 | `overdue_date` | timestamp | Submit + 3 days. |
 | `submitted_date`, `created_date`, `updated_date` | timestamp | |
 | `removal_requested_date`, `removal_requested_reason` | | Set when the staff member asks to be removed. |
+| `no_statement_reason`, `no_statement_by`, `no_statement_date` | text, varchar, timestamp | Set when a coordinator marks the statement `NIL`: why, who and when. Cleared if the mark is undone. |
 | `deleted` | timestamp | |
 
 Indexes: partial unique `(report_id, user_id) WHERE deleted IS NULL`;
@@ -162,7 +166,8 @@ CASCADE**.
 ### `report_log`
 
 The audit trail. `action` is one of `REPORT_CREATED`, `REPORT_MODIFIED`, `REPORT_DELETED`,
-`REPORT_SUBMITTED`, `REPORT_STATUS_CHANGED`, `REPORT_COMPLETED`. Automatic transitions are recorded
+`REPORT_SUBMITTED`, `REPORT_STATUS_CHANGED`, `REPORT_COMPLETED`, `NO_STATEMENT_RECORDED`,
+`NO_STATEMENT_UNDONE`. Automatic transitions are recorded
 with `username = 'SYSTEM'`.
 
 ### `report_edit`

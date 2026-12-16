@@ -87,14 +87,20 @@ test('getReportForReviewer', () => {
 test('getIncompleteReportsForReviewer', () => {
   const isOverdue = `(select count(*) from "v_statement" s
                       where r.id = s.report_id
-                      and s.statement_status = $3
+                      and s.statement_status = $7
                       and s.overdue_date <= now()) > 0`
 
   const isRemovalRequested = `(select count(*) from "v_statement" s
                       where r.id = s.report_id
+                      and s.statement_status = $7
                       and s.removal_requested_date is not null) > 0`
 
-  incidentClient.getIncompleteReportsForReviewer('agency-1')
+  incidentClient.getIncompleteReportsForReviewer('agency-1', {
+    prisonNumber: 'A1234AB',
+    reporter: 'reporter',
+    dateFrom: moment('2020-01-29'),
+    dateTo: moment('2020-01-30'),
+  })
 
   expect(query).toHaveBeenCalledWith({
     text: `select r.id
@@ -107,9 +113,39 @@ test('getIncompleteReportsForReviewer', () => {
             from v_report r
           where r.status = $1
           and   r.agency_id = $2
+          and   r.offender_no = coalesce($3, r.offender_no)
+          and   r.reporter_name Ilike coalesce($4, r.reporter_name)
+          and   date_trunc('day', r.incident_date) >= coalesce($5, date_trunc('day', r.incident_date))
+          and   date_trunc('day', r.incident_date) <= coalesce($6, date_trunc('day', r.incident_date))
           order by r.incident_date`,
-    values: [ReportStatus.SUBMITTED.value, 'agency-1', StatementStatus.PENDING.value],
+    values: [
+      ReportStatus.SUBMITTED.value,
+      'agency-1',
+      'A1234AB',
+      '%reporter%',
+      moment('2020-01-29').toDate(),
+      moment('2020-01-30').toDate(),
+      StatementStatus.PENDING.value,
+    ],
   })
+})
+
+test('getIncompleteReportsForReviewer with no search', () => {
+  incidentClient.getIncompleteReportsForReviewer('agency-1', {})
+
+  expect(query).toHaveBeenCalledWith(
+    expect.objectContaining({
+      values: [
+        ReportStatus.SUBMITTED.value,
+        'agency-1',
+        undefined,
+        null,
+        undefined,
+        undefined,
+        StatementStatus.PENDING.value,
+      ],
+    }),
+  )
 })
 
 test('getAllCompletedReportsForReviewer', () => {
@@ -226,10 +262,29 @@ test('getAnonReportSummary', () => {
             ,  vr.incident_date "incidentDate"
             ,  vr.agency_id "agencyId"
             ,  vs.removal_requested_date is not null "isRemovalRequested"
+            ,  vs.statement_status = $2 "isPending"
             from v_statement vs
             join v_report vr on vs.report_id = vr.id
             where vs.id = $1`,
-    values: [1],
+    values: [1, 'PENDING'],
+  })
+})
+
+describe('lockReportForStatusChange', () => {
+  test('locks the live report row and returns its status', async () => {
+    transactionalQuery.mockResolvedValue({ rows: [{ status: 'COMPLETE' }] })
+
+    expect(await incidentClient.lockReportForStatusChange(1, transactionalQuery)).toBe('COMPLETE')
+    expect(transactionalQuery).toHaveBeenCalledWith({
+      text: `select status from v_report where id = $1 for update`,
+      values: [1],
+    })
+  })
+
+  test('returns undefined when there is no report', async () => {
+    transactionalQuery.mockResolvedValue({ rows: [] })
+
+    expect(await incidentClient.lockReportForStatusChange(1, transactionalQuery)).toBeUndefined()
   })
 })
 
