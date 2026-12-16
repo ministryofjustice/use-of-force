@@ -102,7 +102,7 @@ jobs:
         run: npm run schema:reference-data
 
       - name: Generate database schema report
-        uses: ministryofjustice/hmpps-github-shared-actions/.github/actions/database_schema_report@a72e9a2ee67d147544c72b40f576e27de7d1e0d3 # v1.1.11
+        uses: ministryofjustice/hmpps-github-shared-actions/.github/actions/database_schema_report@8cbe7e9a1468815373725a303e5b61e498fecd3c # v1.1.12
         with:
           database_name: ${{ inputs.database_name }}
           port: ${{ inputs.database_port }}
