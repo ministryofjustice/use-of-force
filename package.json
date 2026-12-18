@@ -195,9 +195,7 @@
     "typescript": "^6.0.3"
   },
   "overrides": {
-    "qs": "6.17.2",
     "@opentelemetry/core@^2.0.0": ">=2.12.1 <3",
-    "brace-expansion": "5.1.4",
     "@ministryofjustice/frontend": {
       "moment": "$moment"
     },
