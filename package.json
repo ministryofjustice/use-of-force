@@ -165,8 +165,8 @@
     "@types/http-errors": "^2.0.5",
     "@types/jest": "30.0.0",
     "@types/mocha": "10.0.10",
-    "@types/node": "^26.6.11",
-    "@types/nunjucks": "^3.2.6",
+    "@types/node": "^26.6.12",
+    "@types/nunjucks": "^3.2.7",
     "@types/passport": "1.0.17",
     "@types/pg": "^8.23.1",
     "@types/ramda": "0.32.0",
@@ -195,9 +195,7 @@
     "typescript": "^6.0.3"
   },
   "overrides": {
-    "qs": "6.17.1",
     "@opentelemetry/core@^2.0.0": ">=2.12.1 <3",
-    "brace-expansion": "5.1.4",
     "@ministryofjustice/frontend": {
       "moment": "$moment"
     },
