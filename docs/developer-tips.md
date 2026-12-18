@@ -118,8 +118,6 @@ sets the value as-is (without the quotes).
 | `int-test` / `int-test-ui` | Cypress headless / UI. Requires a prior `npm run build`. |
 | `lint` | Run linter |
 | `typecheck` | Check TypeScript types |
-| `compile-sass` / `watch-sass` | SCSS → `assets/stylesheets/application.css`. |
-| `copy-views` / `watch-views` | Nunjucks templates into `dist/`. They are copied, not compiled. |
 | `send-reminders` | Runs the reminder job locally. Forces `DB_PORT=5433`. |
 | `security_audit` | `audit-ci` against `audit-ci.json`. |
 | `generate-prisoner-search-api-types` | Regenerates `server/@types/prisonerSearchApi/index.d.ts` from the dev environment's OpenAPI spec. |
