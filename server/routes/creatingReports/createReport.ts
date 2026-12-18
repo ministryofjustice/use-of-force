@@ -41,7 +41,7 @@ export default class CreateReport {
     return async (req, res: Response): Promise<void> => {
       const { bookingId } = req.params
       const bookingIdNumber = Number(bookingId)
-      const offenderDetail = await this.offenderService.getOffenderDetails(bookingIdNumber, res.locals.user.username)
+      const offenderDetail = await this.offenderService.getOffenderDetails(bookingIdNumber, res.locals.user)
       const { form, isComplete } = await this.loadForm(req)
 
       let isWithinSubmissionWindow = true

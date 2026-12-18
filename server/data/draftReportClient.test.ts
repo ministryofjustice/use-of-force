@@ -153,6 +153,7 @@ test('getDuplicateReports', () => {
               ,   r.form_response -> 'incidentDetails' ->> 'incidentLocationId' "incidentLocationId"
               ,   r.reporter_name reporter
               ,   r.status status
+              ,   r.agency_id "agencyId"
               from v_report r
               where r.booking_id = $1
               and r.incident_date >= $2

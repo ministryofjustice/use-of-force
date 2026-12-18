@@ -1,6 +1,6 @@
 import request from 'supertest'
 import { Prison } from '../../data/prisonClientTypes'
-import { appWithAllRoutes } from '../__test/appSetup'
+import { appWithAllRoutes, user } from '../__test/appSetup'
 import LocationService from '../../services/locationService'
 import DraftReportService from '../../services/drafts/draftReportService'
 import AuthService from '../../services/authService'
@@ -27,6 +27,7 @@ const flash = jest.fn()
 beforeEach(() => {
   flash.mockReturnValue([])
   app = appWithAllRoutes({ locationService, draftReportService, authService }, undefined, false, flash)
+  draftReportService.getCurrentEditableDraft.mockResolvedValue({})
   locationService.getPrisons.mockResolvedValue([
     {
       agencyId: 'BXI',
@@ -85,6 +86,45 @@ describe('POST /prison-of-incident', () => {
       .expect(() => {
         expect(draftReportService.updateAgencyId).not.toHaveBeenCalled()
       })
+  })
+
+  it('Cancel should return to incident details when the report has a prison', () => {
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: 1, agencyId: 'MDI' })
+
+    return request(app)
+      .post('/report/-19/prison-of-incident')
+      .send({ submit: 'cancel' })
+      .expect(302)
+      .expect('Location', '/report/-19/incident-details')
+  })
+
+  it.each([undefined, null, 'TRN', 'OUT'])(
+    'Cancel should return to the task list when the prison of the report is %s, as incident details needs one',
+    agencyId => {
+      draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: 1, agencyId })
+
+      return request(app)
+        .post('/report/-19/prison-of-incident')
+        .send({ submit: 'cancel' })
+        .expect(302)
+        .expect('Location', '/report/-19/report-use-of-force')
+    },
+  )
+
+  it('Should keep saved answers when the incident details form did not send the user here', async () => {
+    const saved = { plannedUseOfForce: true, authorisedBy: 'the authoriser', witnesses: [{ name: 'Tom' }] }
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({
+      id: 1,
+      agencyId: null,
+      form: { incidentDetails: { ...saved, incidentLocationId: 'location-1' } },
+    })
+
+    await request(app)
+      .post('/report/-19/prison-of-incident')
+      .send({ agencyId: 'MDI', submit: 'save-and-continue' })
+      .expect(302)
+
+    expect(draftReportService.process).toHaveBeenCalledWith(user, -19, 'incidentDetails', saved, null)
   })
 
   it('Should process user input', () => {

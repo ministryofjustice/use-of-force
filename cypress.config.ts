@@ -9,6 +9,7 @@ import locationApi from './integration-tests/mockApis/locationApi'
 import nomisMappingApi from './integration-tests/mockApis/nomisMappingApi'
 
 import search from './integration-tests/mockApis/search'
+import permissionsApi from './integration-tests/mockApis/permissionsApi'
 import { stringToHash } from './server/utils/hash'
 
 import db from './integration-tests/db/db'
@@ -35,7 +36,10 @@ export default defineConfig({
 
         stringToHash: text => stringToHash(text, config.email.urlSigningSecret),
 
-        reset: () => Promise.all([db.clearDb(), resetStubs()]),
+        reset: async () => {
+          await Promise.all([db.clearDb(), resetStubs()])
+          return permissionsApi.stubHighProfilePrisoners()
+        },
 
         getLoginUrl: auth.getLoginUrl,
 
@@ -65,6 +69,8 @@ export default defineConfig({
         stubPrisons: prisonRegister.stubPrisons,
 
         stubSearch: search.stubSearch,
+
+        stubHighProfilePrisoners: permissionsApi.stubHighProfilePrisoners,
 
         stubPrison: prisonRegister.stubPrison,
 

@@ -4,9 +4,11 @@ import ReportLogClient from '../../data/reportLogClient'
 import { LoggedInUser } from '../../@types/uof'
 import UpdateDraftReportService from './updateDraftReportService'
 import AuthService from '../authService'
+import HighProfilePrisonerService from '../highProfilePrisonerService'
 
 jest.mock('../../data')
 jest.mock('../authService')
+jest.mock('../highProfilePrisonerService')
 jest.mock('../prisonerSearchService')
 
 const draftReportClient = new DraftReportClient(null, null) as jest.Mocked<DraftReportClient>
@@ -14,6 +16,7 @@ const incidentClient = new IncidentClient(null, null, null) as jest.Mocked<Incid
 const prisonClient = new PrisonClient() as jest.Mocked<PrisonClient>
 const reportLogClient = new ReportLogClient() as jest.Mocked<ReportLogClient>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
+const highProfilePrisonerService = new HighProfilePrisonerService(null) as jest.Mocked<HighProfilePrisonerService>
 
 const currentUser = { username: 'user1', displayName: 'Bob Smith' } as LoggedInUser
 const incidentDate = new Date()
@@ -31,7 +34,9 @@ beforeEach(() => {
     inTransaction,
     prisonClient,
     authService,
+    highProfilePrisonerService,
   )
+  highProfilePrisonerService.isRestricted.mockResolvedValue(false)
   draftReportClient.get.mockResolvedValue({ id: 1, a: 'b', incidentDate: 'today' })
   draftReportClient.closeLockedDrafts.mockResolvedValue([])
   prisonClient.getOffenderDetails.mockResolvedValue({ offenderNo: 'AA123ABC', agencyId: 'MDI' } as InmateDetail)
@@ -118,6 +123,22 @@ describe('create', () => {
         formResponse: { form: formObject },
         incidentDate,
       },
+      transactionalClient,
+    )
+  })
+
+  test('does not save the current prison of a restricted prisoner', async () => {
+    draftReportClient.get.mockResolvedValue({ id: null, form: {} })
+    highProfilePrisonerService.isRestricted.mockResolvedValue(true)
+
+    await service.process(currentUser, 1, 'form', {}, incidentDate)
+
+    expect(highProfilePrisonerService.isRestricted).toHaveBeenCalledWith(
+      { prisonerNumber: 'AA123ABC', prisonId: 'MDI' },
+      currentUser,
+    )
+    expect(draftReportClient.create).toHaveBeenCalledWith(
+      expect.objectContaining({ agencyId: null, offenderNo: 'AA123ABC' }),
       transactionalClient,
     )
   })

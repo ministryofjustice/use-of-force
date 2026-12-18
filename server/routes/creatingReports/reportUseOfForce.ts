@@ -23,7 +23,7 @@ export default class ReportUseOfForceRoutes {
     }
 
     const status = this.draftReportService.getReportStatus(form)
-    const offenderDetail = await this.offenderService.getOffenderDetails(bookingId, res.locals.user.username)
+    const offenderDetail = await this.offenderService.getOffenderDetails(bookingId, res.locals.user)
     const { displayName, offenderNo, dateOfBirth } = offenderDetail
     res.render('pages/report-use-of-force', {
       data: { ...res.locals.formObject, offenderDetail, displayName, offenderNo, dateOfBirth },

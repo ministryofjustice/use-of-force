@@ -13,6 +13,8 @@ generic-service:
     NOMIS_AUTH_URL: https://sign-in-dev.hmpps.service.justice.gov.uk/auth
     PRISON_API_URL: https://prison-api-dev.prison.service.justice.gov.uk
     PRISONER_SEARCH_API_URL: https://prisoner-search-dev.prison.service.justice.gov.uk
+    PERMISSIONS_API_URL: https://permissions-api-dev.hmpps.service.justice.gov.uk
+    FEATURE_FLAG_HIGH_PROFILE_PRISONERS_ENABLED: true
     PRISON_REGISTER_API_URL: https://prison-register-dev.hmpps.service.justice.gov.uk
     LOCATIONS_INSIDE_PRISON_API_URL: https://locations-inside-prison-api-dev.hmpps.service.justice.gov.uk
     NOMIS_MAPPING_API_URL: https://nomis-sync-prisoner-mapping-dev.hmpps.service.justice.gov.uk
@@ -28,4 +30,3 @@ generic-service:
 
 generic-data-analytics-extractor:
   cronJobSchedule: "0 21 * * *"
-

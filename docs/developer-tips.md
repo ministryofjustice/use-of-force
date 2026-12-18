@@ -52,6 +52,7 @@ All required in production. Each also accepts `<NAME>_TIMEOUT_RESPONSE` and
 | `PRISON_REGISTER_API_URL` | `:8080` | Prison names and the list of prisons. Needs the `HMPPS_REGISTERS_API__R` role on the system client. |
 | `HMPPS_MANAGE_USERS_API_URL` | `:8081` | Staff lookup and email addresses. |
 | `PRISONER_SEARCH_API_URL` | `:8080` | Prisoner search. |
+| `PERMISSIONS_API_URL` | `:8080` | Which prisoners are high-profile. Only used, and only required in production, when `FEATURE_FLAG_HIGH_PROFILE_PRISONERS_ENABLED` is `true`. Needs the `PERMISSIONS_API__HIGH_PROFILE_PRISONERS__RO` role on the system client. |
 | `LOCATIONS_INSIDE_PRISON_API_URL` | `:8080` | Non-residential incident locations. |
 | `NOMIS_MAPPING_API_URL` | `:8080` | NOMIS location id → DPS UUID, for legacy reports. |
 | `COMPONENT_API_URL` | `:8082` | Shared header and footer. Timeout is `COMPONENT_API_TIMEOUT_SECONDS`, default 2000. |
@@ -81,6 +82,7 @@ All required in production. Each also accepts `<NAME>_TIMEOUT_RESPONSE` and
 | `MAX_WEEKS_TO_SUBMIT_OR_EDIT_REPORT` | `13` | | Weeks from the incident date. |
 | `FEATURE_FLAG_REMOVE_CELL_LOCATION_AGENCIES` | `''` | | Comma-separated prison codes. Split on `,` — do not quote the value. |
 | `FEATURE_FLAG_OUTAGE_BANNER_ENABLED` | `false` | ✔ | |
+| `FEATURE_FLAG_HIGH_PROFILE_PRISONERS_ENABLED` | `false` | | Hides the photo, prison and cell of high-profile prisoners outside the user's caseloads. Needs `PERMISSIONS_API_URL`. |
 | `ENVIRONMENT_NAME` | `''` | | Shown in the environment banner. Empty in production. |
 | `BUILD_NUMBER`, `PRODUCT_ID`, `GIT_REF`, `GIT_BRANCH` | | ✔ | Injected by the Docker build. `PRODUCT_ID` is `DPS045`. |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING`, `TAG_MANAGER_KEY`, `TAG_MANAGER_ENVIRONMENT` | | | Telemetry. Leave unset locally. |
@@ -98,11 +100,8 @@ default through. Leave it unset. Fixing this is a tracked follow-up.
 ### `feature.env` quoting
 
 `npm run start-feature` loads `feature.env` with `export $(cat feature.env)`, which does **no quote
-removal and no escaping**. Two live consequences:
-
-- `NODE_ENV=development` has a trailing space in the file.
-- `FEATURE_FLAG_REMOVE_CELL_LOCATION_AGENCIES='HMI'` keeps its literal single quotes, so the value is
-  `'HMI'`, not `HMI`.
+removal and no escaping**. One live consequence: `FEATURE_FLAG_REMOVE_CELL_LOCATION_AGENCIES='HMI'`
+keeps its literal single quotes, so the value is `'HMI'`, not `HMI`.
 
 Don't add quotes or spaces to that file.
 

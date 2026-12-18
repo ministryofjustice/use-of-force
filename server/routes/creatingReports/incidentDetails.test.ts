@@ -24,7 +24,7 @@ const draftReportService = new DraftReportService(
   null,
   null,
 ) as jest.Mocked<DraftReportService>
-const offenderService = new OffenderService(null, null, null) as jest.Mocked<OffenderService>
+const offenderService = new OffenderService(null, null, null, null) as jest.Mocked<OffenderService>
 const locationService = new LocationService(null, null) as jest.Mocked<LocationService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 const yesterday = format(subDays(new Date(), 1), 'dd/MM/yyyy')
@@ -149,6 +149,37 @@ describe('GET /section/form', () => {
       })
   })
 
+  test('should ask for the prison of a new report when the current prison of the prisoner is hidden', async () => {
+    offenderService.getOffenderDetails.mockResolvedValue({
+      displayName: 'Bob Smith',
+      offenderNo: '1234',
+      agencyId: undefined,
+      assignedLivingUnit: { agencyName: 'Restricted', description: 'Restricted' },
+    })
+
+    await request(app).get(`/report/1/incident-details`).expect(302).expect('Location', '/report/1/prison-of-incident')
+
+    expect(locationService.getIncidentLocations).not.toHaveBeenCalled()
+    expect(locationService.getPrisonById).not.toHaveBeenCalled()
+  })
+
+  test('should use the prison chosen by the user when the current prison of the prisoner is hidden', async () => {
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1', agencyId: 'LEI' })
+    offenderService.getOffenderDetails.mockResolvedValue({
+      displayName: 'Bob Smith',
+      offenderNo: '1234',
+      agencyId: undefined,
+      assignedLivingUnit: { agencyName: 'Restricted', description: 'Restricted' },
+    })
+
+    const res = await request(app).get(`/report/1/incident-details`).expect(200)
+
+    expect(res.text).toContain('Leeds prison')
+    expect(res.text).toMatch(/data-qa="mini-profile-prison-name">Restricted</)
+    expect(res.text).toMatch(/data-qa="mini-profile-cell-location">Restricted</)
+    expect(locationService.getIncidentLocations).toHaveBeenCalledWith('user1-system-token', 'LEI')
+  })
+
   test('should render Leeds prison', () => {
     return request(app)
       .get(`/report/1/incident-details`)
@@ -165,7 +196,7 @@ describe('GET /section/form', () => {
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Incident details')
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(1, 'user1')
+        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(1, user)
       })
   })
 
@@ -329,6 +360,20 @@ describe('POST save and continue /section/form', () => {
 })
 
 describe('POST save and return to tasklist', () => {
+  test('should say that the prisoner is restricted when looking for duplicates', async () => {
+    offenderService.getOffenderDetails.mockResolvedValue({ isRestricted: true })
+
+    await request(app)
+      .post(`/report/1/incident-details`)
+      .send({
+        submitType: 'save-and-return',
+        incidentDate: { date: yesterday, time: { hour: '12', minute: '45' } },
+      })
+      .expect(302)
+
+    expect(draftReportService.getPotentialDuplicates).toHaveBeenCalledWith(1, expect.anything(), user, true)
+  })
+
   test('successfully submit valid update', () => {
     return request(app)
       .post(`/report/1/incident-details`)
