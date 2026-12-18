@@ -1,11 +1,7 @@
-/* eslint-disable import/first, import/order */
-/*
- * Do telemetry first as OpenTelemetry needs to instrument modules (express, http, bunyan etc.) before they're loaded
- */
-import { flushTelemetry, initialiseAppInsights } from './server/utils/azureAppInsights'
+// Must be the first import, so telemetry is initialised before other modules are loaded
+import './initialiseTelemetry'
 
-initialiseAppInsights()
-
+import path from 'path'
 import knex from 'knex'
 import knexfile from './knexfile'
 
@@ -26,6 +22,7 @@ const selectSql = message => {
 
 const init = {
   ...knexfile,
+  migrations: { directory: path.join(__dirname, 'migrations') },
   log: {
     debug(message) {
       log.debug(selectSql(message))
@@ -36,14 +33,6 @@ const init = {
 
 log.debug('Migration start')
 const knex1 = knex(init)
-
-const shutdown = async () => {
-  await flushTelemetry()
-  process.exit(0)
-}
-
-process.on('SIGTERM', () => shutdown())
-process.on('SIGINT', () => shutdown())
 
 knex1.migrate.latest().then(() => {
   log.debug('Migration finished')

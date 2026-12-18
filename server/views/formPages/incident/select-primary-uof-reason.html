@@ -26,7 +26,7 @@
           }
         },
         items: data.reasons | toChecked('value', 'label', data.primaryReason),
-        errorMessage: errors | findError('primaryReason') 
+        errorMessage: errors | findError('primaryReason')
       }) }}
       </div>
   </div>
@@ -37,8 +37,4 @@
 {% block additionalActions %}
   <br/>
   <a href="/report/{{ data.bookingId }}/why-was-uof-applied" draggable="false" class="govuk-body govuk-link govuk-link--no-visited-state">Change reasons use of force was applied</a>
-{% endblock %}
-
-{% block script %}
-<script src="/assets/add-another-staff.js"></script>
 {% endblock %}

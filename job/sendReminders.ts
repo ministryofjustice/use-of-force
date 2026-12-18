@@ -1,11 +1,7 @@
-/* eslint-disable import/first */
-/*
- * Do telemetry first as OpenTelemetry needs to instrument modules (http, bunyan etc.) before they're loaded
- */
-import { flushTelemetry, initialiseAppInsights } from '../server/utils/azureAppInsights'
+// Must be the first import, so telemetry is initialised before other modules are loaded
+import './initialiseTelemetry'
 
-initialiseAppInsights('use-of-force-reminder-job')
-
+import { flushTelemetry } from '../server/utils/azureAppInsights'
 import StatementsClient from '../server/data/statementsClient'
 import IncidentClient from '../server/data/incidentClient'
 import logger from '../log'

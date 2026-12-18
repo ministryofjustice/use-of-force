@@ -1,5 +1,5 @@
 {% extends "../formTemplate.html" %}
-{% from  "../../macros.njk" import submitLink %}    
+{% from  "../../macros.njk" import submitLink %}
 {% from "govuk/components/input/macro.njk" import govukInput %}
 {% from "govuk/components/select/macro.njk" import govukSelect %}
 {% from "govuk/components/fieldset/macro.njk" import govukFieldset %}
@@ -49,7 +49,7 @@
             text: "For example, 17/5/2024."
           }
         }) }}
-        
+
       </div>
         {{ govukWarningText({
           text: "Incident date must be within the last " + data.maxWeeks + " weeks.",
@@ -203,5 +203,5 @@
 {% endblock %}
 
 {% block script %}
-<script src="/assets/add-another-witness.js"></script>
+<script src="/assets/js/legacy/add-another-witness.js"></script>
 {% endblock %}

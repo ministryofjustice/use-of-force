@@ -1,10 +1,6 @@
 import express, { Express, RequestHandler, Response, Request } from 'express'
 import { randomBytes, randomUUID } from 'crypto'
 import helmet from 'helmet'
-import noCache from 'nocache'
-import path from 'path'
-import moment from 'moment'
-import compression from 'compression'
 import passport from 'passport'
 import { telemetryMiddleware } from '@ministryofjustice/hmpps-azure-telemetry'
 import setUpCsrf from './middleware/setUpCsrf'
@@ -14,6 +10,7 @@ import { Services } from './services'
 
 import tokenVerifierFactory from './authentication/tokenverifier/tokenVerifierFactory'
 import setUpHealthChecks from './middleware/setUpHealthChecks'
+import setUpStaticResources from './middleware/setUpStaticResources'
 
 import { authenticationMiddlewareFactory, initialisePassportStrategy } from './authentication/auth'
 import populateCurrentUser from './middleware/populateCurrentUser'
@@ -34,9 +31,6 @@ import applicationInfo from './applicationInfo'
 const authenticationMiddleware: RequestHandler = authenticationMiddlewareFactory(
   tokenVerifierFactory(config.apis.tokenVerification),
 )
-
-const version = moment.now().toString()
-const production = process.env.NODE_ENV === 'production'
 
 export default function createApp(services: Services): Express {
   const app = express()
@@ -131,41 +125,7 @@ export default function createApp(services: Services): Express {
   app.use(express.json())
   app.use(express.urlencoded({ extended: true }))
 
-  // Resource Delivery Configuration
-  app.use(compression())
-
-  // Cachebusting version string
-  if (production) {
-    // Version only changes on reboot
-    app.locals.version = version
-  } else {
-    // Version changes every request
-    app.use((_req, res, next) => {
-      res.locals.version = moment.now().toString()
-      return next()
-    })
-  }
-
-  //  Static Resources Configuration
-  const cacheControl = { maxAge: config.staticResourceCacheDuration }
-
-  ;[
-    '/assets',
-    '/assets/stylesheets/',
-    '/assets/js',
-    '/node_modules/govuk-frontend/dist/govuk/assets',
-    '/node_modules/govuk-frontend/dist',
-    '/node_modules/@ministryofjustice/frontend/moj/assets',
-    '/node_modules/@ministryofjustice/frontend',
-  ].forEach(dir => {
-    app.use('/assets', express.static(path.join(process.cwd(), dir), cacheControl))
-  })
-  app.use('/favicon.ico', express.static(path.join(process.cwd(), `/assets/images/favicon.ico`), cacheControl))
-
-  app.use(
-    '/assets/images/icons',
-    express.static(path.join(process.cwd(), `/node_modules/govuk_frontend_toolkit/images`), cacheControl),
-  )
+  app.use(setUpStaticResources())
 
   app.use(setUpHealthChecks(appInfo))
 
@@ -186,9 +146,6 @@ export default function createApp(services: Services): Express {
   }
 
   app.use(addreturnURL)
-
-  // Don't cache dynamic resources
-  app.use(noCache())
 
   // CSRF protection
   app.use(setUpCsrf())
