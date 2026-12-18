@@ -55,7 +55,8 @@ const getBuildConfig = () => {
           watch: isWatchMode,
         },
       ],
-      clear: globSync([path.join(cwd, 'dist/assets/{css,js,manifest.json}')]),
+      // UOF: Clears only generated bundles, watch rebuilds don't clear `js/legacy/`
+      clear: globSync([path.join(cwd, 'dist/assets/{css,js/*.js,js/*.js.map,manifest.json}')]),
     },
   }
 }
