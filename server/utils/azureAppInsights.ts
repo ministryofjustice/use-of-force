@@ -25,6 +25,14 @@ export function initialiseAppInsights(serviceName = 'use-of-force'): void {
     )
     .addModifier(telemetry.processors.enrichSpanNameWithHttpRoute())
     .startRecording()
+
+  const shutdown = async () => {
+    await flushTelemetry()
+    process.exit(0)
+  }
+
+  process.on('SIGTERM', () => shutdown())
+  process.on('SIGINT', () => shutdown())
 }
 
 export { flushTelemetry }
