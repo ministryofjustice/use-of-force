@@ -7,7 +7,7 @@ module.exports = function Index(authenticationMiddleware, services) {
 
   router.use(authenticationMiddleware)
 
-  const placeHolder = path.join(process.cwd(), '/dist/assets/images/image-missing.png')
+  const placeHolder = path.join(__dirname, '../../assets/images/image-missing.png')
 
   // Prison numbers are letters and digits only. Anything else gets the placeholder without calling prison-api.
   const PRISON_NUMBER = /^[A-Z0-9]{1,10}$/i
