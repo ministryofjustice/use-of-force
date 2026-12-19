@@ -109,7 +109,7 @@
     ]
   },
   "dependencies": {
-    "@ministryofjustice/frontend": "^5.2.1",
+    "@ministryofjustice/frontend": "^13.0.1",
     "@ministryofjustice/hmpps-audit-client": "2.3.0",
     "@ministryofjustice/hmpps-azure-telemetry": "2.0.0",
     "@ministryofjustice/hmpps-monitoring": "^2.2.0",
