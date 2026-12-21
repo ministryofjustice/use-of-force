@@ -12,7 +12,7 @@ jest.mock('../../services/reviewService')
 jest.mock('../../services/statementService')
 jest.mock('../../../log')
 
-const offenderService = new OffenderService(null, null, null, null) as jest.Mocked<OffenderService>
+const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
 const reviewService = new ReviewService(null, null, null, null, null) as jest.Mocked<ReviewService>
 const statementService = new StatementService(null, null, null, null) as jest.Mocked<StatementService>
 const userSupplier = jest.fn()

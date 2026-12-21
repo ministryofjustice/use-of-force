@@ -25,6 +25,16 @@ export default class PrisonerSearchClient extends BaseApiClient {
     }) as Promise<PrisonerSearchApiPrisoner>
   }
 
+  /** Finds a prisoner by their latest booking. Returns undefined for an earlier booking, which Prisoner Search does not hold. */
+  async getPrisonerByLatestBooking(bookingId: number, token: string): Promise<PrisonerSearchApiPrisoner | undefined> {
+    const prisoners: PrisonerSearchApiPrisoner[] = await PrisonerSearchClient.restClient(token).post({
+      path: '/prisoner-search/booking-ids',
+      data: { bookingIds: [bookingId] },
+      retry: true,
+    })
+    return prisoners[0]
+  }
+
   async getPrisonerNames(prisonerNumbers: string[], token: string): Promise<PrisonerName[]> {
     return PrisonerSearchClient.restClient(token).post({
       path: '/prisoner-search/prisoner-numbers',
