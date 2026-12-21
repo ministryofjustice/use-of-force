@@ -21,8 +21,8 @@ export class DraftInvolvedStaffService {
     return user
   }
 
-  public async getInvolvedStaff(token: string, username: string, bookingId: number): Promise<DraftInvolvedStaff[]> {
-    const retrievedStaff = await this.draftReportClient.getInvolvedStaff(username, bookingId)
+  public async getInvolvedStaff(token: string, username: string, prisonNumber: string): Promise<DraftInvolvedStaff[]> {
+    const retrievedStaff = await this.draftReportClient.getInvolvedStaff(username, prisonNumber)
     const user = await this.reporter(token, username)
     return [{ ...user, isReporter: true }, ...retrievedStaff]
   }
@@ -30,10 +30,10 @@ export class DraftInvolvedStaffService {
   public async getInvolvedStaffWithPrisons(
     token: string,
     username: string,
-    bookingId: number,
+    prisonNumber: string,
   ): Promise<DraftInvolvedStaffWithPrison[]> {
     const [involvedStaff, prisons] = await Promise.all([
-      this.getInvolvedStaff(token, username, bookingId),
+      this.getInvolvedStaff(token, username, prisonNumber),
       this.prisonRegisterClient.getPrisons(token),
     ])
 

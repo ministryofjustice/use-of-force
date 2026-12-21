@@ -18,6 +18,7 @@ const draftReportService = new DraftReportService(
   null,
   null,
   null,
+  null,
 ) as jest.Mocked<DraftReportService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
@@ -37,13 +38,13 @@ describe('GET /section/form', () => {
   test(`should render 'no edit or submit banner' if incident date more than ${isWithinSubmissionWindow} weeks ago`, () => {
     draftReportService.getCurrentDraft.mockResolvedValue({
       incidentDate: subDays(subWeeks(new Date(), isWithinSubmissionWindow), 1).toISOString(),
+      locked: true,
     })
 
     offenderService.getOffenderDetails.mockResolvedValue({
       displayName: 'First Last',
     })
 
-    draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(false)
     return request(app)
       .get(`/report/1/evidence`)
       .expect('Content-Type', /html/)
@@ -60,6 +61,18 @@ describe('GET /section/form', () => {
       })
   })
 
+  test('should say a locked draft has not been changed when it has no incident date', () => {
+    draftReportService.getCurrentDraft.mockResolvedValue({ form: {}, incidentDate: null, locked: true })
+    offenderService.getOffenderDetails.mockResolvedValue({ displayName: 'First Last' })
+
+    return request(app)
+      .get(`/report/1/evidence`)
+      .expect(res => {
+        expect(res.text).toContain('You can not edit or submit this report. It has not been changed for over 13 weeks.')
+        expect(res.text).not.toContain('The incident date is over 13 weeks ago')
+      })
+  })
+
   test(`should render 'No data entered' correct number of times`, () => {
     draftReportService.getCurrentDraft.mockResolvedValue({
       form: {
@@ -68,13 +81,13 @@ describe('GET /section/form', () => {
         },
       },
       incidentDate: subDays(subWeeks(new Date(), isWithinSubmissionWindow), 1).toISOString(),
+      locked: true,
     })
 
     offenderService.getOffenderDetails.mockResolvedValue({
       displayName: 'First Last',
     })
 
-    draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(false)
     return request(app)
       .get(`/report/1/evidence`)
       .expect('Content-Type', /html/)

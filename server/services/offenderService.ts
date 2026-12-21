@@ -58,6 +58,12 @@ export default class OffenderService {
       : details
   }
 
+  /** The prison number of the prisoner a booking belongs to. */
+  async getPrisonNumber(bookingId: number, username: string): Promise<string> {
+    const { offenderNo } = await this.findByBooking(bookingId, username)
+    return offenderNo
+  }
+
   /**
    * Finds the prisoner for a booking without using prison-api. Prisoner Search only knows a prisoner's latest booking,
    * so for a report started on an earlier one the prison number saved on that report is used. The details are always

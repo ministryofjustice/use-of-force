@@ -118,6 +118,7 @@ export default class IncidentDetailsRoutes {
         data: reportSummary(form, offenderDetail, prison, locationDescription, null, incidentDate),
         pageTitle: 'Incident details',
         pageId: 'incidentDetails',
+        hasIncidentDate: true,
       })
     }
 

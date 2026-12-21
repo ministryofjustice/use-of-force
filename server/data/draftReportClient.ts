@@ -6,13 +6,19 @@ import type { AgencyId, DateRange } from '../@types/uof'
 import ReportLogClient from './reportLogClient'
 import config from '../config'
 
-const maxSequenceForBooking =
-  '(select max(r2.sequence_no) from report r2 where r2.booking_id = r.booking_id and user_id = r.user_id)'
+// The user's latest report for the prisoner, whichever booking it was started on. Deleted reports count too. An earlier
+// draft is not used once there is a later report.
+const latestReportForPrisoner =
+  '(select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)'
+
+// The date that decides whether a draft is locked: the incident date or, if there is none yet, when it was last changed
+const lockingDate = 'COALESCE(r.incident_date, r.updated_date, r.created_date)'
 
 /**
  * The start of the earliest incident day for which a draft can still be submitted. A draft with an earlier incident
  * date is locked: it can no longer be edited or submitted. The user can still view it, and can start a new report
- * from the incident details page, which closes it.
+ * from the incident details page, which closes it. A draft with no incident date is locked once it has not been changed
+ * since that day.
  * Gives the same answer as DraftReportService.isIncidentDateWithinSubmissionWindow. It is passed to the database as a
  * point in time, not a date, so the day starts at local midnight whatever time zone the database session uses.
  */
@@ -25,11 +31,20 @@ export default class DraftReportClient {
     private readonly reportLogClient: ReportLogClient,
   ) {}
 
+  /** The prison number on the user's own reports for a booking, or undefined if they have none. */
+  async getPrisonNumber(userId: string, bookingId: number): Promise<string | undefined> {
+    const results = await this.query({
+      text: `select offender_no "offenderNo" from v_report where user_id = $1 and booking_id = $2 order by id desc limit 1`,
+      values: [userId, bookingId],
+    })
+    return results.rows[0]?.offenderNo
+  }
+
   async create(
     { userId, bookingId, agencyId, reporterName, offenderNo, incidentDate, formResponse },
     query: QueryPerformer = this.query,
   ): Promise<number> {
-    // Counts deleted reports too, so a new draft always has the highest sequence number and is found by get()
+    // Counts deleted reports too, so that a sequence number is never used twice for a booking
     const nextSequence = `(select COALESCE(MAX(sequence_no), 0) + 1 from report where booking_id = $5 and user_id = $2)`
     const result = await query({
       text: `insert into report (form_response, user_id, reporter_name, offender_no, booking_id, agency_id, status, incident_date, sequence_no, created_date)
@@ -64,34 +79,37 @@ export default class DraftReportClient {
 
   async get(
     userId: string,
-    bookingId: number,
+    prisonNumber: string,
     query: QueryPerformer = this.query,
     today: Date = new Date(),
   ): Promise<DraftReport | NoDraftReport> {
     const results = await query({
-      text: `select id, incident_date "incidentDate", form_response "form", agency_id "agencyId" from v_report r
+      text: `select id, incident_date "incidentDate", form_response "form", agency_id "agencyId", ${lockingDate} "lockingDate" from v_report r
           where r.user_id = $1
-          and r.booking_id = $2
+          and r.offender_no = $2
           and r.status = $3
-          and r.sequence_no = ${maxSequenceForBooking}`,
-      values: [userId, bookingId, ReportStatus.IN_PROGRESS.value],
+          and r.id = ${latestReportForPrisoner}`,
+      values: [userId, prisonNumber, ReportStatus.IN_PROGRESS.value],
     })
-    const draft = results.rows[0]
-    if (!draft) {
+    if (!results.rows[0]) {
       return {}
     }
-    const locked = Boolean(draft.incidentDate) && new Date(draft.incidentDate) < firstSubmittableIncidentDate(today)
-    return { ...draft, locked }
+    const { lockingDate: date, ...draft } = results.rows[0]
+    return { ...draft, locked: new Date(date) < firstSubmittableIncidentDate(today) }
   }
 
   async getInvolvedStaff(
     username: string,
-    bookingId: number,
+    prisonNumber: string,
     query: QueryPerformer = this.query,
   ): Promise<StaffDetails[]> {
     const results = await query({
-      text: 'select form_response "form" from v_report where booking_id = $1 and user_id = $2 and status = $3',
-      values: [bookingId, username, ReportStatus.IN_PROGRESS.value],
+      text: `select form_response "form" from v_report r
+              where r.offender_no = $1
+              and r.user_id = $2
+              and r.status = $3
+              and r.id = ${latestReportForPrisoner}`,
+      values: [prisonNumber, username, ReportStatus.IN_PROGRESS.value],
     })
 
     if (results.rows.length) {
@@ -101,25 +119,27 @@ export default class DraftReportClient {
     return []
   }
 
-  async updateAgencyId(agencyId: AgencyId, username: string, bookingId: number): Promise<void> {
+  async updateAgencyId(agencyId: AgencyId, username: string, prisonNumber: string): Promise<void> {
     await this.query({
       text: `update v_report r
                   set agency_id = COALESCE($1,   r.agency_id)
                   ,   form_response = jsonb_set(form_Response, '{incidentDetails,incidentLocationId}', 'null'::jsonb)
+                  ,   updated_date = now()
                   where r.user_id = $2
-                  and r.booking_id = $3
-                  and r.sequence_no = ${maxSequenceForBooking}`,
-      values: [agencyId, username, bookingId],
+                  and r.offender_no = $3
+                  and r.status = $4
+                  and r.id = ${latestReportForPrisoner}`,
+      values: [agencyId, username, prisonNumber, ReportStatus.IN_PROGRESS.value],
     })
   }
 
   /**
-   * Closes the user's locked drafts for this booking, so that starting a new report leaves one report in progress.
+   * Closes the user's locked drafts for this prisoner, so that starting a new report leaves one report in progress.
    * Returns the ids of the drafts closed.
    */
   async closeLockedDrafts(
     userId: string,
-    bookingId: number,
+    prisonNumber: string,
     query: QueryPerformer,
     today: Date = new Date(),
   ): Promise<number[]> {
@@ -127,11 +147,11 @@ export default class DraftReportClient {
       text: `update v_report r
               set deleted = now()
               where r.user_id = $1
-              and r.booking_id = $2
+              and r.offender_no = $2
               and r.status = $3
-              and r.incident_date < $4
+              and ${lockingDate} < $4
               returning id`,
-      values: [userId, bookingId, ReportStatus.IN_PROGRESS.value, firstSubmittableIncidentDate(today)],
+      values: [userId, prisonNumber, ReportStatus.IN_PROGRESS.value, firstSubmittableIncidentDate(today)],
     })
     const ids: number[] = results.rows.map(row => row.id)
     for (const id of ids) {
@@ -141,7 +161,7 @@ export default class DraftReportClient {
     return ids
   }
 
-  async getDuplicateReports(bookingId: number, [startDate, endDate]: DateRange): Promise<OffenderReport[]> {
+  async getDuplicateReports(prisonNumber: string, [startDate, endDate]: DateRange): Promise<OffenderReport[]> {
     const results = await this.query({
       text: `select r.incident_date date
               ,   r.form_response -> 'incidentDetails' ->> 'incidentLocationId' "incidentLocationId"
@@ -149,24 +169,26 @@ export default class DraftReportClient {
               ,   r.status status
               ,   r.agency_id "agencyId"
               from v_report r
-              where r.booking_id = $1
+              where r.offender_no = $1
               and r.incident_date >= $2
               and r.incident_date <= $3
               and r.status != $4
               order by date asc`,
-      values: [bookingId, startDate, endDate, ReportStatus.IN_PROGRESS.value],
+      values: [prisonNumber, startDate, endDate, ReportStatus.IN_PROGRESS.value],
     })
     return results.rows
   }
 
-  async deleteReport(userId: string, bookingId: number, now: Date = new Date()): Promise<void> {
+  /** Deletes the user's current draft for the prisoner. Any earlier draft is left as it is. */
+  async deleteReport(userId: string, prisonNumber: string, now: Date = new Date()): Promise<void> {
     await this.query({
       text: `update v_report r
               set deleted = $1
               where r.user_id = $2
-              and r.booking_id = $3
-              and r.status = $4`,
-      values: [now, userId, bookingId, ReportStatus.IN_PROGRESS.value],
+              and r.offender_no = $3
+              and r.status = $4
+              and r.id = ${latestReportForPrisoner}`,
+      values: [now, userId, prisonNumber, ReportStatus.IN_PROGRESS.value],
     })
   }
 }

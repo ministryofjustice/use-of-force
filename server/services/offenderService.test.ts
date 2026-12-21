@@ -152,6 +152,17 @@ describe('getOffenderDetails', () => {
   })
 })
 
+describe('getPrisonNumber', () => {
+  it('returns the prison number of the prisoner the booking belongs to', async () => {
+    prisonerSearchClient.getPrisonerByLatestBooking.mockResolvedValue({
+      prisonerNumber: 'A1234AA',
+    } as PrisonerSearchApiPrisoner)
+
+    expect(await service.getPrisonNumber(1001, 'user1')).toEqual('A1234AA')
+    expect(prisonerSearchClient.getPrisonerByLatestBooking).toHaveBeenCalledWith(1001, token)
+  })
+})
+
 describe('getPrisonerDetails', () => {
   const prisoner = { offenderNo: 'A1234AA', bookingId: 1001 }
 

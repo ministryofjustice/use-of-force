@@ -44,11 +44,11 @@ export default class SubmitDraftReportService {
 
   public async submit(
     currentUser: LoggedInUser,
-    bookingId: number,
+    prisonNumber: string,
     involvedStaff: DraftInvolvedStaff[],
     now: () => Moment = () => moment(),
   ): Promise<number | false> {
-    const { id: reportId, incidentDate } = await this.draftReportClient.get(currentUser.username, bookingId)
+    const { id: reportId, incidentDate } = await this.draftReportClient.get(currentUser.username, prisonNumber)
     if (reportId) {
       const reportSubmittedDate = now()
       const overdueDate = moment(reportSubmittedDate).add(3, 'days')
@@ -63,7 +63,7 @@ export default class SubmitDraftReportService {
         )
         const idFor = user => userNamesToStatementIds[user.username]
         const { username } = currentUser
-        logger.info(`Submitting report for user: ${username} and booking: ${bookingId}`)
+        logger.info(`Submitting report for user: ${username} and report: ${reportId}`)
         await this.draftReportClient.submit(reportId, username, reportSubmittedDate.toDate(), client)
         return involvedStaff.map(staffMember => ({ ...staffMember, statementId: idFor(staffMember) }))
       })

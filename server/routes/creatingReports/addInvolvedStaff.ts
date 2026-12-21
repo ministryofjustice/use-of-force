@@ -32,19 +32,18 @@ export default class AddInvolvedStaffRoutes {
     const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
 
     const complete = await this.draftReportService.isDraftComplete(req.user.username, Number(bookingId))
-    let isWithinSubmissionWindow = true
 
-    const { form, incidentDate } = await this.draftReportService.getCurrentDraft(req.user.username, Number(bookingId))
+    const { form, incidentDate, locked } = await this.draftReportService.getCurrentDraft(
+      req.user.username,
+      Number(bookingId),
+    )
 
-    if (incidentDate) {
-      isWithinSubmissionWindow = this.draftReportService.isIncidentDateWithinSubmissionWindow(new Date(incidentDate))
-    }
-
-    if (!isWithinSubmissionWindow) {
+    if (locked) {
       return res.render('pages/draftReportViewOnly/index.njk', {
         data: reportSummary(form, offenderDetail, null, null, staff, incidentDate),
         pageTitle: 'Staff involved',
         pageId: 'staffInvolved',
+        hasIncidentDate: Boolean(incidentDate),
       })
     }
     return res.render('formPages/addingStaff/staff-involved', {

@@ -34,4 +34,17 @@ context('A reporter has a report in progress on an earlier booking of the prison
     reportUseOfForcePage.dob().contains('26/12/2000')
     reportUseOfForcePage.nomisId().contains('A1234AC')
   })
+
+  it('carries on with the same report when starting from the latest booking', () => {
+    cy.task('stubOffenderDetails', offender)
+    cy.login()
+
+    ReportUseOfForcePage.visit(offender.bookingId).checkParts({
+      incidentDetails: 'COMPLETE',
+      staffInvolved: 'COMPLETE',
+      useOfForceDetails: 'COMPLETE',
+      relocationAndInjuries: 'COMPLETE',
+      evidence: 'COMPLETE',
+    })
+  })
 })

@@ -16,6 +16,7 @@ import {
   DraftInvolvedStaffWithPrison,
 } from './draftInvolvedStaffService'
 import AuthService from '../authService'
+import type OffenderService from '../offenderService'
 import { isInCaseLoads } from '../highProfilePrisonerService'
 
 const REASONS_FOR_USE_OF_FORCE_FORM = 'reasonsForUseOfForce'
@@ -37,7 +38,19 @@ export default class DraftReportService {
     private readonly userService: UserService,
     private readonly locationService: LocationService,
     private readonly authService: AuthService,
+    private readonly offenderService: OffenderService,
   ) {}
+
+  /**
+   * The pages are still addressed by booking, but drafts belong to a prisoner, so that a draft started on an earlier
+   * booking is found. Most requests are for a booking the user already has a report on, which avoids a further lookup.
+   */
+  private async getPrisonNumber(userId: string, bookingId: number): Promise<string> {
+    const id = Number(bookingId) // some pages pass it straight from the address, as text
+    return (
+      (await this.draftReportClient.getPrisonNumber(userId, id)) ?? this.offenderService.getPrisonNumber(id, userId)
+    )
+  }
 
   public isIncidentDateWithinSubmissionWindow(incidentDate: Date, today = new Date()): boolean {
     if (!incidentDate) {
@@ -56,8 +69,8 @@ export default class DraftReportService {
     })
   }
 
-  public getCurrentDraft(userId: string, bookingId: number): Promise<DraftReport | NoDraftReport> {
-    return this.draftReportClient.get(userId, bookingId)
+  public async getCurrentDraft(userId: string, bookingId: number): Promise<DraftReport | NoDraftReport> {
+    return this.draftReportClient.get(userId, await this.getPrisonNumber(userId, bookingId))
   }
 
   /**
@@ -69,8 +82,9 @@ export default class DraftReportService {
     return draft.locked ? {} : draft
   }
 
-  public getInvolvedStaff(token: string, username: string, bookingId: number): Promise<DraftInvolvedStaff[]> {
-    return this.draftInvolvedStaffService.getInvolvedStaff(token, username, bookingId)
+  public async getInvolvedStaff(token: string, username: string, bookingId: number): Promise<DraftInvolvedStaff[]> {
+    const prisonNumber = await this.getPrisonNumber(username, bookingId)
+    return this.draftInvolvedStaffService.getInvolvedStaff(token, username, prisonNumber)
   }
 
   public async getUoFReasonState(
@@ -88,7 +102,8 @@ export default class DraftReportService {
     username: string,
     bookingId: number,
   ): Promise<DraftInvolvedStaffWithPrison[]> {
-    return this.draftInvolvedStaffService.getInvolvedStaffWithPrisons(token, username, bookingId)
+    const prisonNumber = await this.getPrisonNumber(username, bookingId)
+    return this.draftInvolvedStaffService.getInvolvedStaffWithPrisons(token, username, prisonNumber)
   }
 
   public async findUsers(
@@ -164,7 +179,8 @@ export default class DraftReportService {
   ): Promise<Partial<DuplicateReport[] | []>> {
     const startDate = moment(incidentDate).startOf('day')
     const endDate = moment(incidentDate).endOf('day')
-    const allReports = await this.draftReportClient.getDuplicateReports(bookingId, [startDate, endDate])
+    const prisonNumber = await this.getPrisonNumber(user.username, bookingId)
+    const allReports = await this.draftReportClient.getDuplicateReports(prisonNumber, [startDate, endDate])
     const reports = isPrisonerRestricted
       ? allReports.filter(({ agencyId }) => isInCaseLoads(agencyId, user))
       : allReports
@@ -181,8 +197,8 @@ export default class DraftReportService {
     )
   }
 
-  public deleteReport(userId: string, bookingId: number): Promise<void> {
-    return this.draftReportClient.deleteReport(userId, bookingId)
+  public async deleteReport(userId: string, bookingId: number): Promise<void> {
+    return this.draftReportClient.deleteReport(userId, await this.getPrisonNumber(userId, bookingId))
   }
 
   public async deleteInvolvedStaff(user: LoggedInUser, bookingId: number, userToDelete: string): Promise<void> {
@@ -196,7 +212,7 @@ export default class DraftReportService {
   }
 
   public async markInvolvedStaffComplete(user: LoggedInUser, bookingId: number): Promise<void> {
-    const { form = {} } = await this.draftReportClient.get(user.username, bookingId)
+    const { form = {} } = await this.getCurrentDraft(user.username, bookingId)
 
     if (form.involvedStaff) {
       return
@@ -220,18 +236,20 @@ export default class DraftReportService {
     return getReportStatus(report)
   }
 
-  public process(
+  public async process(
     currentUser: LoggedInUser,
     bookingId: number,
     formName: string,
     updatedSection: unknown,
     incidentDate?: Date | null,
   ): Promise<void> {
-    return this.updateDraftReport.process(currentUser, bookingId, formName, updatedSection, incidentDate)
+    const prisonNumber = await this.getPrisonNumber(currentUser.username, bookingId)
+    return this.updateDraftReport.process(currentUser, bookingId, prisonNumber, formName, updatedSection, incidentDate)
   }
 
-  public updateAgencyId(agencyId: string, username: string, bookingId: number): Promise<void> {
-    return this.updateDraftReport.updateAgencyId(agencyId, username, bookingId)
+  public async updateAgencyId(agencyId: string, username: string, bookingId: number): Promise<void> {
+    const prisonNumber = await this.getPrisonNumber(username, bookingId)
+    return this.updateDraftReport.updateAgencyId(agencyId, username, prisonNumber)
   }
 
   public async updateLocationId(reportId, incidentDateValue, formValue) {
@@ -239,11 +257,12 @@ export default class DraftReportService {
   }
 
   public async submit(currentUser: LoggedInUser, bookingId: number): Promise<number | false> {
-    const involvedStaff = await this.getInvolvedStaff(
+    const prisonNumber = await this.getPrisonNumber(currentUser.username, bookingId)
+    const involvedStaff = await this.draftInvolvedStaffService.getInvolvedStaff(
       await this.authService.getSystemClientToken(currentUser.username),
       currentUser.username,
-      bookingId,
+      prisonNumber,
     )
-    return this.submitDraftReport.submit(currentUser, bookingId, involvedStaff)
+    return this.submitDraftReport.submit(currentUser, prisonNumber, involvedStaff)
   }
 }

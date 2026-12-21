@@ -24,16 +24,11 @@ export default class CheckAnswerRoutes {
       form = {},
       incidentDate,
       agencyId: prisonId,
+      locked,
     } = await this.draftReportService.getCurrentDraft(req.user.username, parseInt(bookingId, 10))
 
-    let isWithinSubmissionWindow = true
-
-    if (incidentDate) {
-      isWithinSubmissionWindow = this.draftReportService.isIncidentDateWithinSubmissionWindow(new Date(incidentDate))
-    }
-
-    if (!isWithinSubmissionWindow) {
-      // User should not be on this page if form is not complete.
+    if (locked) {
+      // A locked report can no longer be submitted.
       return res.redirect(`/report/${bookingId}/report-use-of-force`)
     }
 

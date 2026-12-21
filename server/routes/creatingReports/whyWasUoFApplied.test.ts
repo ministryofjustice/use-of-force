@@ -21,6 +21,7 @@ const draftReportService = new DraftReportService(
   null,
   null,
   null,
+  null,
 ) as jest.Mocked<DraftReportService>
 
 const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
@@ -60,8 +61,8 @@ describe('/why-was-uof-applied', () => {
           },
         },
         incidentDate: subWeeks(new Date(), submissionWindow + 1),
+        locked: true,
       })
-      draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(false)
 
       return request(app)
         .get(paths.whyWasUofApplied(-19))
@@ -89,7 +90,6 @@ describe('/why-was-uof-applied', () => {
         },
         incidentDate: new Date(),
       })
-      draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
 
       return request(app)
         .get(paths.whyWasUofApplied(-19))
@@ -114,8 +114,6 @@ describe('/why-was-uof-applied', () => {
         agencyId: 'MDI',
         agencyDescription: 'Moorland (HMP & YOI)',
       })
-
-      draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
 
       flash
         .mockReturnValueOnce('true')

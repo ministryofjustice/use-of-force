@@ -30,19 +30,18 @@ export default class WhyWasUoFAppliedRoutes {
       )
 
       const selectedReasons = req.flash('clearingOutReasons')?.length ? [] : reasons
-      let isWithinSubmissionWindow = true
 
-      const { form, incidentDate } = await this.draftReportService.getCurrentDraft(req.user.username, Number(bookingId))
+      const { form, incidentDate, locked } = await this.draftReportService.getCurrentDraft(
+        req.user.username,
+        Number(bookingId),
+      )
 
-      if (incidentDate) {
-        isWithinSubmissionWindow = this.draftReportService.isIncidentDateWithinSubmissionWindow(new Date(incidentDate))
-      }
-
-      if (!isWithinSubmissionWindow) {
+      if (locked) {
         return res.render('pages/draftReportViewOnly/index.njk', {
           data: reportSummary(form, offenderDetail, null, null, null, null),
           pageTitle: 'Use of force details',
           pageId: 'useOfForceDetails',
+          hasIncidentDate: Boolean(incidentDate),
         })
       }
 

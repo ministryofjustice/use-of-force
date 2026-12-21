@@ -30,12 +30,13 @@ describe('getInvolvedStaff', () => {
     draftReportClient.getInvolvedStaff.mockResolvedValue([{ username: 'user-2' }])
     userService.getUser.mockResolvedValue(aUser('user-1', 'MDI', 1))
 
-    await expect(service.getInvolvedStaff('token-1', 'user-1', 1)).resolves.toStrictEqual([
+    await expect(service.getInvolvedStaff('token-1', 'user-1', 'A1234AA')).resolves.toStrictEqual([
       { username: 'user-1', isReporter: true, exists: true, activeCaseLoadId: 'MDI', staffId: 1 },
       { username: 'user-2' },
     ])
 
     expect(userService.getUser).toHaveBeenCalledWith('token-1', 'user-1')
+    expect(draftReportClient.getInvolvedStaff).toHaveBeenCalledWith('user-1', 'A1234AA')
   })
 })
 
@@ -54,7 +55,7 @@ describe('getInvolvedStaffWithPrisons', () => {
       { agencyId: 'MDI', description: 'Moorland (HMP)', active: true, agencyType: 'INST' },
     ])
 
-    await expect(service.getInvolvedStaffWithPrisons('token-1', 'user-1', 1)).resolves.toStrictEqual([
+    await expect(service.getInvolvedStaffWithPrisons('token-1', 'user-1', 'A1234AA')).resolves.toStrictEqual([
       {
         username: 'user-1',
         isReporter: true,
@@ -67,5 +68,6 @@ describe('getInvolvedStaffWithPrisons', () => {
     ])
 
     expect(userService.getUser).toHaveBeenCalledWith('token-1', 'user-1')
+    expect(draftReportClient.getInvolvedStaff).toHaveBeenCalledWith('user-1', 'A1234AA')
   })
 })
