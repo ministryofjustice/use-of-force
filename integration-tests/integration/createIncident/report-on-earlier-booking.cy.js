@@ -1,0 +1,37 @@
+const { offender } = require('../../mockApis/data')
+const ReportUseOfForcePage = require('../../pages/createReport/reportUseOfForcePage')
+const YourReportsPage = require('../../pages/yourReports/yourReportsPage')
+const { ReportStatus } = require('../../../server/config/types')
+
+context('A reporter has a report in progress on an earlier booking of the prisoner', () => {
+  const earlierBookingId = 999
+
+  beforeEach(() => {
+    cy.task('reset')
+    cy.task('stubComponents')
+    cy.task('stubLogin')
+    cy.task('stubNoPrisonerByLatestBooking', earlierBookingId)
+    cy.task('stubPrisonerDetails', offender)
+    cy.task('stubOffenderImage', offender.offenderNo)
+    cy.task('stubOffenders', [offender])
+    cy.task('stubPrisons')
+    cy.task('stubUserDetailsRetrieval', ['TEST_USER'])
+
+    cy.task('seedReport', {
+      status: ReportStatus.IN_PROGRESS,
+      bookingId: earlierBookingId,
+      sequenceNumber: 1,
+    })
+  })
+
+  it('can still open the report, which shows the details of the prisoner', () => {
+    cy.login()
+
+    YourReportsPage.goTo().reports(0).action().click()
+
+    const reportUseOfForcePage = ReportUseOfForcePage.verifyOnPage()
+    reportUseOfForcePage.bannerOffenderName().contains('Smith, Norman')
+    reportUseOfForcePage.dob().contains('26/12/2000')
+    reportUseOfForcePage.nomisId().contains('A1234AC')
+  })
+})

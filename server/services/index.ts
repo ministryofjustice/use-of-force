@@ -82,6 +82,7 @@ export const services = () => {
     authService,
     prisonerSearchApiClient,
     highProfilePrisonerService,
+    incidentClient,
   )
 
   const locationService = new LocationService(prisonRegisterApiClient, locationsApiClient)
@@ -107,9 +108,7 @@ export const services = () => {
     incidentClient,
     reportLogClient,
     db.inTransaction,
-    prisonApiClient,
-    authService,
-    highProfilePrisonerService,
+    offenderService,
   )
   const draftInvolvedStaffService = new DraftInvolvedStaffService(
     hmppsManageUsersApiClient,
