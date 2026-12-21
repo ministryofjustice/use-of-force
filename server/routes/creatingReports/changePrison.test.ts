@@ -18,6 +18,7 @@ const draftReportService = new DraftReportService(
   null,
   null,
   null,
+  null,
 ) as jest.Mocked<DraftReportService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 

@@ -23,6 +23,7 @@ const draftReportService = new DraftReportService(
   null,
   null,
   null,
+  null,
 ) as jest.Mocked<DraftReportService>
 const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
 const locationService = new LocationService(null, null) as jest.Mocked<LocationService>

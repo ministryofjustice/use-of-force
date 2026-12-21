@@ -23,6 +23,7 @@ const draftReportService = new DraftReportService(
   null,
   null,
   null,
+  null,
 ) as jest.Mocked<DraftReportService>
 const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
 const locationService = new LocationService(null, null) as jest.Mocked<LocationService>
@@ -57,10 +58,10 @@ describe('GET /check-your-answers', () => {
     draftReportService.getCurrentDraft.mockResolvedValue({
       agencyId: 'MDI',
       incidentDate: subWeeks(new Date(), submissionWindow + 1),
+      locked: true,
       id: 1,
       form: { incidentDetails: { locationId: 123456 } },
     })
-    draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(false)
 
     return request(app)
       .get('/report/-35/check-your-answers')
@@ -76,7 +77,6 @@ describe('GET /check-your-answers', () => {
       id: 1,
       form: { incidentDetails: { locationId: 123456 } },
     })
-    draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
 
     return request(app)
       .get('/report/-35/check-your-answers')

@@ -44,15 +44,12 @@ export default class CreateReport {
       const offenderDetail = await this.offenderService.getOffenderDetails(bookingIdNumber, res.locals.user)
       const { form, isComplete } = await this.loadForm(req)
 
-      let isWithinSubmissionWindow = true
+      const { incidentDate, locked } = await this.draftReportService.getCurrentDraft(
+        req.user.username,
+        Number(bookingId),
+      )
 
-      const { incidentDate } = await this.draftReportService.getCurrentDraft(req.user.username, Number(bookingId))
-
-      if (incidentDate) {
-        isWithinSubmissionWindow = this.draftReportService.isIncidentDateWithinSubmissionWindow(new Date(incidentDate))
-      }
-
-      if (!isWithinSubmissionWindow) {
+      if (locked) {
         let pageTitle
         let pageId
 
@@ -74,6 +71,7 @@ export default class CreateReport {
           data: reportSummary(form, offenderDetail, null, null, null, null),
           pageTitle,
           pageId,
+          hasIncidentDate: Boolean(incidentDate),
         })
       }
 

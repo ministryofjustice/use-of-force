@@ -19,40 +19,54 @@ beforeEach(() => {
 
 describe('get', () => {
   test('it should call query on db', () => {
-    draftReportClient.get('user1', 1)
+    draftReportClient.get('user1', 'A1234AA')
     expect(query).toHaveBeenCalledTimes(1)
   })
 
   test('it should pass om the correct sql', () => {
-    draftReportClient.get('user1', -1)
+    draftReportClient.get('user1', 'A1234AA')
 
     expect(query).toHaveBeenCalledWith({
-      text: `select id, incident_date "incidentDate", form_response "form", agency_id "agencyId" from v_report r
+      text: `select id, incident_date "incidentDate", form_response "form", agency_id "agencyId", COALESCE(r.incident_date, r.updated_date, r.created_date) "lockingDate" from v_report r
           where r.user_id = $1
-          and r.booking_id = $2
+          and r.offender_no = $2
           and r.status = $3
-          and r.sequence_no = (select max(r2.sequence_no) from report r2 where r2.booking_id = r.booking_id and user_id = r.user_id)`,
-      values: ['user1', -1, ReportStatus.IN_PROGRESS.value],
+          and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)`,
+      values: ['user1', 'A1234AA', ReportStatus.IN_PROGRESS.value],
     })
   })
 
   test('returns an empty object when there is no draft', async () => {
     query.mockResolvedValue({ rows: [] })
 
-    expect(await draftReportClient.get('user1', -1)).toEqual({})
+    expect(await draftReportClient.get('user1', 'A1234AA')).toEqual({})
   })
 
   test.each([
-    ['inside the submission window', new Date('2026-09-15T00:00:00'), false],
-    ['before the submission window', new Date('2026-09-14T23:59:00'), true],
-    ['not yet entered', null, false],
-  ])('marks a draft with an incident date %s as locked: %s', async (_, incidentDate, locked) => {
-    query.mockResolvedValue({ rows: [{ id: 1, incidentDate, form: {}, agencyId: 'MDI' }] })
+    ['on the first day', new Date('2026-09-15T00:00:00'), false],
+    ['before the first day', new Date('2026-09-14T23:59:00'), true],
+  ])('marks a draft dated %s of the submission window as locked: %s', async (_, lockingDate, locked) => {
+    const incidentDate = null
+    query.mockResolvedValue({ rows: [{ id: 1, incidentDate, form: {}, agencyId: 'MDI', lockingDate }] })
 
-    const draft = await draftReportClient.get('user1', -1, undefined, new Date('2026-12-14T10:00:00'))
+    const draft = await draftReportClient.get('user1', 'A1234AA', undefined, new Date('2026-12-14T10:00:00'))
 
     expect(draft).toEqual({ id: 1, incidentDate, form: {}, agencyId: 'MDI', locked })
   })
+})
+
+test('getPrisonNumber', async () => {
+  query.mockResolvedValue({ rows: [{ offenderNo: 'A1234AA' }] })
+
+  expect(await draftReportClient.getPrisonNumber('user1', 1)).toEqual('A1234AA')
+  expect(query).toHaveBeenCalledWith({
+    text: `select offender_no "offenderNo" from v_report where user_id = $1 and booking_id = $2 order by id desc limit 1`,
+    values: ['user1', 1],
+  })
+})
+
+test('getPrisonNumber returns nothing when the user has no report for the booking', async () => {
+  expect(await draftReportClient.getPrisonNumber('user1', 1)).toBeUndefined()
 })
 
 test('create', async () => {
@@ -87,16 +101,18 @@ test('create', async () => {
 })
 
 test('updateAgencyId', () => {
-  draftReportClient.updateAgencyId('agencyId', 'username', 1)
+  draftReportClient.updateAgencyId('agencyId', 'username', 'A1234AA')
 
   expect(query).toHaveBeenCalledWith({
     text: `update v_report r
                   set agency_id = COALESCE($1,   r.agency_id)
                   ,   form_response = jsonb_set(form_Response, '{incidentDetails,incidentLocationId}', 'null'::jsonb)
+                  ,   updated_date = now()
                   where r.user_id = $2
-                  and r.booking_id = $3
-                  and r.sequence_no = (select max(r2.sequence_no) from report r2 where r2.booking_id = r.booking_id and user_id = r.user_id)`,
-    values: ['agencyId', 'username', 1],
+                  and r.offender_no = $3
+                  and r.status = $4
+                  and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)`,
+    values: ['agencyId', 'username', 'A1234AA', ReportStatus.IN_PROGRESS.value],
   })
 })
 
@@ -133,12 +149,16 @@ test('getInvolvedStaff', async () => {
   ]
   query.mockReturnValue({ rows: expected })
 
-  const result = await draftReportClient.getInvolvedStaff('user-1', 1)
+  const result = await draftReportClient.getInvolvedStaff('user-1', 'A1234AA')
 
   expect(result).toEqual([{ name: 'AAA User' }, { name: 'BBB User' }])
   expect(query).toHaveBeenCalledWith({
-    text: `select form_response "form" from v_report where booking_id = $1 and user_id = $2 and status = $3`,
-    values: [1, 'user-1', ReportStatus.IN_PROGRESS.value],
+    text: `select form_response "form" from v_report r
+              where r.offender_no = $1
+              and r.user_id = $2
+              and r.status = $3
+              and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)`,
+    values: ['A1234AA', 'user-1', ReportStatus.IN_PROGRESS.value],
   })
 })
 
@@ -146,7 +166,7 @@ test('getDuplicateReports', () => {
   const startDate = moment('2021-07-13')
   const endDate = moment('2021-07-13')
 
-  draftReportClient.getDuplicateReports(1, [startDate, endDate])
+  draftReportClient.getDuplicateReports('A1234AA', [startDate, endDate])
 
   expect(query).toHaveBeenCalledWith({
     text: `select r.incident_date date
@@ -155,38 +175,39 @@ test('getDuplicateReports', () => {
               ,   r.status status
               ,   r.agency_id "agencyId"
               from v_report r
-              where r.booking_id = $1
+              where r.offender_no = $1
               and r.incident_date >= $2
               and r.incident_date <= $3
               and r.status != $4
               order by date asc`,
-    values: [1, startDate, endDate, ReportStatus.IN_PROGRESS.value],
+    values: ['A1234AA', startDate, endDate, ReportStatus.IN_PROGRESS.value],
   })
 })
 
 test('deleteReport', () => {
   const now = new Date()
   const userId = 'USER-1'
-  const bookingId = 1
-  draftReportClient.deleteReport(userId, bookingId, now)
+  const prisonNumber = 'A1234AA'
+  draftReportClient.deleteReport(userId, prisonNumber, now)
 
   expect(query).toHaveBeenCalledWith({
     text: `update v_report r
               set deleted = $1
               where r.user_id = $2
-              and r.booking_id = $3
-              and r.status = $4`,
-    values: [now, userId, bookingId, ReportStatus.IN_PROGRESS.value],
+              and r.offender_no = $3
+              and r.status = $4
+              and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)`,
+    values: [now, userId, prisonNumber, ReportStatus.IN_PROGRESS.value],
   })
 })
 
 describe('closeLockedDrafts', () => {
-  test('closes locked drafts for the user and booking and logs each one', async () => {
+  test('closes locked drafts for the user and prisoner and logs each one', async () => {
     transactionalQuery.mockResolvedValue({ rows: [{ id: 3 }, { id: 7 }] })
 
     const ids = await draftReportClient.closeLockedDrafts(
       'user1',
-      1,
+      'A1234AA',
       transactionalQuery,
       new Date('2026-12-14T10:00:00'),
     )
@@ -196,11 +217,11 @@ describe('closeLockedDrafts', () => {
       text: `update v_report r
               set deleted = now()
               where r.user_id = $1
-              and r.booking_id = $2
+              and r.offender_no = $2
               and r.status = $3
-              and r.incident_date < $4
+              and COALESCE(r.incident_date, r.updated_date, r.created_date) < $4
               returning id`,
-      values: ['user1', 1, ReportStatus.IN_PROGRESS.value, new Date('2026-09-15T00:00:00')],
+      values: ['user1', 'A1234AA', ReportStatus.IN_PROGRESS.value, new Date('2026-09-15T00:00:00')],
     })
     expect(reportLogClient.insert).toHaveBeenCalledTimes(2)
     expect(reportLogClient.insert).toHaveBeenCalledWith(transactionalQuery, 'user1', 3, 'REPORT_DELETED', {
@@ -214,7 +235,7 @@ describe('closeLockedDrafts', () => {
   test('logs nothing when there are no locked drafts', async () => {
     transactionalQuery.mockResolvedValue({ rows: [] })
 
-    const ids = await draftReportClient.closeLockedDrafts('user1', 1, transactionalQuery)
+    const ids = await draftReportClient.closeLockedDrafts('user1', 'A1234AA', transactionalQuery)
 
     expect(ids).toEqual([])
     expect(reportLogClient.insert).not.toHaveBeenCalled()
@@ -222,7 +243,7 @@ describe('closeLockedDrafts', () => {
 })
 
 describe('firstSubmittableIncidentDate', () => {
-  const draftReportService = new DraftReportService(null, null, null, null, null, null, null)
+  const draftReportService = new DraftReportService(null, null, null, null, null, null, null, null)
 
   test.each([
     ['2026-12-14T00:00:00', '2026-09-15T00:00:00'],

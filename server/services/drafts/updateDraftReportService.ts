@@ -19,6 +19,7 @@ export default class UpdateDraftReportService {
   public async process(
     currentUser: LoggedInUser,
     bookingId: number,
+    prisonNumber: string,
     formName: string,
     updatedSection: unknown,
     incidentDate?: Date | null,
@@ -27,7 +28,7 @@ export default class UpdateDraftReportService {
       id: formId,
       form: existingReport = {},
       locked,
-    } = await this.draftReportClient.get(currentUser.username, bookingId)
+    } = await this.draftReportClient.get(currentUser.username, prisonNumber)
 
     if (locked) {
       // Only the incident details page starts a report. Saving it replaces the locked draft with a new report holding
@@ -93,7 +94,7 @@ export default class UpdateDraftReportService {
 
     return this.inTransaction(async client => {
       // A locked draft (past the submission window) would otherwise stay in progress alongside the new one
-      const closedIds = await this.draftReportClient.closeLockedDrafts(userId, bookingId, client)
+      const closedIds = await this.draftReportClient.closeLockedDrafts(userId, offenderNo, client)
       if (closedIds.length) {
         logger.info(
           `Closed locked draft report(s) ${closedIds.join(', ')} for user: ${userId} on booking: ${bookingId}`,
@@ -118,9 +119,9 @@ export default class UpdateDraftReportService {
     })
   }
 
-  public async updateAgencyId(agencyId: string, username: string, bookingId: number): Promise<void> {
-    logger.info(`username: ${username} updating agencyId for booking: ${bookingId} to ${agencyId}`)
-    await this.draftReportClient.updateAgencyId(agencyId, username, bookingId)
+  public async updateAgencyId(agencyId: string, username: string, prisonNumber: string): Promise<void> {
+    logger.info(`username: ${username} updating agencyId for prisoner: ${prisonNumber} to ${agencyId}`)
+    await this.draftReportClient.updateAgencyId(agencyId, username, prisonNumber)
   }
 
   public async updateLocationId(reportId, incidentDateValue, formValue) {

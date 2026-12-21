@@ -19,6 +19,7 @@ const draftReportService = new DraftReportService(
   null,
   null,
   null,
+  null,
 ) as jest.Mocked<DraftReportService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
@@ -43,7 +44,6 @@ describe('staff involved page', () => {
       { name: 'User bob', email: 'bob@justice.gov.uk' } as StaffDetails,
     ])
     draftReportService.getCurrentDraft.mockResolvedValue({ form: {}, incidentDate: new Date().toISOString() })
-    draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
     return request(app)
       .get(paths.staffInvolved(REPORT_ID))
       .expect('Content-Type', /html/)
@@ -81,9 +81,8 @@ describe('staff involved page', () => {
     draftReportService.getCurrentDraft.mockResolvedValue({
       form: {},
       incidentDate: subDays(subWeeks(new Date(), 14), 1),
+      locked: true,
     })
-
-    draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(false)
 
     return request(app)
       .get(paths.staffInvolved(REPORT_ID))
