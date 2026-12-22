@@ -38,21 +38,21 @@ describe('/report-may-already-exist', () => {
   describe('GET', () => {
     it('should get offender name', () => {
       return request(app)
-        .get('/report/2/report-may-already-exist')
+        .get('/report/A1234AA/report-may-already-exist')
         .expect('Content-Type', /html/)
         .expect(() => {
           expect(offenderService.getOffenderDetails).toHaveBeenCalledTimes(1)
-          expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(2, user)
+          expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('A1234AA', user)
         })
     })
 
     it('should get current draft report', () => {
       return request(app)
-        .get('/report/3/report-may-already-exist')
+        .get('/report/A1234AA/report-may-already-exist')
         .expect('Content-Type', /html/)
         .expect(() => {
           expect(draftReportService.getCurrentDraft).toHaveBeenCalledTimes(1)
-          expect(draftReportService.getCurrentDraft).toHaveBeenCalledWith('user1', 3)
+          expect(draftReportService.getCurrentDraft).toHaveBeenCalledWith('user1', 'A1234AA')
         })
     })
 
@@ -66,43 +66,48 @@ describe('/report-may-already-exist', () => {
         draftReportService.getCurrentDraft.mockResolvedValue({ id: 1, incidentDate: '2026-12-01T10:00:00' })
         draftReportService.getPotentialDuplicates.mockResolvedValue([])
 
-        await request(app).get('/report/3/report-may-already-exist').expect(200)
+        await request(app).get('/report/A1234AA/report-may-already-exist').expect(200)
 
-        expect(draftReportService.getPotentialDuplicates).toHaveBeenCalledWith(3, expect.anything(), user, isRestricted)
+        expect(draftReportService.getPotentialDuplicates).toHaveBeenCalledWith(
+          'A1234AA',
+          expect.anything(),
+          user,
+          isRestricted,
+        )
       },
     )
 
     it('should redirect if no current draft report', () => {
       draftReportService.getCurrentDraft.mockResolvedValue({ id: null })
       return request(app)
-        .get('/report/3/report-may-already-exist')
+        .get('/report/A1234AA/report-may-already-exist')
         .expect(302)
-        .expect('Location', '/report/3/report-has-been-deleted')
+        .expect('Location', '/report/A1234AA/report-has-been-deleted')
     })
   })
 
   describe('POST', () => {
     it('should redirect to same page as user not selected either radio', () => {
       return request(app)
-        .post('/report/1/report-may-already-exist')
+        .post('/report/A1234AA/report-may-already-exist')
         .send({ cancelReport: undefined })
         .expect(302)
-        .expect('Location', '/report/1/report-may-already-exist')
+        .expect('Location', '/report/A1234AA/report-may-already-exist')
     })
     it('should redirect to report-cancelled', () => {
       return request(app)
-        .post('/report/1/report-may-already-exist')
+        .post('/report/A1234AA/report-may-already-exist')
         .send({ cancelReport: 'true' })
         .expect(302)
-        .expect('Location', '/report/1/report-cancelled')
+        .expect('Location', '/report/A1234AA/report-cancelled')
     })
 
     it('should redirect to tasklist as user did not select save-and-continue button', () => {
       return request(app)
-        .post('/report/1/report-may-already-exist')
+        .post('/report/A1234AA/report-may-already-exist')
         .send({ cancelReport: 'false' })
         .expect(302)
-        .expect('Location', '/report/1/report-use-of-force')
+        .expect('Location', '/report/A1234AA/report-use-of-force')
     })
   })
 })

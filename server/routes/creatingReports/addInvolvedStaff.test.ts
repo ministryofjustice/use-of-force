@@ -24,7 +24,7 @@ const draftReportService = new DraftReportService(
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
 
-const REPORT_ID = -19
+const PRISON_NUMBER = 'A1234AA'
 
 let app
 const flash = jest.fn()
@@ -45,7 +45,7 @@ describe('staff involved page', () => {
     ])
     draftReportService.getCurrentDraft.mockResolvedValue({ form: {}, incidentDate: new Date().toISOString() })
     return request(app)
-      .get(paths.staffInvolved(REPORT_ID))
+      .get(paths.staffInvolved('A1234AA'))
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Staff involved in use of force')
@@ -54,7 +54,7 @@ describe('staff involved page', () => {
         expect(draftReportService.getInvolvedStaffWithPrisons).toHaveBeenCalledWith(
           'user1-system-token',
           'user1',
-          REPORT_ID,
+          PRISON_NUMBER,
         )
         expect(res.text).toContain('Save')
         expect(res.text).not.toContain('You can not edit or submit this report. The incident date is over 13 weeks ago')
@@ -71,7 +71,7 @@ describe('staff involved page', () => {
       firstName: 'John',
       lastName: 'Smith',
       dateOfBirth: '1990-01-01',
-      bookingId: REPORT_ID,
+      bookingId: PRISON_NUMBER,
       agencyId: 'MDI',
       agencyDescription: 'Moorland (HMP & YOI)',
     })
@@ -85,7 +85,7 @@ describe('staff involved page', () => {
     })
 
     return request(app)
-      .get(paths.staffInvolved(REPORT_ID))
+      .get(paths.staffInvolved('A1234AA'))
       .expect('Content-Type', /html/)
       .expect((res: request.Response) => {
         expect(res.text).toContain('Staff involved')
@@ -96,7 +96,7 @@ describe('staff involved page', () => {
         expect(draftReportService.getInvolvedStaffWithPrisons).toHaveBeenCalledWith(
           'user1-system-token',
           'user1',
-          REPORT_ID,
+          PRISON_NUMBER,
         )
       })
   })
@@ -106,9 +106,9 @@ describe('staff involved page', () => {
       { name: 'User bob', email: 'bob@justice.gov.uk' } as StaffDetails,
     ])
     return request(app)
-      .post(paths.staffInvolved(REPORT_ID))
+      .post(paths.staffInvolved('A1234AA'))
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffInvolved(REPORT_ID))
+      .expect('Location', paths.staffInvolved('A1234AA'))
   })
 
   test('POST no more staff to add, triggers redirect', () => {
@@ -116,12 +116,12 @@ describe('staff involved page', () => {
       { name: 'User bob', email: 'bob@justice.gov.uk' } as StaffDetails,
     ])
     return request(app)
-      .post(paths.staffInvolved(REPORT_ID))
+      .post(paths.staffInvolved('A1234AA'))
       .send({ addMore: 'no' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.whyWasUofApplied(REPORT_ID))
+      .expect('Location', paths.whyWasUofApplied('A1234AA'))
       .expect(() => {
-        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, REPORT_ID)
+        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, PRISON_NUMBER)
       })
   })
 
@@ -130,12 +130,12 @@ describe('staff involved page', () => {
       { name: 'User bob', email: 'bob@justice.gov.uk' } as StaffDetails,
     ])
     return request(app)
-      .post(paths.staffInvolved(REPORT_ID))
+      .post(paths.staffInvolved('A1234AA'))
       .send({ addMore: 'no', submitType: 'save-and-return' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.reportUseOfForce(REPORT_ID))
+      .expect('Location', paths.reportUseOfForce('A1234AA'))
       .expect(() => {
-        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, REPORT_ID)
+        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, PRISON_NUMBER)
       })
   })
 
@@ -145,12 +145,12 @@ describe('staff involved page', () => {
     ])
     draftReportService.isDraftComplete.mockResolvedValue(true)
     return request(app)
-      .post(paths.staffInvolved(REPORT_ID))
+      .post(paths.staffInvolved('A1234AA'))
       .send({ addMore: 'no', submitType: 'save-and-continue' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.checkYourAnswers(REPORT_ID))
+      .expect('Location', paths.checkYourAnswers('A1234AA'))
       .expect(() => {
-        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, REPORT_ID)
+        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, PRISON_NUMBER)
       })
   })
 
@@ -159,10 +159,10 @@ describe('staff involved page', () => {
       { name: 'User bob', email: 'bob@justice.gov.uk' } as StaffDetails,
     ])
     return request(app)
-      .post(paths.staffInvolved(REPORT_ID))
+      .post(paths.staffInvolved('A1234AA'))
       .send({ addMore: 'yes' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffMemberName(REPORT_ID))
+      .expect('Location', paths.staffMemberName('A1234AA'))
   })
 })
 
@@ -170,7 +170,7 @@ describe('delete staff page', () => {
   test('GET should display content and staff to delete', () => {
     draftReportService.getInvolvedStaff.mockResolvedValue([{ username: 'USER-1', name: 'BOB SMITH' }])
     return request(app)
-      .get(paths.deleteStaffMember(REPORT_ID, `USER-1`))
+      .get(paths.deleteStaffMember('A1234AA', `USER-1`))
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Are you sure you want to delete Bob Smith?')
@@ -179,17 +179,17 @@ describe('delete staff page', () => {
 
   test('POST requires confirmation option to be selected', () => {
     return request(app)
-      .post(paths.deleteStaffMember(REPORT_ID, `USER-1`))
+      .post(paths.deleteStaffMember('A1234AA', `USER-1`))
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', `/report/${REPORT_ID}/delete-staff-member/USER-1`)
+      .expect('Location', `/report/A1234AA/delete-staff-member/USER-1`)
   })
 
   test('POST selecting do not delete, triggers redirect', () => {
     return request(app)
-      .post(paths.deleteStaffMember(REPORT_ID, `USER-1`))
+      .post(paths.deleteStaffMember('A1234AA', `USER-1`))
       .send({ confirm: 'no' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffInvolved(REPORT_ID))
+      .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
         expect(draftReportService.deleteInvolvedStaff).not.toHaveBeenCalled()
       })
@@ -197,12 +197,12 @@ describe('delete staff page', () => {
 
   test('POST selecting do not delete, triggers redirect', () => {
     return request(app)
-      .post(paths.deleteStaffMember(REPORT_ID, `USER-1`))
+      .post(paths.deleteStaffMember('A1234AA', `USER-1`))
       .send({ confirm: 'yes' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffInvolved(REPORT_ID))
+      .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
-        expect(draftReportService.deleteInvolvedStaff).toHaveBeenCalledWith(user, REPORT_ID, 'USER-1')
+        expect(draftReportService.deleteInvolvedStaff).toHaveBeenCalledWith(user, PRISON_NUMBER, 'USER-1')
       })
   })
 })
@@ -210,7 +210,7 @@ describe('delete staff page', () => {
 describe('submit staff', () => {
   test('GET should display title', () => {
     return request(app)
-      .get(paths.staffMemberName(REPORT_ID))
+      .get(paths.staffMemberName('A1234AA'))
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('What is the staff member&#39;s name?')
@@ -219,72 +219,72 @@ describe('submit staff', () => {
 
   test('POST requires name specifying. First and last names missing', () => {
     return request(app)
-      .post(paths.staffMemberName(REPORT_ID))
+      .post(paths.staffMemberName('A1234AA'))
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffMemberName(REPORT_ID))
+      .expect('Location', paths.staffMemberName('A1234AA'))
   })
 
   test('POST requires name specifying. First name missing', () => {
     return request(app)
-      .post(paths.staffMemberName(REPORT_ID))
+      .post(paths.staffMemberName('A1234AA'))
       .send({ lastName: 'Jones' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffMemberName(REPORT_ID))
+      .expect('Location', paths.staffMemberName('A1234AA'))
   })
 
   test('POST requires name specifying. Last name missing', () => {
     return request(app)
-      .post(paths.staffMemberName(REPORT_ID))
+      .post(paths.staffMemberName('A1234AA'))
       .send({ firstName: 'Jo' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffMemberName(REPORT_ID))
+      .expect('Location', paths.staffMemberName('A1234AA'))
   })
 
   test('POST staff added successfully', () => {
     draftReportService.addDraftStaffByName.mockResolvedValue(AddStaffResult.SUCCESS)
     return request(app)
-      .post(paths.staffMemberName(REPORT_ID))
+      .post(paths.staffMemberName('A1234AA'))
       .send({ firstName: 'Jo', lastName: 'Jones' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffInvolved(REPORT_ID))
+      .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
-        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, REPORT_ID, 'Jo', 'Jones')
+        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, PRISON_NUMBER, 'Jo', 'Jones')
       })
   })
 
   test('POST staff added when unverified', () => {
     draftReportService.addDraftStaffByName.mockResolvedValue(AddStaffResult.SUCCESS_UNVERIFIED)
     return request(app)
-      .post(paths.staffMemberName(REPORT_ID))
+      .post(paths.staffMemberName('A1234AA'))
       .send({ firstName: 'Jo', lastName: 'Jones' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffInvolved(REPORT_ID))
+      .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
-        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, REPORT_ID, 'Jo', 'Jones')
+        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, PRISON_NUMBER, 'Jo', 'Jones')
       })
   })
 
   test('POST we do not handle when staff already added to report', () => {
     draftReportService.addDraftStaffByName.mockResolvedValue(AddStaffResult.ALREADY_EXISTS)
     return request(app)
-      .post(paths.staffMemberName(REPORT_ID))
+      .post(paths.staffMemberName('A1234AA'))
       .send({ firstName: 'Jo', lastName: 'Jones' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffInvolved(REPORT_ID))
+      .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
-        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, REPORT_ID, 'Jo', 'Jones')
+        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, PRISON_NUMBER, 'Jo', 'Jones')
       })
   })
 
   test('POST staff not added as missing user', () => {
     draftReportService.addDraftStaffByName.mockResolvedValue(AddStaffResult.MISSING)
     return request(app)
-      .post(paths.staffMemberName(REPORT_ID))
+      .post(paths.staffMemberName('A1234AA'))
       .send({ firstName: 'Jo', lastName: 'Jones' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffNotFound(REPORT_ID))
+      .expect('Location', paths.staffNotFound('A1234AA'))
       .expect(() => {
-        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, REPORT_ID, 'Jo', 'Jones')
+        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, PRISON_NUMBER, 'Jo', 'Jones')
       })
   })
 })
@@ -296,7 +296,7 @@ describe('multiple results', () => {
     draftReportService.findUsers.mockResolvedValue([])
     draftReportService.getCurrentDraft.mockResolvedValue({ agencyId: 'MDI' })
     return request(app)
-      .get(paths.selectStaffMember(REPORT_ID))
+      .get(paths.selectStaffMember('A1234AA'))
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('There is more than 1 person with that name')
@@ -305,20 +305,20 @@ describe('multiple results', () => {
   })
   test('POST requires staff member to be selected', () => {
     return request(app)
-      .post(paths.selectStaffMember(REPORT_ID))
+      .post(paths.selectStaffMember('A1234AA'))
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.selectStaffMember(REPORT_ID))
+      .expect('Location', paths.selectStaffMember('A1234AA'))
   })
 
   test('POST selecting staff member, triggers redirect', () => {
     draftReportService.addDraftStaffByUsername.mockResolvedValue(AddStaffResult.SUCCESS)
     return request(app)
-      .post(paths.selectStaffMember(REPORT_ID))
+      .post(paths.selectStaffMember('A1234AA'))
       .send({ selectedStaffUsername: 'USER-2', firstName: 'BOB', lastName: 'Smith' })
       .expect('Content-Type', /text\/plain/)
-      .expect('Location', paths.staffInvolved(REPORT_ID))
+      .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
-        expect(draftReportService.addDraftStaffByUsername).toHaveBeenCalledWith(user, REPORT_ID, 'USER-2')
+        expect(draftReportService.addDraftStaffByUsername).toHaveBeenCalledWith(user, PRISON_NUMBER, 'USER-2')
       })
   })
 })

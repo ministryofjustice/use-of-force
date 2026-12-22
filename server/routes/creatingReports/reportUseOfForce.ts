@@ -10,10 +10,10 @@ export default class ReportUseOfForceRoutes {
   ) {}
 
   public view = async (req, res) => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const { form = {}, incidentDate } = await this.draftReportService.getCurrentEditableDraft(
       req.user.username,
-      bookingId,
+      prisonNumber,
     )
 
     let submissionAllowed = true
@@ -23,11 +23,11 @@ export default class ReportUseOfForceRoutes {
     }
 
     const status = this.draftReportService.getReportStatus(form)
-    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
+    const offenderDetail = await this.offenderService.getOffenderDetails(prisonNumber, res.locals.user)
     const { displayName, offenderNo, dateOfBirth } = offenderDetail
     res.render('pages/report-use-of-force', {
       data: { ...res.locals.formObject, offenderDetail, displayName, offenderNo, dateOfBirth },
-      bookingId: Number(req.params.bookingId),
+      prisonNumber: req.params.prisonNumber,
       status,
       renderViewMode: !submissionAllowed,
     })

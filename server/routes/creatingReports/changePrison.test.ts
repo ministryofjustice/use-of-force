@@ -44,7 +44,7 @@ afterEach(() => {
 describe('GET /prison-of-incident', () => {
   test('should render content', () => {
     return request(app)
-      .get(`/report/-19/prison-of-incident`)
+      .get(`/report/A1234AA/prison-of-incident`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('What prison did the use of force take place in?')
@@ -55,33 +55,33 @@ describe('GET /prison-of-incident', () => {
 describe('POST /prison-of-incident', () => {
   it('should redirect to incident-details page', () => {
     return request(app)
-      .post('/report/-19/prison-of-incident')
+      .post('/report/A1234AA/prison-of-incident')
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
-      .expect('Location', '/report/-19/incident-details')
+      .expect('Location', '/report/A1234AA/incident-details')
   })
 
   it('Not selecting a prison but selecting Continue should redirect to current page', () => {
     return request(app)
-      .post('/report/-19/prison-of-incident')
+      .post('/report/A1234AA/prison-of-incident')
       .send({ submit: 'save-and-continue' })
       .expect(302)
-      .expect('Location', '/report/-19/prison-of-incident')
+      .expect('Location', '/report/A1234AA/prison-of-incident')
   })
 
   it('Selecting a prison followed by Continue should call the location service', () => {
     return request(app)
-      .post('/report/-19/prison-of-incident')
+      .post('/report/A1234AA/prison-of-incident')
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
       .expect(() => {
-        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', -19)
+        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA')
       })
   })
 
   it('Cancel should not call the location service', () => {
     return request(app)
-      .post('/report/-19/prison-of-incident')
+      .post('/report/A1234AA/prison-of-incident')
       .send({ agencyId: 'MDI', submit: 'cancel' })
       .expect(302)
       .expect(() => {
@@ -93,10 +93,10 @@ describe('POST /prison-of-incident', () => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: 1, agencyId: 'MDI' })
 
     return request(app)
-      .post('/report/-19/prison-of-incident')
+      .post('/report/A1234AA/prison-of-incident')
       .send({ submit: 'cancel' })
       .expect(302)
-      .expect('Location', '/report/-19/incident-details')
+      .expect('Location', '/report/A1234AA/incident-details')
   })
 
   it.each([undefined, null, 'TRN', 'OUT'])(
@@ -105,10 +105,10 @@ describe('POST /prison-of-incident', () => {
       draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: 1, agencyId })
 
       return request(app)
-        .post('/report/-19/prison-of-incident')
+        .post('/report/A1234AA/prison-of-incident')
         .send({ submit: 'cancel' })
         .expect(302)
-        .expect('Location', '/report/-19/report-use-of-force')
+        .expect('Location', '/report/A1234AA/report-use-of-force')
     },
   )
 
@@ -121,18 +121,18 @@ describe('POST /prison-of-incident', () => {
     })
 
     await request(app)
-      .post('/report/-19/prison-of-incident')
+      .post('/report/A1234AA/prison-of-incident')
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
 
-    expect(draftReportService.process).toHaveBeenCalledWith(user, -19, 'incidentDetails', saved, null)
+    expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'incidentDetails', saved, null)
   })
 
   it('Should process user input', () => {
     flash.mockReturnValue([{ plannedUseOfForce: true, authorisedBy: 'the authoriser' }])
 
     return request(app)
-      .post('/report/-19/prison-of-incident')
+      .post('/report/A1234AA/prison-of-incident')
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
       .expect(() => {
@@ -148,12 +148,12 @@ describe('POST /prison-of-incident', () => {
             userUuid: '11111111-1111-1111-1111-111111111111',
             username: 'user1',
           },
-          -19,
+          'A1234AA',
           'incidentDetails',
           { authorisedBy: 'the authoriser', plannedUseOfForce: true, witnesses: undefined },
           null,
         )
-        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', -19)
+        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA')
         expect(flash).toHaveBeenCalledTimes(1)
       })
   })

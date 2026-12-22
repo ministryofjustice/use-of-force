@@ -18,18 +18,18 @@ export default class CheckAnswerRoutes {
 
   public view = async (req: Request, res: Response): Promise<void> => {
     const token = await this.authService.getSystemClientToken(res.locals.user.username)
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const {
       id,
       form = {},
       incidentDate,
       agencyId: prisonId,
       locked,
-    } = await this.draftReportService.getCurrentDraft(req.user.username, parseInt(bookingId, 10))
+    } = await this.draftReportService.getCurrentDraft(req.user.username, prisonNumber)
 
     if (locked) {
       // A locked report can no longer be submitted.
-      return res.redirect(`/report/${bookingId}/report-use-of-force`)
+      return res.redirect(`/report/${prisonNumber}/report-use-of-force`)
     }
 
     // At this point the reportStatus may be 'incomplete' (because of the validation rules) if only the nomis locationId is present.
@@ -57,18 +57,14 @@ export default class CheckAnswerRoutes {
 
     if (!prisonId) {
       // The prison is not filled in for the user when the prisoner's current prison is hidden from them
-      return res.redirect(`/report/${bookingId}/prison-of-incident`)
+      return res.redirect(`/report/${prisonNumber}/prison-of-incident`)
     }
 
-    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
+    const offenderDetail = await this.offenderService.getOffenderDetails(prisonNumber, res.locals.user)
 
     const locationDescription = await this.locationService.getLocation(token, form.incidentDetails.incidentLocationId)
 
-    const draftInvolvedStaff = await this.draftReportService.getInvolvedStaff(
-      token,
-      req.user.username,
-      parseInt(bookingId, 10),
-    )
+    const draftInvolvedStaff = await this.draftReportService.getInvolvedStaff(token, req.user.username, prisonNumber)
 
     const involvedStaff = draftInvolvedStaff.map(staff => ({
       name: properCaseFullName(staff.name),
@@ -79,17 +75,17 @@ export default class CheckAnswerRoutes {
 
     const summary = reportSummary(form, offenderDetail, prison, locationDescription, involvedStaff, incidentDate)
 
-    return res.render('pages/check-your-answers', { data: { summary, offenderDetail }, bookingId })
+    return res.render('pages/check-your-answers', { data: { summary, offenderDetail }, prisonNumber })
   }
 
   public submit = async (req: Request, res: Response): Promise<void> => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
 
-    if (!(await this.draftReportService.isDraftComplete(req.user.username, parseInt(bookingId, 10)))) {
+    if (!(await this.draftReportService.isDraftComplete(req.user.username, prisonNumber))) {
       throw new Error('Report is not complete')
     }
 
-    const reportId = await this.draftReportService.submit(res.locals.user, parseInt(bookingId, 10))
+    const reportId = await this.draftReportService.submit(res.locals.user, prisonNumber)
     const location = reportId ? `/${reportId}/report-sent` : `/`
     return res.redirect(location)
   }

@@ -10,7 +10,7 @@
   <div class="govuk-grid-column-full govuk-!-margin-bottom-9 ">
     <h1 class="govuk-heading-xl"> {{pageTitle}} </h1>
     {{
-      reportDetail.detail(data.summary, bookingId, null, user, prison)
+      reportDetail.detail(data.summary, prisonNumber, null, user, prison)
     }}
   </div>
 
@@ -31,7 +31,7 @@
       }}
 
       <div>
-        <a href="/report/{{ bookingId }}/report-use-of-force" class="govuk-link govuk-link--no-visited-state" data-qa="return-to-tasklist">Save and complete later</a>
+        <a href="/report/{{ prisonNumber }}/report-use-of-force" class="govuk-link govuk-link--no-visited-state" data-qa="return-to-tasklist">Save and complete later</a>
       </div> 
     </form>
   </div>

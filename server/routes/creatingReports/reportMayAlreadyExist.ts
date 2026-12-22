@@ -12,21 +12,18 @@ export default class ReportMayAlreadyExistRoutes {
   ) {}
 
   public view: RequestHandler = async (req: Request, res: Response): Promise<void> => {
-    const { bookingId } = req.params
-    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
+    const { prisonNumber } = req.params
+    const offenderDetail = await this.offenderService.getOffenderDetails(prisonNumber, res.locals.user)
     const { displayName: offenderName } = offenderDetail
 
-    const { id: formId, incidentDate } = await this.draftReportService.getCurrentDraft(
-      req.user.username,
-      Number(bookingId),
-    )
+    const { id: formId, incidentDate } = await this.draftReportService.getCurrentDraft(req.user.username, prisonNumber)
 
     if (!formId) {
-      return res.redirect(`/report/${bookingId}/report-has-been-deleted`)
+      return res.redirect(`/report/${prisonNumber}/report-has-been-deleted`)
     }
 
     const reports = await this.draftReportService.getPotentialDuplicates(
-      parseInt(bookingId, 10),
+      prisonNumber,
       moment(incidentDate),
       res.locals.user,
       Boolean(offenderDetail.isRestricted),
@@ -35,7 +32,7 @@ export default class ReportMayAlreadyExistRoutes {
     const data = {
       offenderName,
       reports,
-      bookingId,
+      prisonNumber,
       offenderDetail,
       errors: req.flash('errors'),
     }
@@ -45,7 +42,7 @@ export default class ReportMayAlreadyExistRoutes {
 
   public submit: RequestHandler = async (req: Request, res: Response) => {
     const { cancelReport } = req.body
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const { submission } = req.query
 
     if (!cancelReport) {
@@ -57,12 +54,12 @@ export default class ReportMayAlreadyExistRoutes {
     }
 
     if (cancelReport === 'true') {
-      await this.draftReportService.deleteReport(res.locals.user.username, Number(bookingId))
+      await this.draftReportService.deleteReport(res.locals.user.username, prisonNumber)
 
-      return res.redirect(`/report/${bookingId}/report-cancelled`)
+      return res.redirect(`/report/${prisonNumber}/report-cancelled`)
     }
     const nextPath = submission === 'save-and-continue' ? 'staff-involved' : 'report-use-of-force'
 
-    return res.redirect(`/report/${bookingId}/${nextPath}`)
+    return res.redirect(`/report/${prisonNumber}/${nextPath}`)
   }
 }
