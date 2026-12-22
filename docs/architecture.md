@@ -41,7 +41,6 @@ flowchart TB
         users["manage-users-api<br/>staff lookup + email"]
         search["prisoner-search-api"]
         locations["locations-inside-prison-api"]
-        mapping["nomis-mapping-api<br/>NOMIS id to DPS UUID"]
         components["frontend-components<br/>shared header/footer"]
     end
 
@@ -60,7 +59,6 @@ flowchart TB
     app --> users
     app --> search
     app --> locations
-    app --> mapping
     app --> components
     app --> insights
     job --> db

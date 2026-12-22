@@ -1,6 +1,5 @@
 import { Request, Response } from 'express'
 import LocationService from '../../services/locationService'
-import NomisMappingService from '../../services/nomisMappingService'
 import OffenderService from '../../services/offenderService'
 import DraftReportService from '../../services/drafts/draftReportService'
 import { properCaseFullName } from '../../utils/utils'
@@ -13,14 +12,12 @@ export default class CheckAnswerRoutes {
     private readonly offenderService: OffenderService,
     private readonly authService: AuthService,
     private readonly locationService: LocationService,
-    private readonly nomisMappingService: NomisMappingService,
   ) {}
 
   public view = async (req: Request, res: Response): Promise<void> => {
     const token = await this.authService.getSystemClientToken(res.locals.user.username)
     const { bookingId } = req.params
     const {
-      id,
       form = {},
       incidentDate,
       agencyId: prisonId,
@@ -35,22 +32,6 @@ export default class CheckAnswerRoutes {
     if (!isWithinSubmissionWindow) {
       // User should not be on this page if form is not complete.
       return res.redirect(`/report/${bookingId}/report-use-of-force`)
-    }
-
-    // At this point the reportStatus may be 'incomplete' (because of the validation rules) if only the nomis locationId is present.
-    // This scenario would occur where a user is already at /check-your-answers when the new code to use incidentLocationId is deployed
-    // To pass validation we need the equivalent dpsLocationId persisted to the db as incidentLocationId.
-    // The following 'if-block' does that.
-
-    if (form.incidentDetails?.locationId && !form.incidentDetails?.incidentLocationId) {
-      const { dpsLocationId } = await this.nomisMappingService.getDpsLocationDetailsHavingCorrespondingNomisLocationId(
-        token,
-        form.incidentDetails.locationId,
-      )
-
-      form.incidentDetails.incidentLocationId = dpsLocationId
-
-      await this.draftReportService.updateLocationId(id, incidentDate, form)
     }
 
     const { complete } = this.draftReportService.getReportStatus(form)
