@@ -200,3 +200,42 @@ describe('when the current draft is locked', () => {
     )
   })
 })
+
+describe('when another request starts the draft at the same time', () => {
+  const uniqueViolation = Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' })
+  const formObject = { plannedUseOfForce: true }
+
+  beforeEach(() => {
+    draftReportClient.get.mockResolvedValueOnce({}).mockResolvedValueOnce({ id: 2, form: {} })
+  })
+
+  test('saves into the draft the other request started', async () => {
+    draftReportClient.create.mockRejectedValueOnce(uniqueViolation)
+
+    await service.process(currentUser, 1, 'AA123ABC', 'incidentDetails', formObject, incidentDate)
+
+    expect(draftReportClient.create).toHaveBeenCalledTimes(1)
+    expect(incidentClient.update).toHaveBeenCalledWith(2, incidentDate, { incidentDetails: formObject })
+  })
+
+  test('tries again only once', async () => {
+    draftReportClient.get.mockReset().mockResolvedValue({})
+    draftReportClient.create.mockRejectedValue(uniqueViolation)
+
+    await expect(service.process(currentUser, 1, 'AA123ABC', 'incidentDetails', formObject, incidentDate)).rejects.toBe(
+      uniqueViolation,
+    )
+    expect(draftReportClient.create).toHaveBeenCalledTimes(2)
+  })
+
+  test('does not try again after any other error', async () => {
+    const otherError = Object.assign(new Error('connection lost'), { code: '08006' })
+    draftReportClient.create.mockRejectedValueOnce(otherError)
+
+    await expect(service.process(currentUser, 1, 'AA123ABC', 'incidentDetails', formObject, incidentDate)).rejects.toBe(
+      otherError,
+    )
+    expect(draftReportClient.create).toHaveBeenCalledTimes(1)
+    expect(incidentClient.update).not.toHaveBeenCalled()
+  })
+})
