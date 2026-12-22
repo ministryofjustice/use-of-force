@@ -55,7 +55,7 @@ context('Submitting duplicate report', () => {
   }
 
   const createNewReport = directionFollowingSave => {
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const incidentDetailsPage = reportUseOfForcePage.startNewForm()
     incidentDetailsPage.incidentDate.date().type(`${day}/${month}/${year}{esc}`)
     incidentDetailsPage.incidentDate.hour().type('09')

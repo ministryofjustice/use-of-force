@@ -20,7 +20,7 @@ context('Report use of force page', () => {
   it('Progress of report is tracked as parts are filled in', () => {
     cy.login()
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     reportUseOfForcePage.bannerOffenderName().contains('Smith, Norman')
     reportUseOfForcePage.dob().contains('26/12/2000')
     reportUseOfForcePage.nomisId().contains('A1234AC')
@@ -56,7 +56,7 @@ context('Report use of force page', () => {
     evidencePage.fillForm()
     evidencePage.save()
 
-    const reportUseOfForcePageAfterAllPartsComplete = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePageAfterAllPartsComplete = ReportUseOfForcePage.visit(offender.offenderNo)
     reportUseOfForcePageAfterAllPartsComplete.checkAllPartsComplete()
     reportUseOfForcePageAfterAllPartsComplete.checkYourAnswersLink().should('exist')
   })
@@ -64,7 +64,7 @@ context('Report use of force page', () => {
   it('Selecting use of force reasons but no uof details marks uof details as incomplete', () => {
     cy.login()
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     reportUseOfForcePage.checkNoPartsComplete()
 
     const selectUofReasonsPage = reportUseOfForcePage.goToSelectUofReasonsPage()

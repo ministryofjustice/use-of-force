@@ -28,7 +28,7 @@ context('Submit the incident report', () => {
   it('Submitting a form', () => {
     cy.login()
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const incidentDetailsPage = reportUseOfForcePage.startNewForm()
     incidentDetailsPage.fillForm()
 
@@ -126,7 +126,7 @@ context('Submit the incident report', () => {
       involvedStaff: [],
     })
 
-    let reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    let reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     let checkAnswersPage = reportUseOfForcePage.goToAnswerPage()
 
     checkAnswersPage.backToTasklist().click()
@@ -151,7 +151,7 @@ context('Submit the incident report', () => {
       involvedStaff: [],
     })
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const checkAnswersPage = reportUseOfForcePage.goToAnswerPage()
 
     checkAnswersPage.clickSubmit()

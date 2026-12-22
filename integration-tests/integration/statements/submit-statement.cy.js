@@ -89,7 +89,7 @@ context('Submit statement', () => {
       involvedStaff: [],
     })
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const checkAnswersPage = reportUseOfForcePage.goToAnswerPage()
 
     checkAnswersPage.clickSubmit()

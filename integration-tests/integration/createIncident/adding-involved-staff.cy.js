@@ -27,7 +27,7 @@ context('Adding involved staff', () => {
   })
 
   it('Adding and deleting staff', () => {
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     let staffInvolvedPage = reportUseOfForcePage.goToInvolvedStaffPage()
 
     staffInvolvedPage.presentStaff().then(staff => {
@@ -91,7 +91,7 @@ context('Adding involved staff', () => {
   })
 
   it('Only marked as complete after No more staff selected', () => {
-    let reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    let reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     let staffInvolvedPage = reportUseOfForcePage.goToInvolvedStaffPage()
 
     staffInvolvedPage.clickSaveAndReturn()
@@ -120,7 +120,7 @@ context('Adding involved staff', () => {
   })
 
   it('Adding missing staff member', () => {
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const staffInvolvedPage = reportUseOfForcePage.goToInvolvedStaffPage()
 
     staffInvolvedPage.addAStaffMember().click()
@@ -140,7 +140,7 @@ context('Adding involved staff', () => {
   })
 
   it('Multiple staff found', () => {
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     let staffInvolvedPage = reportUseOfForcePage.goToInvolvedStaffPage()
 
     staffInvolvedPage.addAStaffMember().click()

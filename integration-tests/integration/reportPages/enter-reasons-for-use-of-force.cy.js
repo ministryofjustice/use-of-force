@@ -25,7 +25,7 @@ context('Enter reasons for use of force', () => {
   it('single reason is saved correctly', () => {
     cy.login()
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const selectUofReasonsPage = reportUseOfForcePage.goToSelectUofReasonsPage()
     selectUofReasonsPage.checkReason('FIGHT_BETWEEN_PRISONERS')
     selectUofReasonsPage.clickSaveAndContinue()
@@ -44,7 +44,7 @@ context('Enter reasons for use of force', () => {
   it('multiple reasons saved correctly', () => {
     cy.login()
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const selectUofReasonsPage = reportUseOfForcePage.goToSelectUofReasonsPage()
     selectUofReasonsPage.checkReason('FIGHT_BETWEEN_PRISONERS')
     selectUofReasonsPage.checkReason('VERBAL_THREAT')
@@ -71,7 +71,7 @@ context('Enter reasons for use of force', () => {
   it('can go back and change primary reason', () => {
     cy.login()
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     {
       const selectUofReasonsPage = reportUseOfForcePage.goToSelectUofReasonsPage()
       selectUofReasonsPage.checkReason('FIGHT_BETWEEN_PRISONERS')
@@ -130,7 +130,7 @@ context('Enter reasons for use of force', () => {
       ],
     })
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const checkYourAnswerPage = reportUseOfForcePage.goToAnswerPage()
     checkYourAnswerPage.reasonsForUseOfForce().should('contain', 'Fight between prisoners')
     checkYourAnswerPage.primaryReasonForUseOfForce().should('not.exist')

@@ -41,7 +41,7 @@
             <td class="govuk-table__cell govuk-!-padding-top-{{ 1 if report.status == 'IN_PROGRESS' else 3 }}">
               {% if report.status == 'IN_PROGRESS' %}
                 <a
-                  href="/report/{{ report.bookingId }}/report-use-of-force"
+                  href="/report/{{ report.offenderNo }}/report-use-of-force"
                   role="button"
                   draggable="false"
                   class="govuk-button govuk-!-width-one-third govuk-button--secondary">

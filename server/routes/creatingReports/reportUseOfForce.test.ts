@@ -40,29 +40,29 @@ describe('GET /task-list', () => {
   it('should render page content for new report', () => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({})
     return request(app)
-      .get('/report/-35/report-use-of-force')
+      .get('/report/A1234AA/report-use-of-force')
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Report use of force')
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(-35, user)
+        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('A1234AA', user)
       })
   })
 
   it('should render page content for existing report', () => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1' })
     return request(app)
-      .get('/report/-35/report-use-of-force')
+      .get('/report/A1234AA/report-use-of-force')
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Report use of force')
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(-35, user)
+        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('A1234AA', user)
       })
   })
 
   it('shows the exit link', () => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1' })
     return request(app)
-      .get('/report/-35/report-use-of-force')
+      .get('/report/A1234AA/report-use-of-force')
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toMatch(/<a href=".*?" .*? data-qa="exit-to-dps-link">Exit to Digital Prison Services<\/a>/)
@@ -78,7 +78,7 @@ describe('GET /task-list', () => {
       offenderNo: 'A1234BC',
       dateOfBirth: '1990-01-01',
     })
-    const res = await request(app).get('/report/-35/report-use-of-force')
+    const res = await request(app).get('/report/A1234AA/report-use-of-force')
     expect(res.text).toContain('You can not edit or submit this report')
     expect(res.text).not.toContain('Check then send report')
     expect(res.text).toContain('Return to use of force incidents')
@@ -93,7 +93,7 @@ describe('GET /task-list', () => {
       offenderNo: 'A1234BC',
       dateOfBirth: '1990-01-01',
     })
-    const res = await request(app).get('/report/-35/report-use-of-force')
+    const res = await request(app).get('/report/A1234AA/report-use-of-force')
     expect(res.text).not.toContain('You can not edit or submit this report')
     expect(res.text).toContain('Check then send report')
     expect(res.text).toContain('Exit to Digital Prison Services')
@@ -108,7 +108,7 @@ describe('GET /task-list', () => {
       offenderNo: 'A1234BC',
       dateOfBirth: '1990-01-01',
     })
-    const res = await request(app).get('/report/-35/report-use-of-force')
+    const res = await request(app).get('/report/A1234AA/report-use-of-force')
     expect(res.text).not.toContain('You can not edit or submit this report')
     expect(res.text).toContain('Check then send report')
     expect(res.text).toContain('Exit to Digital Prison Services')
@@ -122,7 +122,7 @@ describe('GET /task-list', () => {
       offenderNo: 'A1234BC',
       dateOfBirth: '1990-01-01',
     })
-    const res = await request(app).get('/report/-35/report-use-of-force')
+    const res = await request(app).get('/report/A1234AA/report-use-of-force')
     expect(res.text).not.toContain('You can not edit or submit this report')
     expect(res.text).toContain('Check then send report')
     expect(res.text).toContain('Exit to Digital Prison Services')

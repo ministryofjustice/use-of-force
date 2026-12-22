@@ -48,7 +48,6 @@ describe('prisonerSearchService', () => {
       const results = await service.search(user, { prisonNumber: 'ABC123AA' })
       expect(results).toStrictEqual([
         {
-          bookingId: 1,
           name: 'Smith, John',
           prison: 'HMP Moorland',
           prisonNumber: 'AAA122AB',
@@ -69,8 +68,8 @@ describe('prisonerSearchService', () => {
       const results = await service.search(user, { lastName: 'Smith', agencyId: 'MDI' })
 
       expect(results).toStrictEqual([
-        { bookingId: 1, name: 'Smith, John', prison: 'HMP Moorland', prisonNumber: 'A1111AA' },
-        { bookingId: 2, name: 'Smith, Jim', prison: 'Restricted', prisonNumber: 'B2222BB' },
+        { name: 'Smith, John', prison: 'HMP Moorland', prisonNumber: 'A1111AA' },
+        { name: 'Smith, Jim', prison: 'Restricted', prisonNumber: 'B2222BB' },
       ])
       expect(highProfilePrisonerService.getRestrictedPrisonerNumbers).toHaveBeenCalledTimes(1)
       expect(highProfilePrisonerService.getRestrictedPrisonerNumbers).toHaveBeenCalledWith(prisoners, user)

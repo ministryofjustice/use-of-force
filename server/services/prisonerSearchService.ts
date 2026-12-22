@@ -56,7 +56,6 @@ export default class PrisonerSearchService {
       name: properCaseFullName(`${prisoner.lastName}, ${prisoner.firstName}`),
       prisonNumber: prisoner.prisonerNumber,
       prison: restrictedPrisonerNumbers.has(prisoner.prisonerNumber) ? RESTRICTED : prisonNameLookup(prisoner.prisonId),
-      bookingId: prisoner.bookingId,
     }))
   }
 

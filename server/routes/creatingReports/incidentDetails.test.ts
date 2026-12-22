@@ -75,7 +75,7 @@ describe('GET /section/form', () => {
     locationService.getLocation.mockResolvedValue('Some location')
 
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain(
@@ -104,7 +104,7 @@ describe('GET /section/form', () => {
     locationService.getLocation.mockResolvedValue('Some location')
 
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Save and continue')
@@ -125,7 +125,7 @@ describe('GET /section/form', () => {
     ])
 
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Enter or select a date')
@@ -141,7 +141,7 @@ describe('GET /section/form', () => {
     ])
 
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain(
@@ -158,7 +158,10 @@ describe('GET /section/form', () => {
       assignedLivingUnit: { agencyName: 'Restricted', description: 'Restricted' },
     })
 
-    await request(app).get(`/report/1/incident-details`).expect(302).expect('Location', '/report/1/prison-of-incident')
+    await request(app)
+      .get(`/report/A1234AA/incident-details`)
+      .expect(302)
+      .expect('Location', '/report/A1234AA/prison-of-incident')
 
     expect(locationService.getIncidentLocations).not.toHaveBeenCalled()
     expect(locationService.getPrisonById).not.toHaveBeenCalled()
@@ -173,7 +176,7 @@ describe('GET /section/form', () => {
       assignedLivingUnit: { agencyName: 'Restricted', description: 'Restricted' },
     })
 
-    const res = await request(app).get(`/report/1/incident-details`).expect(200)
+    const res = await request(app).get(`/report/A1234AA/incident-details`).expect(200)
 
     expect(res.text).toContain('Leeds prison')
     expect(res.text).toMatch(/data-qa="mini-profile-prison-name">Restricted</)
@@ -183,7 +186,7 @@ describe('GET /section/form', () => {
 
   test('should render Leeds prison', () => {
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Leeds prison')
@@ -193,11 +196,11 @@ describe('GET /section/form', () => {
   test('should render incident-details for existing report using system creds', () => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1' })
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Incident details')
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(1, user)
+        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('A1234AA', user)
       })
   })
 
@@ -205,7 +208,7 @@ describe('GET /section/form', () => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({ incidentDate: new Date().toISOString() })
     draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Incident details')
@@ -223,7 +226,7 @@ describe('GET /section/form', () => {
       },
     })
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Eric Bloodaxe')
@@ -242,7 +245,7 @@ describe('GET /section/form', () => {
       },
     })
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).not.toContain('Eric Bloodaxe')
@@ -252,7 +255,7 @@ describe('GET /section/form', () => {
   test('should render incident-details using locations for persisted agency if existing report', () => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1', agencyId: 'persisted-agency-id' })
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Incident details')
@@ -262,9 +265,9 @@ describe('GET /section/form', () => {
   test('should redirect to /prison-of-incident if agencyId is TRN', () => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1', agencyId: 'TRN' })
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect(302)
-      .expect('Location', '/report/1/prison-of-incident')
+      .expect('Location', '/report/A1234AA/prison-of-incident')
       .expect(() => {
         expect(locationService.getIncidentLocations).not.toHaveBeenCalled()
       })
@@ -273,9 +276,9 @@ describe('GET /section/form', () => {
   test('should redirect to /prison-of-incident if agencyId is OUT', () => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: '1', agencyId: 'OUT' })
     return request(app)
-      .get(`/report/1/incident-details`)
+      .get(`/report/A1234AA/incident-details`)
       .expect(302)
-      .expect('Location', '/report/1/prison-of-incident')
+      .expect('Location', '/report/A1234AA/prison-of-incident')
       .expect(() => {
         expect(locationService.getIncidentLocations).not.toHaveBeenCalled()
       })
@@ -287,7 +290,7 @@ describe('POST save and continue /section/form', () => {
     draftReportService.getPotentialDuplicates.mockResolvedValue([])
 
     return request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-continue',
         incidentDate: {
@@ -299,13 +302,13 @@ describe('POST save and continue /section/form', () => {
         witnesses: [{ name: 'User bob' }, { name: '' }],
       })
       .expect(302)
-      .expect('Location', '/report/1/staff-involved')
+      .expect('Location', '/report/A1234AA/staff-involved')
       .expect(() => {
         expect(flash).toHaveBeenCalledTimes(2)
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(
           user,
-          1,
+          'A1234AA',
           'incidentDetails',
           {
             incidentLocationId,
@@ -327,7 +330,7 @@ describe('POST save and continue /section/form', () => {
 
     draftReportService.getPotentialDuplicates.mockResolvedValue([reports])
     return request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-continue',
         incidentDate: {
@@ -338,12 +341,12 @@ describe('POST save and continue /section/form', () => {
         plannedUseOfForce: 'false',
       })
       .expect(302)
-      .expect('Location', '/report/1/report-may-already-exist?submission=save-and-continue')
+      .expect('Location', '/report/A1234AA/report-may-already-exist?submission=save-and-continue')
   })
 
   test('Submitting invalid update is not allowed and user redirected to same page', () =>
     request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-continue',
         incidentDate: {
@@ -354,7 +357,7 @@ describe('POST save and continue /section/form', () => {
         witnesses: [{ name: 'User bob' }, { name: '' }],
       })
       .expect(302)
-      .expect('Location', '/report/1/incident-details')
+      .expect('Location', '/report/A1234AA/incident-details')
       .expect(() => {
         expect(draftReportService.process).not.toHaveBeenCalled()
       }))
@@ -365,19 +368,19 @@ describe('POST save and return to tasklist', () => {
     offenderService.getOffenderDetails.mockResolvedValue({ isRestricted: true })
 
     await request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-return',
         incidentDate: { date: yesterday, time: { hour: '12', minute: '45' } },
       })
       .expect(302)
 
-    expect(draftReportService.getPotentialDuplicates).toHaveBeenCalledWith(1, expect.anything(), user, true)
+    expect(draftReportService.getPotentialDuplicates).toHaveBeenCalledWith('A1234AA', expect.anything(), user, true)
   })
 
   test('successfully submit valid update', () => {
     return request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-return',
         incidentDate: { date: yesterday, time: { hour: '12', minute: '45' } },
@@ -386,12 +389,12 @@ describe('POST save and return to tasklist', () => {
         witnesses: [{ name: 'User bob' }, { name: '' }],
       })
       .expect(302)
-      .expect('Location', '/report/1/report-use-of-force')
+      .expect('Location', '/report/A1234AA/report-use-of-force')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(
           user,
-          1,
+          'A1234AA',
           'incidentDetails',
           {
             incidentLocationId,
@@ -405,7 +408,7 @@ describe('POST save and return to tasklist', () => {
 
   test('successfully submit change prison', () => {
     return request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-change-prison',
         incidentDate: {
@@ -417,14 +420,14 @@ describe('POST save and return to tasklist', () => {
         witnesses: [{ name: 'User bob' }, { name: '' }],
       })
       .expect(302)
-      .expect('Location', '/report/1/prison-of-incident')
+      .expect('Location', '/report/A1234AA/prison-of-incident')
       .expect(() => {
         expect(flash).toHaveBeenCalledTimes(1)
         expect(draftReportService.getPotentialDuplicates).not.toHaveBeenCalled()
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(
           user,
-          1,
+          'A1234AA',
           'incidentDetails',
           {
             incidentLocationId,
@@ -438,7 +441,7 @@ describe('POST save and return to tasklist', () => {
 
   test('Submitting partial update is allowed', () => {
     return request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-return',
         incidentDate: {
@@ -449,12 +452,12 @@ describe('POST save and return to tasklist', () => {
         witnesses: [{ name: 'User bob' }, { name: '' }],
       })
       .expect(302)
-      .expect('Location', '/report/1/report-use-of-force')
+      .expect('Location', '/report/A1234AA/report-use-of-force')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(
           user,
-          1,
+          'A1234AA',
           'incidentDetails',
           {
             incidentLocationId,
@@ -467,19 +470,19 @@ describe('POST save and return to tasklist', () => {
 
   test('Submitting an update to a draft report without an incident date is allowed', () => {
     return request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-return',
         incidentLocationId,
         witnesses: [{ name: 'User bob' }, { name: '' }],
       })
       .expect(302)
-      .expect('Location', '/report/1/report-use-of-force')
+      .expect('Location', '/report/A1234AA/report-use-of-force')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(
           user,
-          1,
+          'A1234AA',
           'incidentDetails',
           {
             incidentLocationId,
@@ -492,7 +495,7 @@ describe('POST save and return to tasklist', () => {
 
   test('Submitting bad data is rejected', () =>
     request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-return',
         incidentDate: {
@@ -502,14 +505,14 @@ describe('POST save and return to tasklist', () => {
         witnesses: [{ name: '$% bob' }, { name: '' }],
       })
       .expect(302)
-      .expect('Location', `/report/1/incident-details`))
+      .expect('Location', `/report/A1234AA/incident-details`))
 })
 
 describe('POST save and return to check-your-answers', () => {
   test('aa successfully submit valid update', () => {
     draftReportService.isDraftComplete.mockResolvedValue(true)
     return request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-continue',
         incidentDate: { date: yesterday, time: { hour: '12', minute: '45' } },
@@ -519,12 +522,12 @@ describe('POST save and return to check-your-answers', () => {
         witnesses: [{ name: 'User bob' }, { name: '' }],
       })
       .expect(302)
-      .expect('Location', '/report/1/check-your-answers')
+      .expect('Location', '/report/A1234AA/check-your-answers')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(
           user,
-          1,
+          'A1234AA',
           'incidentDetails',
           {
             incidentLocationId,
@@ -540,14 +543,14 @@ describe('POST save and return to check-your-answers', () => {
   test('Submitting invalid update is not allowed', () => {
     draftReportService.isDraftComplete.mockResolvedValue(true)
     return request(app)
-      .post(`/report/1/incident-details`)
+      .post(`/report/A1234AA/incident-details`)
       .send({
         submitType: 'save-and-continue',
         incidentLocationId,
         witnesses: [{ name: 'User bob' }, { name: '' }],
       })
       .expect(302)
-      .expect('Location', '/report/1/incident-details')
+      .expect('Location', '/report/A1234AA/incident-details')
       .expect(() => {
         expect(draftReportService.process).not.toHaveBeenCalled()
       })

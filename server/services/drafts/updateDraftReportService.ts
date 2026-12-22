@@ -18,7 +18,6 @@ export default class UpdateDraftReportService {
 
   public async process(
     currentUser: LoggedInUser,
-    bookingId: number,
     prisonNumber: string,
     formName: string,
     updatedSection: unknown,
@@ -36,19 +35,19 @@ export default class UpdateDraftReportService {
       // locked draft is read only, so nothing is saved.
       if (formName !== 'incidentDetails') {
         logger.warn(
-          `Ignored a change to ${formName} on locked draft report ${formId} for user: ${currentUser.username} on booking: ${bookingId}`,
+          `Ignored a change to ${formName} on locked draft report ${formId} for user: ${currentUser.username} for prisoner: ${prisonNumber}`,
         )
         return null
       }
-      return this.startNewReport(bookingId, currentUser, incidentDate, { [formName]: updatedSection })
+      return this.startNewReport(prisonNumber, currentUser, incidentDate, { [formName]: updatedSection })
     }
 
     const updatedPayload = this.getUpdatedReport(existingReport, formName, updatedSection)
 
     if (updatedPayload || incidentDate) {
       return formId
-        ? this.updateReport(formId, bookingId, currentUser, incidentDate, updatedPayload || null)
-        : this.startNewReport(bookingId, currentUser, incidentDate, updatedPayload || {})
+        ? this.updateReport(formId, prisonNumber, currentUser, incidentDate, updatedPayload || null)
+        : this.startNewReport(prisonNumber, currentUser, incidentDate, updatedPayload || {})
     }
     return null
   }
@@ -69,20 +68,20 @@ export default class UpdateDraftReportService {
 
   private async updateReport(
     formId: number,
-    bookingId: number,
+    prisonNumber: string,
     currentUser: LoggedInUser,
     incidentDateValue,
     formValue,
   ): Promise<void> {
     const { username } = currentUser
     if (incidentDateValue || formValue) {
-      logger.info(`Updated report with id: ${formId} for user: ${username} on booking: ${bookingId}`)
+      logger.info(`Updated report with id: ${formId} for user: ${username} for prisoner: ${prisonNumber}`)
       await this.incidentClient.update(formId, incidentDateValue, formValue)
     }
   }
 
   private async startNewReport(
-    bookingId: number,
+    prisonNumber: string,
     currentUser: LoggedInUser,
     incidentDateValue,
     formObject,
@@ -90,14 +89,15 @@ export default class UpdateDraftReportService {
     const { username: userId, displayName: reporterName } = currentUser
     // The incident details page shows the prison saved here. For a restricted prisoner there is no agencyId, so it is
     // left empty and the user is asked which prison the incident happened in
-    const { offenderNo, agencyId } = await this.offenderService.getOffenderDetails(bookingId, currentUser)
+    // The report keeps the prisoner's latest booking, which is still used to number a user's reports for a booking.
+    const { offenderNo, agencyId, bookingId } = await this.offenderService.getOffenderDetails(prisonNumber, currentUser)
 
     return this.inTransaction(async client => {
       // A locked draft (past the submission window) would otherwise stay in progress alongside the new one
       const closedIds = await this.draftReportClient.closeLockedDrafts(userId, offenderNo, client)
       if (closedIds.length) {
         logger.info(
-          `Closed locked draft report(s) ${closedIds.join(', ')} for user: ${userId} on booking: ${bookingId}`,
+          `Closed locked draft report(s) ${closedIds.join(', ')} for user: ${userId} for prisoner: ${prisonNumber}`,
         )
       }
 
@@ -105,7 +105,7 @@ export default class UpdateDraftReportService {
         {
           userId,
           reporterName,
-          bookingId,
+          bookingId: bookingId ?? -1, // the column's default, for a prisoner with no booking
           agencyId: agencyId ?? null,
           offenderNo,
           incidentDate: incidentDateValue,
@@ -115,7 +115,7 @@ export default class UpdateDraftReportService {
       )
       await this.reportLogClient.create(client, userId, id)
 
-      logger.info(`Created new report with id: ${id} for user: ${userId} on booking: ${bookingId}`)
+      logger.info(`Created new report with id: ${id} for user: ${userId} for prisoner: ${prisonNumber}`)
     })
   }
 

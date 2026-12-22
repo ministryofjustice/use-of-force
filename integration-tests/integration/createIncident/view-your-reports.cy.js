@@ -32,7 +32,7 @@ context('A reporter views their report list', () => {
       ],
     })
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const incidentDetailsPage = reportUseOfForcePage.startNewForm()
     incidentDetailsPage.fillForm()
     incidentDetailsPage.save()
