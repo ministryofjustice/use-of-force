@@ -27,6 +27,10 @@ const auditConfig = (): AuditClientConfig => {
   }
 }
 
+// IR-2248: hides the photo, prison and cell of high-profile prisoners from users who do not have the prisoner's prison
+// in their caseloads. Needs ROLE_PERMISSIONS_API__HIGH_PROFILE_PRISONERS__RO on the system client.
+const highProfilePrisonersEnabled = get('FEATURE_FLAG_HIGH_PROFILE_PRISONERS_ENABLED', 'false') === 'true'
+
 export interface ApiConfig {
   url: string
   timeout:
@@ -155,6 +159,17 @@ export default {
       },
       agent: new AgentConfig(Number(get('HMPPS_AUTH_TIMEOUT_RESPONSE', 10000))),
     },
+    permissions: {
+      url: get('PERMISSIONS_API_URL', highProfilePrisonersEnabled ? 'http://localhost:8080' : '', {
+        requireInProduction: highProfilePrisonersEnabled,
+      }),
+      healthPath: '/health/ping',
+      timeout: {
+        response: Number(get('PERMISSIONS_API_TIMEOUT_RESPONSE', 5000)),
+        deadline: Number(get('PERMISSIONS_API_TIMEOUT_DEADLINE', 5000)),
+      },
+      agent: new AgentConfig(Number(get('PERMISSIONS_API_TIMEOUT_RESPONSE', 5000))),
+    },
     tokenVerification: {
       url: get('TOKENVERIFICATION_API_URL', 'http://localhost:8100', requiredInProduction),
       healthPath: '/health/ping',
@@ -194,6 +209,7 @@ export default {
   featureFlagOutageBannerEnabled: get('FEATURE_FLAG_OUTAGE_BANNER_ENABLED', 'false', requiredInProduction) === 'true',
   // IR-2145: lets coordinators record that a statement will not be given. Off until UCD have reviewed it.
   featureFlagNoStatementEnabled: get('FEATURE_FLAG_NO_STATEMENT_ENABLED', 'false') === 'true',
+  featureFlagHighProfilePrisonersEnabled: highProfilePrisonersEnabled,
   environmentName: get('ENVIRONMENT_NAME', ''),
   ingressUrl: get('INGRESS_URL', 'http://localhost:3000', requiredInProduction),
   featureFlagRemoveCellLocationAgencies: get('FEATURE_FLAG_REMOVE_CELL_LOCATION_AGENCIES', '').split(','),

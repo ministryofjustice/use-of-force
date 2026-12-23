@@ -13,8 +13,13 @@ export default function setUpHealthChecks(applicationInfo: ApplicationInfo): Rou
   const router = express.Router()
 
   const apiConfig = Object.entries(config.apis).filter(
-    ([, options]) =>
-      typeof options === 'object' && options !== null && typeof (options as Record<string, unknown>).url === 'string',
+    ([name, options]) =>
+      typeof options === 'object' &&
+      options !== null &&
+      typeof (options as Record<string, unknown>).url === 'string' &&
+      // /health decides whether pods are restarted. If the Permissions API is down the service keeps working and hides
+      // more details, so it must not be restarted.
+      name !== 'permissions',
   )
 
   const middleware = monitoringMiddleware({

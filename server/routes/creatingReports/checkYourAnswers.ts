@@ -60,7 +60,12 @@ export default class CheckAnswerRoutes {
       return res.redirect(`/`)
     }
 
-    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), req.user.username)
+    if (!prisonId) {
+      // The prison is not filled in for the user when the prisoner's current prison is hidden from them
+      return res.redirect(`/report/${bookingId}/prison-of-incident`)
+    }
+
+    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
 
     const locationDescription = await this.locationService.getLocation(token, form.incidentDetails.incidentLocationId)
 

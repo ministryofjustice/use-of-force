@@ -3,6 +3,7 @@ import { properCaseFullName } from '../utils/utils'
 import { PrisonRegisterClient, PrisonerSearchClient } from '../data'
 import type { PrisonerSearchApiPrisoner } from '../@types/prisonerSearchApi/prisonerSearchTypes'
 import AuthService from './authService'
+import HighProfilePrisonerService, { RESTRICTED, type UserWithCaseLoads } from './highProfilePrisonerService'
 
 export type Prison = {
   agencyId: string
@@ -24,6 +25,7 @@ export default class PrisonerSearchService {
     private readonly prisonerSearchClient: PrisonerSearchClient,
     private readonly prisonRegisterClient: PrisonRegisterClient,
     private readonly authService: AuthService,
+    private readonly highProfilePrisonerService: HighProfilePrisonerService,
   ) {}
 
   private async getPrisonsUsing(token: string): Promise<Prison[]> {
@@ -41,18 +43,19 @@ export default class PrisonerSearchService {
     }
   }
 
-  async search(searchingUserName: string, form: SearchForm): Promise<PrisonerSearchApiPrisoner[]> {
+  async search(user: UserWithCaseLoads, form: SearchForm): Promise<PrisonerSearchApiPrisoner[]> {
     if (!isFormComplete(form)) {
       return []
     }
-    const token = await this.authService.getSystemClientToken(searchingUserName)
+    const token = await this.authService.getSystemClientToken(user.username)
     const results = await this.prisonerSearchClient.search(form, token)
     const prisonNameLookup = await this.createPrisonNameLookup(token)
+    const restrictedPrisonerNumbers = await this.highProfilePrisonerService.getRestrictedPrisonerNumbers(results, user)
 
     return results.map(prisoner => ({
       name: properCaseFullName(`${prisoner.lastName}, ${prisoner.firstName}`),
       prisonNumber: prisoner.prisonerNumber,
-      prison: prisonNameLookup(prisoner.prisonId),
+      prison: restrictedPrisonerNumbers.has(prisoner.prisonerNumber) ? RESTRICTED : prisonNameLookup(prisoner.prisonId),
       bookingId: prisoner.bookingId,
     }))
   }

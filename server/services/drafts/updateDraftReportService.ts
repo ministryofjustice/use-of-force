@@ -6,6 +6,7 @@ import { DraftReportClient, IncidentClient, PrisonClient } from '../../data'
 import ReportLogClient from '../../data/reportLogClient'
 import { InTransaction } from '../../data/dataAccess/db'
 import AuthService from '../authService'
+import type HighProfilePrisonerService from '../highProfilePrisonerService'
 
 export default class UpdateDraftReportService {
   constructor(
@@ -15,6 +16,7 @@ export default class UpdateDraftReportService {
     private readonly inTransaction: InTransaction,
     private readonly prisonClient: PrisonClient,
     private readonly authService: AuthService,
+    private readonly highProfilePrisonerService: HighProfilePrisonerService,
   ) {}
 
   public async process(
@@ -81,10 +83,21 @@ export default class UpdateDraftReportService {
     }
   }
 
-  private async startNewReport(bookingId: number, currentUser, incidentDateValue, formObject): Promise<void> {
+  private async startNewReport(
+    bookingId: number,
+    currentUser: LoggedInUser,
+    incidentDateValue,
+    formObject,
+  ): Promise<void> {
     const { username: userId, displayName: reporterName } = currentUser
     const token = await this.authService.getSystemClientToken(userId)
     const { offenderNo, agencyId } = await this.prisonClient.getOffenderDetails(bookingId, token)
+    // The incident details page shows the prison saved here, so for a restricted prisoner it is left empty and the
+    // user is asked which prison the incident happened in
+    const isRestricted = await this.highProfilePrisonerService.isRestricted(
+      { prisonerNumber: offenderNo, prisonId: agencyId },
+      currentUser,
+    )
 
     return this.inTransaction(async client => {
       // A locked draft (past the submission window) would otherwise stay in progress alongside the new one
@@ -100,7 +113,7 @@ export default class UpdateDraftReportService {
           userId,
           reporterName,
           bookingId,
-          agencyId,
+          agencyId: isRestricted ? null : agencyId,
           offenderNo,
           incidentDate: incidentDateValue,
           formResponse: formObject,

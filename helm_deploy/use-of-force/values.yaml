@@ -16,7 +16,7 @@ generic-service:
     enabled: true
     tlsSecretName: use-of-force-cert
     path: /
-  
+
   livenessProbe:
     httpGet:
       path: /health
@@ -29,6 +29,7 @@ generic-service:
     TOKENVERIFICATION_API_ENABLED: true
     FEATURE_FLAG_OUTAGE_BANNER_ENABLED: false
     FEATURE_FLAG_NO_STATEMENT_ENABLED: false
+    FEATURE_FLAG_HIGH_PROFILE_PRISONERS_ENABLED: false
     FEATURE_FLAG_REMOVE_CELL_LOCATION_AGENCIES: 'HMI'
     DB_SSL_ENABLED: true
     REDIS_ENABLED: true
@@ -47,7 +48,7 @@ generic-service:
       DB_SERVER: rds_instance_address
       DB_NAME: database_name
       DB_HOST: url
-    application-insights:       
+    application-insights:
       APPINSIGHTS_INSTRUMENTATIONKEY: APPINSIGHTS_INSTRUMENTATIONKEY
       APPLICATIONINSIGHTS_CONNECTION_STRING: APPLICATIONINSIGHTS_CONNECTION_STRING
     use-of-force:
