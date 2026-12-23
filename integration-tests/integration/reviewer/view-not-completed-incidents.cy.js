@@ -191,6 +191,34 @@ context('A use of force reviewer can view incidents at the current agency', () =
     notCompletedIncidentsPage.getNoTodoRows().contains('There are no incomplete incidents that match your search')
   })
 
+  it('A reviewer sees the most recent incidents first', () => {
+    cy.task('stubReviewerLogin')
+    cy.login()
+
+    const seed = (incidentDate, reporterName, sequenceNumber) =>
+      cy.task('seedReport', {
+        status: ReportStatus.SUBMITTED,
+        submittedDate: moment().toDate(),
+        incidentDate: moment(incidentDate),
+        agencyId: offender.agencyId,
+        bookingId: offender.bookingId,
+        reporterName,
+        sequenceNumber,
+        involvedStaff: [{ username: 'TEST_USER', name: 'TEST_USER name', email: 'TEST_USER@gov.uk' }],
+      })
+
+    seed('2019-01-25 09:57:40.000', 'Morning Reporter', 1)
+    seed('2019-01-22 09:57:40.000', 'Oldest Reporter', 2)
+    seed('2019-01-30 09:57:40.000', 'Newest Reporter', 3)
+    seed('2019-01-25 14:10:00.000', 'Afternoon Reporter', 4)
+
+    const notCompletedIncidentsPage = NotCompletedIncidentsPage.goTo()
+    notCompletedIncidentsPage.getTodoRows().should('have.length', 4)
+    ;['Newest Reporter', 'Afternoon Reporter', 'Morning Reporter', 'Oldest Reporter'].forEach((reporter, i) =>
+      notCompletedIncidentsPage.getTodoRow(i).reporter().contains(reporter),
+    )
+  })
+
   it('A normal user cannot view any incidents', () => {
     cy.task('stubLogin')
     cy.login()

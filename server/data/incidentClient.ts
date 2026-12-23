@@ -179,7 +179,7 @@ export default class IncidentClient {
           where r.status = $1
           and   r.agency_id = $2
           ${incidentSearchConditions}
-          order by r.incident_date`,
+          order by r.incident_date desc, r.id desc`,
       values: [ReportStatus.SUBMITTED.value, agencyId, ...incidentSearchValues(query), StatementStatus.PENDING.value],
     })
     return results.rows
