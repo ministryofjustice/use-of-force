@@ -128,7 +128,7 @@ Old rows carry field names that current forms no longer write. Handle both.
 
 | Current | Legacy | Notes |
 | --- | --- | --- |
-| `incidentDetails.incidentLocationId` (DPS location UUID) | `incidentDetails.locationId` (NOMIS numeric id) | Both may be present on old rows. `reportDetailBuilder.getLocationId()` falls back to a NOMIS → DPS lookup via `nomisMappingService`. |
+| `incidentDetails.incidentLocationId` (DPS location UUID) | `incidentDetails.locationId` (NOMIS numeric id) | Older reports hold both; every report holds `incidentLocationId` (filled in for older reports under IR-2101), so `locationId` is not read. |
 | `batonDrawnAgainstPrisoner` | `batonDrawn` | |
 | `pavaDrawnAgainstPrisoner` | `pavaDrawn` | |
 

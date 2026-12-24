@@ -7,7 +7,6 @@ import StatementsClient from './statementsClient'
 import PrisonClient from './prisonClient'
 import PrisonRegisterClient from './prisonRegisterClient'
 import LocationClient from './locationClient'
-import NomisMappingClient from './nomisMappingClient'
 import FeComponentsClient from './feComponentsClient'
 import config from '../config'
 
@@ -38,7 +37,6 @@ export const dataAccess = {
   prisonApiClient: new PrisonClient(),
   prisonRegisterApiClient: new PrisonRegisterClient(),
   locationsApiClient: new LocationClient(),
-  nomisMappingClientBuilder: new NomisMappingClient(),
   feComponentsClient: new FeComponentsClient(),
   prisonerSearchApiClient: new PrisonerSearchClient(),
   hmppsManageUsersApiClient: new ManageUsersApiClient(),
@@ -53,7 +51,6 @@ export {
   PrisonClient,
   PrisonRegisterClient,
   LocationClient,
-  NomisMappingClient,
   FeComponentsClient,
   PrisonerSearchClient,
   HmppsAuthClient,

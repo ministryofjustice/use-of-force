@@ -1,6 +1,7 @@
 export type IncidentDetails = {
   plannedUseOfForce: boolean
-  locationId: number
+  /** NOMIS location ID: only on older reports, which also hold incidentLocationId. Not used. */
+  locationId?: number
   incidentLocationId?: string
   authorisedBy: string
   witnesses: { name: string }[]

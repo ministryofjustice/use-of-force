@@ -89,7 +89,7 @@ fails rather than exporting a blank row.
 - PostgreSQL, for report and statement data
 - Redis, for sessions and the cached system token
 - hmpps-auth, prison-api, manage-users-api, prisoner-search-api, locations-inside-prison-api,
-  nomis-mapping-api, frontend-components
+  frontend-components
 - GOV.UK Notify, for statement request and reminder emails
 
 ## Quick start

@@ -32,7 +32,7 @@ const reportEditService = new ReportEditService(
   null,
 ) as jest.Mocked<ReportEditService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
-const reportDetailBuilder = new ReportDetailBuilder(null, null, null, null, null) as jest.Mocked<ReportDetailBuilder>
+const reportDetailBuilder = new ReportDetailBuilder(null, null, null, null) as jest.Mocked<ReportDetailBuilder>
 let report = {} as unknown as Report
 
 const reportEdits = [

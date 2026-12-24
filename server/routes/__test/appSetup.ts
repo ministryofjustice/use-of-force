@@ -19,7 +19,6 @@ import { InvolvedStaffService } from '../../services/involvedStaffService'
 import ReviewService from '../../services/reviewService'
 import PrisonerSearchService from '../../services/prisonerSearchService'
 import LocationService from '../../services/locationService'
-import NomisMappingService from '../../services/nomisMappingService'
 import DraftReportService from '../../services/drafts/draftReportService'
 import FeComponentsService from '../../services/feComponentsService'
 import AuthService from '../../services/authService'
@@ -137,7 +136,6 @@ export const appWithAllRoutes = (
     reviewService: {} as ReviewService,
     prisonerSearchService: {} as PrisonerSearchService,
     locationService: {} as LocationService,
-    nomisMappingService: {} as NomisMappingService,
     reportDetailBuilder: {} as ReportDetailBuilder,
     editIncidentDetailsService: {} as EditIncidentDetailsService,
     reportEditService: {} as ReportEditService,

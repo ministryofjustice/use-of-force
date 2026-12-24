@@ -53,7 +53,6 @@ All required in production. Each also accepts `<NAME>_TIMEOUT_RESPONSE` and
 | `HMPPS_MANAGE_USERS_API_URL` | `:8081` | Staff lookup and email addresses. |
 | `PRISONER_SEARCH_API_URL` | `:8080` | Prisoner search. |
 | `LOCATIONS_INSIDE_PRISON_API_URL` | `:8080` | Non-residential incident locations. |
-| `NOMIS_MAPPING_API_URL` | `:8080` | NOMIS location id → DPS UUID, for legacy reports. |
 | `COMPONENT_API_URL` | `:8082` | Shared header and footer. Timeout is `COMPONENT_API_TIMEOUT_SECONDS`, default 2000. |
 
 ### URLs

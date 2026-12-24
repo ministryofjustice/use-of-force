@@ -11,7 +11,6 @@ import SubmitDraftReportService from './drafts/submitDraftReportService'
 import DraftReportService from './drafts/draftReportService'
 
 import LocationService from './locationService'
-import NomisMappingService from './nomisMappingService'
 import ReportDetailBuilder from './reportDetailBuilder'
 import ReviewService from './reviewService'
 import StatementService from './statementService'
@@ -42,7 +41,6 @@ export const services = () => {
     prisonApiClient,
     prisonRegisterApiClient,
     locationsApiClient,
-    nomisMappingClientBuilder,
     feComponentsClient,
     prisonerSearchApiClient,
     statementsClient,
@@ -66,7 +64,6 @@ export const services = () => {
   const offenderService = new OffenderService(prisonApiClient, authService, prisonerSearchApiClient)
 
   const locationService = new LocationService(prisonRegisterApiClient, locationsApiClient)
-  const nomisMappingService = new NomisMappingService(nomisMappingClientBuilder)
   const reportService = new ReportService(
     incidentClient,
     offenderService,
@@ -120,7 +117,6 @@ export const services = () => {
     involvedStaffService,
     locationService,
     offenderService,
-    nomisMappingService,
     authService,
   )
   const feComponentsService = new FeComponentsService(feComponentsClient)
@@ -152,7 +148,6 @@ export const services = () => {
     prisonerSearchService,
     reviewService,
     locationService,
-    nomisMappingService,
     reportDetailBuilder,
     draftReportService,
     feComponentsService,
