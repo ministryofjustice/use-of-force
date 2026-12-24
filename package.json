@@ -173,7 +173,7 @@
     "@types/superagent": "8.1.11",
     "@typescript-eslint/eslint-plugin": "8.75.0",
     "@typescript-eslint/parser": "8.75.0",
-    "audit-ci": "^7.1.1",
+    "audit-ci": "^8.0.1",
     "concurrently": "^10.1.0",
     "cypress": "^16.5.1",
     "cypress-multi-reporters": "^2.1.0",
