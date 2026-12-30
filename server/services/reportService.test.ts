@@ -260,4 +260,58 @@ describe('reportService', () => {
       )
     })
   })
+
+  describe('when a save fails', () => {
+    const user = { username: 'USER-1', displayName: 'User One' } as LoggedInUser
+    const saveError = new Error('Could not save')
+    const report = { id: 1, form: { evidence: { cctvRecording: 'NO' }, incidentDetails: {} } } as unknown as Report
+
+    beforeEach(() => {
+      incidentClient.getReportForReviewer.mockResolvedValue(report)
+      service = new ReportService(
+        incidentClient,
+        offenderService,
+        locationService,
+        reportLogClient,
+        () => Promise.reject(saveError),
+        authService,
+      )
+    })
+
+    test('update passes the error on', async () => {
+      await expect(service.update(user, 1, 'evidence', { cctvRecording: 'YES' })).rejects.toThrow(saveError)
+    })
+
+    test('updateTwoReportSections passes the error on', async () => {
+      const section = { payload: {}, changes: {} }
+
+      await expect(
+        service.updateTwoReportSections(user, {
+          reportId: 1,
+          keys: ['evidence', 'incidentDetails'],
+          formSections: { evidence: section, incidentDetails: section },
+          reason: 'errorInReport',
+          reasonText: '',
+          reasonAdditionalInfo: '',
+        }),
+      ).rejects.toThrow(saveError)
+    })
+
+    test('updateWithEdits passes the error on', async () => {
+      await expect(
+        service.updateWithEdits(user, 1, 'evidence', { cctvRecording: 'YES' }, {}, 'errorInReport', '', ''),
+      ).rejects.toThrow(saveError)
+    })
+
+    test('deleteIncidentAndUpdateReportEdit passes the error on', async () => {
+      await expect(
+        service.deleteIncidentAndUpdateReportEdit(user, {
+          reportId: 1,
+          reasonForDelete: 'duplicate',
+          reasonForDeleteText: '',
+          changes: {} as Change,
+        }),
+      ).rejects.toThrow(saveError)
+    })
+  })
 })

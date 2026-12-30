@@ -118,7 +118,9 @@ test('updateAgencyId', () => {
 
 test('submit', async () => {
   const date = new Date()
-  await draftReportClient.submit(1, 'user1', date, transactionalQuery)
+  transactionalQuery.mockResolvedValue({ rowCount: 1 })
+
+  expect(await draftReportClient.submit(1, 'user1', date, transactionalQuery)).toBe(true)
 
   expect(transactionalQuery).toHaveBeenCalledWith({
     text: `update v_report r
@@ -130,6 +132,13 @@ test('submit', async () => {
     values: [ReportStatus.SUBMITTED.value, date, 1, ReportStatus.IN_PROGRESS.value],
   })
   expect(reportLogClient.insert).toHaveBeenCalledWith(transactionalQuery, 'user1', 1, 'REPORT_SUBMITTED')
+})
+
+test('submit does not record a submission if the report is no longer in progress', async () => {
+  transactionalQuery.mockResolvedValue({ rowCount: 0 })
+
+  expect(await draftReportClient.submit(1, 'user1', new Date(), transactionalQuery)).toBe(false)
+  expect(reportLogClient.insert).not.toHaveBeenCalled()
 })
 
 test('getInvolvedStaff', async () => {

@@ -24,6 +24,7 @@ let service: SubmitDraftReportService
 beforeEach(() => {
   service = new SubmitDraftReportService(draftReportClient, statementsClient, notificationService, inTransaction)
   draftReportClient.get.mockResolvedValue({ id: 1, a: 'b', incidentDate: new Date() })
+  draftReportClient.submit.mockResolvedValue(true)
 })
 
 afterEach(() => {
@@ -51,6 +52,16 @@ describe('submit', () => {
 
     expect(draftReportClient.submit).toHaveBeenCalledTimes(1)
     expect(draftReportClient.submit).toHaveBeenCalledWith(1, currentUser.username, now.toDate(), client)
+  })
+
+  test('it should not create or request statements if the report is no longer in progress', async () => {
+    draftReportClient.submit.mockResolvedValue(false)
+    const staff = [{ username: 'USER_1', name: 'June', email: 'user1@example.com', staffId: 10 }]
+
+    expect(await service.submit(currentUser, 'A1234AA', staff)).toBe(false)
+
+    expect(statementsClient.createStatements).not.toHaveBeenCalled()
+    expect(notificationService.sendStatementRequest).not.toHaveBeenCalled()
   })
 
   test('it should send statements requests out', async () => {

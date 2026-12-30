@@ -65,7 +65,7 @@ describe('prisonerSearchService', () => {
       prisonerSearchClient.search.mockResolvedValue(prisoners)
       highProfilePrisonerService.getRestrictedPrisonerNumbers.mockResolvedValue(new Set(['B2222BB']))
 
-      const results = await service.search(user, { lastName: 'Smith', agencyId: 'MDI' })
+      const results = await service.search(user, { prisonNumber: 'A1111AA' })
 
       expect(results).toStrictEqual([
         { name: 'Smith, John', prison: 'HMP Moorland', prisonNumber: 'A1111AA' },
@@ -73,6 +73,21 @@ describe('prisonerSearchService', () => {
       ])
       expect(highProfilePrisonerService.getRestrictedPrisonerNumbers).toHaveBeenCalledTimes(1)
       expect(highProfilePrisonerService.getRestrictedPrisonerNumbers).toHaveBeenCalledWith(prisoners, user)
+    })
+
+    it('leaves restricted prisoners out of a search by prison, which would show where they are', async () => {
+      prisonRegisterClient.getPrisons.mockResolvedValue([{ agencyId: 'MDI', description: 'HMP Moorland' } as Prison])
+      prisonerSearchClient.search.mockResolvedValue([
+        { bookingId: 1, firstName: 'JOHN', lastName: 'SMITH', prisonId: 'MDI', prisonerNumber: 'A1111AA' },
+        { bookingId: 2, firstName: 'JIM', lastName: 'SMITH', prisonId: 'MDI', prisonerNumber: 'B2222BB' },
+      ])
+      highProfilePrisonerService.getRestrictedPrisonerNumbers.mockResolvedValue(new Set(['B2222BB']))
+
+      const results = await service.search(user, { lastName: 'Smith', agencyId: 'MDI' })
+
+      expect(results).toStrictEqual([
+        { name: 'Smith, John', prison: 'HMP Moorland', prisonNumber: 'A1111AA' },
+      ])
     })
   })
 
