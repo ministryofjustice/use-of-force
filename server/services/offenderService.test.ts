@@ -1,7 +1,7 @@
 import { PassThrough } from 'stream'
 import OffenderService from './offenderService'
-import { PrisonClient, PrisonerSearchClient } from '../data'
-import { InmateDetail } from '../data/prisonClientTypes'
+import { IncidentClient, PrisonClient, PrisonerSearchClient } from '../data'
+import type { InmateDetail } from '../data/prisonClientTypes'
 import AuthService from './authService'
 import HighProfilePrisonerService from './highProfilePrisonerService'
 import config from '../config'
@@ -14,6 +14,7 @@ jest.mock('./highProfilePrisonerService')
 
 const prisonClient = new PrisonClient() as jest.Mocked<PrisonClient>
 const prisonerSearchClient = new PrisonerSearchClient() as jest.Mocked<PrisonerSearchClient>
+const incidentClient = new IncidentClient(null, null, null) as jest.Mocked<IncidentClient>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 const highProfilePrisonerService = new HighProfilePrisonerService(null) as jest.Mocked<HighProfilePrisonerService>
 const user = { username: 'user1', activeCaseLoadId: 'LEI', caseLoadIds: ['LEI'] }
@@ -23,7 +24,13 @@ let service: OffenderService
 beforeEach(() => {
   authService.getSystemClientToken.mockResolvedValue(token)
   highProfilePrisonerService.isRestricted.mockResolvedValue(false)
-  service = new OffenderService(prisonClient, authService, prisonerSearchClient, highProfilePrisonerService)
+  service = new OffenderService(
+    prisonClient,
+    authService,
+    prisonerSearchClient,
+    highProfilePrisonerService,
+    incidentClient,
+  )
 })
 
 afterEach(() => {
@@ -31,71 +38,117 @@ afterEach(() => {
   prisonClient.getOffenderImage.mockReset()
   prisonerSearchClient.getPrisonerNames.mockReset()
   prisonerSearchClient.getPrisonerDetails.mockReset()
+  prisonerSearchClient.getPrisonerByLatestBooking.mockReset()
+  incidentClient.getPrisonNumberForBooking.mockReset()
   highProfilePrisonerService.isRestricted.mockReset()
 })
 
 describe('getOffenderDetails', () => {
-  it('should format display name', async () => {
-    const details: Partial<InmateDetail> = { firstName: 'SAM', lastName: 'SMITH', dateOfBirth: new Date('1980-12-31') }
-    prisonClient.getOffenderDetails.mockResolvedValue(details)
-    const result = await service.getOffenderDetails(12345678, user)
+  const prisoner = {
+    prisonerNumber: 'A1234AA',
+    bookingId: '1001',
+    firstName: 'SAM',
+    lastName: 'SMITH',
+    dateOfBirth: '1980-12-31',
+    status: 'ACTIVE IN',
+    prisonId: 'MDI',
+    prisonName: 'Moorland (HMP & YOI)',
+    cellLocation: '1-1-001',
+  } as PrisonerSearchApiPrisoner
+
+  const details = {
+    displayName: 'Sam Smith',
+    firstName: 'SAM',
+    lastName: 'SMITH',
+    offenderNo: 'A1234AA',
+    dateOfBirth: '1980-12-31',
+    status: 'ACTIVE IN',
+    agencyId: 'MDI',
+    assignedLivingUnit: { agencyId: 'MDI', agencyName: 'Moorland (HMP & YOI)', description: '1-1-001' },
+  }
+
+  beforeEach(() => {
+    prisonerSearchClient.getPrisonerByLatestBooking.mockResolvedValue(prisoner)
+  })
+
+  it('finds the prisoner in Prisoner Search by their latest booking', async () => {
+    expect(await service.getOffenderDetails(1001, user)).toEqual(details)
+
+    expect(prisonerSearchClient.getPrisonerByLatestBooking).toHaveBeenCalledWith(1001, token)
+    expect(incidentClient.getPrisonNumberForBooking).not.toHaveBeenCalled()
+    expect(prisonClient.getOffenderDetails).not.toHaveBeenCalled()
+  })
+
+  it('uses the prison number on the report for an earlier booking', async () => {
+    prisonerSearchClient.getPrisonerByLatestBooking.mockResolvedValue(undefined)
+    incidentClient.getPrisonNumberForBooking.mockResolvedValue('A1234AA')
+    prisonerSearchClient.getPrisonerDetails.mockResolvedValue(prisoner)
+
+    expect(await service.getOffenderDetails(999, user)).toEqual(details)
+
+    expect(incidentClient.getPrisonNumberForBooking).toHaveBeenCalledWith(999)
+    expect(prisonerSearchClient.getPrisonerDetails).toHaveBeenCalledWith('A1234AA', token)
+    expect(prisonClient.getOffenderDetails).not.toHaveBeenCalled()
+  })
+
+  it('falls back to prison-api for an earlier booking with no report', async () => {
+    prisonerSearchClient.getPrisonerByLatestBooking.mockResolvedValue(undefined)
+    incidentClient.getPrisonNumberForBooking.mockResolvedValue(undefined)
+    prisonClient.getOffenderDetails.mockResolvedValue({
+      offenderNo: 'A1234AA',
+      firstName: 'SAM',
+      lastName: 'SMITH',
+      dateOfBirth: new Date('1980-12-31'),
+    })
+
+    expect(await service.getOffenderDetails(999, user)).toEqual(
+      expect.objectContaining({ offenderNo: 'A1234AA', displayName: 'Sam Smith', dateOfBirth: '1980-12-31' }),
+    )
+    expect(prisonClient.getOffenderDetails).toHaveBeenCalledWith(999, token)
+  })
+
+  it('does not fall back when Prisoner Search fails', async () => {
+    prisonerSearchClient.getPrisonerByLatestBooking.mockRejectedValue({ status: 500 })
+
+    await expect(service.getOffenderDetails(1001, user)).rejects.toEqual({ status: 500 })
+    expect(prisonClient.getOffenderDetails).not.toHaveBeenCalled()
+  })
+
+  it('hides the prison and cell of a restricted prisoner, keeping the name and prison number', async () => {
+    highProfilePrisonerService.isRestricted.mockResolvedValue(true)
+
+    const result = await service.getOffenderDetails(1001, user)
 
     expect(result).toEqual({
       ...details,
-      dateOfBirth: '1980-12-31',
-      displayName: 'Sam Smith',
+      isRestricted: true,
+      agencyId: undefined,
+      assignedLivingUnit: { agencyName: 'Restricted', description: 'Restricted' },
     })
+    expect(JSON.stringify(result)).not.toMatch(/MDI|Moorland|1-1-001/)
+    expect(highProfilePrisonerService.isRestricted).toHaveBeenCalledWith(
+      { prisonerNumber: 'A1234AA', prisonId: 'MDI' },
+      user,
+    )
   })
 
-  it('should use the token', async () => {
-    const details: Partial<InmateDetail> = { firstName: 'SAM', lastName: 'SMITH' }
-    prisonClient.getOffenderDetails.mockResolvedValue(details)
-    await service.getOffenderDetails(12345, user)
-
-    expect(prisonClient.getOffenderDetails).toHaveBeenCalledWith(12345, token)
-  })
-
-  describe('prison and cell', () => {
-    const details = {
+  it('hides the prison and cell of a restricted prisoner found through the prison-api fallback', async () => {
+    highProfilePrisonerService.isRestricted.mockResolvedValue(true)
+    prisonerSearchClient.getPrisonerByLatestBooking.mockResolvedValue(undefined)
+    incidentClient.getPrisonNumberForBooking.mockResolvedValue(undefined)
+    prisonClient.getOffenderDetails.mockResolvedValue({
       offenderNo: 'A1234AA',
       firstName: 'SAM',
       lastName: 'SMITH',
       agencyId: 'MDI',
       assignedLivingUnitId: 123,
       assignedLivingUnit: { agencyId: 'MDI', agencyName: 'Moorland (HMP & YOI)', description: '1-1-001' },
-    } as InmateDetail
+    } as InmateDetail)
 
-    beforeEach(() => {
-      prisonClient.getOffenderDetails.mockResolvedValue(details)
-    })
+    const result = await service.getOffenderDetails(999, user)
 
-    it('are hidden for a restricted prisoner, keeping the name and prison number', async () => {
-      highProfilePrisonerService.isRestricted.mockResolvedValue(true)
-
-      const result = await service.getOffenderDetails(12345, user)
-
-      expect(result).toEqual(
-        expect.objectContaining({
-          displayName: 'Sam Smith',
-          offenderNo: 'A1234AA',
-          isRestricted: true,
-          assignedLivingUnit: { agencyName: 'Restricted', description: 'Restricted' },
-        }),
-      )
-      expect(JSON.stringify(result)).not.toMatch(/MDI|Moorland|1-1-001|123,/)
-      expect(highProfilePrisonerService.isRestricted).toHaveBeenCalledWith(
-        { prisonerNumber: 'A1234AA', prisonId: 'MDI' },
-        user,
-      )
-    })
-
-    it('are shown for other prisoners', async () => {
-      const result = await service.getOffenderDetails(12345, user)
-
-      expect(result).toEqual(
-        expect.objectContaining({ agencyId: 'MDI', assignedLivingUnit: details.assignedLivingUnit }),
-      )
-    })
+    expect(result).toEqual(expect.objectContaining({ offenderNo: 'A1234AA', isRestricted: true }))
+    expect(JSON.stringify(result)).not.toMatch(/MDI|Moorland|1-1-001|123,/)
   })
 })
 

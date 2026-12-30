@@ -10,7 +10,7 @@ jest.mock('../../services/offenderService')
 jest.mock('../../services/authService')
 jest.mock('../../services/drafts/draftReportService')
 
-const offenderService = new OffenderService(null, null, null, null) as jest.Mocked<OffenderService>
+const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 const draftReportService = new DraftReportService(
   null,
@@ -43,7 +43,7 @@ describe('GET /task-list', () => {
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Report use of force')
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('-35', user)
+        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(-35, user)
       })
   })
 
@@ -54,7 +54,7 @@ describe('GET /task-list', () => {
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Report use of force')
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('-35', user)
+        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(-35, user)
       })
   })
 

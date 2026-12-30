@@ -43,6 +43,20 @@ test('getReports', async () => {
   })
 })
 
+test('getPrisonNumberForBooking', async () => {
+  query.mockResolvedValue({ rows: [{ offenderNo: 'A1234AA' }] })
+
+  expect(await incidentClient.getPrisonNumberForBooking(1001)).toEqual('A1234AA')
+  expect(query).toHaveBeenCalledWith({
+    text: `select offender_no "offenderNo" from v_report where booking_id = $1 order by id desc limit 1`,
+    values: [1001],
+  })
+})
+
+test('getPrisonNumberForBooking returns nothing when there are no reports for the booking', async () => {
+  expect(await incidentClient.getPrisonNumberForBooking(1001)).toBeUndefined()
+})
+
 test('getReportEdits', () => {
   incidentClient.getReportEdits(1)
 

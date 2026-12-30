@@ -134,6 +134,15 @@ export default class IncidentClient {
     return results.rows[0]
   }
 
+  /** The prison number held on the reports for a booking, or undefined if there are no reports for it. */
+  async getPrisonNumberForBooking(bookingId: number): Promise<string | undefined> {
+    const results = await this.query({
+      text: `select offender_no "offenderNo" from v_report where booking_id = $1 order by id desc limit 1`,
+      values: [bookingId],
+    })
+    return results.rows[0]?.offenderNo
+  }
+
   async getReportForReviewer(reportId: number): Promise<Report> {
     const results = await this.query({
       text: `select id

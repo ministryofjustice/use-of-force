@@ -17,6 +17,34 @@ describe('prisonSearchClientBuilder', () => {
     nock.cleanAll()
   })
 
+  describe('getPrisonerByLatestBooking', () => {
+    const bookingLookup = () =>
+      fakePrisonerSearchApi
+        .post('/prisoner-search/booking-ids', { bookingIds: [1001] })
+        .matchHeader('authorization', `Bearer ${token}`)
+
+    it('returns the prisoner', async () => {
+      const prisoner = { prisonerNumber: 'A1234AA', bookingId: '1001', firstName: 'SAM', lastName: 'SMITH' }
+      bookingLookup().reply(200, [prisoner])
+
+      expect(await client.getPrisonerByLatestBooking(1001, token)).toEqual(prisoner)
+    })
+
+    it('tries again if the first request fails', async () => {
+      const prisoner = { prisonerNumber: 'A1234AA', bookingId: '1001', firstName: 'SAM', lastName: 'SMITH' }
+      bookingLookup().reply(503)
+      bookingLookup().reply(200, [prisoner])
+
+      expect(await client.getPrisonerByLatestBooking(1001, token)).toEqual(prisoner)
+    })
+
+    it('returns nothing when it is not the latest booking of any prisoner', async () => {
+      bookingLookup().reply(200, [])
+
+      expect(await client.getPrisonerByLatestBooking(1001, token)).toBeUndefined()
+    })
+  })
+
   describe('getPrisonerNames', () => {
     it('asks for only the name fields', async () => {
       const results = [{ prisonerNumber: 'A1234AA', firstName: 'SAM', lastName: 'SMITH' }]
