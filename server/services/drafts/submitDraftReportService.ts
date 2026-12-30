@@ -54,6 +54,14 @@ export default class SubmitDraftReportService {
       const overdueDate = moment(reportSubmittedDate).add(3, 'days')
 
       const staff = await this.inTransaction(async client => {
+        const { username } = currentUser
+        logger.info(`Submitting report for user: ${username} and report: ${reportId}`)
+        // The draft can be closed or submitted by another request after it was read above. This is done first, so that
+        // no statements are created or requested for it.
+        if (!(await this.draftReportClient.submit(reportId, username, reportSubmittedDate.toDate(), client))) {
+          logger.warn(`Report ${reportId} was not submitted because it is no longer in progress`)
+          return null
+        }
         const userNamesToStatementIds = await this.statementsClient.createStatements(
           reportId,
           moment(reportSubmittedDate).add(1, 'day').toDate(),
@@ -62,11 +70,11 @@ export default class SubmitDraftReportService {
           client,
         )
         const idFor = user => userNamesToStatementIds[user.username]
-        const { username } = currentUser
-        logger.info(`Submitting report for user: ${username} and report: ${reportId}`)
-        await this.draftReportClient.submit(reportId, username, reportSubmittedDate.toDate(), client)
         return involvedStaff.map(staffMember => ({ ...staffMember, statementId: idFor(staffMember) }))
       })
+      if (!staff) {
+        return false
+      }
 
       await this.requestStatements(reportId, currentUser, moment(incidentDate), overdueDate, reportSubmittedDate, staff)
 
