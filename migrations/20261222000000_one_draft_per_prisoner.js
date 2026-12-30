@@ -13,6 +13,8 @@ const INDEX_NAME = 'report_one_draft_per_user_and_prisoner'
 const LOG_DETAILS = `'{"reason": "OLDER_DRAFT_CLOSED"}'::jsonb`
 
 exports.up = async knex => {
+  // Holds back changes to reports, but not reads, until the index is in place, so no duplicate can be added in between
+  await knex.raw('LOCK TABLE report IN SHARE ROW EXCLUSIVE MODE;')
   await knex.raw(`
     WITH closed AS (
       UPDATE report r
