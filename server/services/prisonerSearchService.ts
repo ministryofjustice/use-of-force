@@ -43,6 +43,10 @@ export default class PrisonerSearchService {
     }
   }
 
+  /**
+   * A search by prison leaves restricted prisoners out: finding one there would show which prison they are in. They can
+   * still be found by prison number, where their prison is shown as restricted.
+   */
   async search(user: UserWithCaseLoads, form: SearchForm): Promise<PrisonerSearchApiPrisoner[]> {
     if (!isFormComplete(form)) {
       return []
@@ -52,12 +56,16 @@ export default class PrisonerSearchService {
     const prisonNameLookup = await this.createPrisonNameLookup(token)
     const restrictedPrisonerNumbers = await this.highProfilePrisonerService.getRestrictedPrisonerNumbers(results, user)
 
-    return results.map(prisoner => ({
-      name: properCaseFullName(`${prisoner.lastName}, ${prisoner.firstName}`),
-      prisonNumber: prisoner.prisonerNumber,
-      prison: restrictedPrisonerNumbers.has(prisoner.prisonerNumber) ? RESTRICTED : prisonNameLookup(prisoner.prisonId),
-      bookingId: prisoner.bookingId,
-    }))
+    const isRestricted = (prisoner: PrisonerSearchApiPrisoner) => restrictedPrisonerNumbers.has(prisoner.prisonerNumber)
+
+    return results
+      .filter(prisoner => !(form.agencyId && isRestricted(prisoner)))
+      .map(prisoner => ({
+        name: properCaseFullName(`${prisoner.lastName}, ${prisoner.firstName}`),
+        prisonNumber: prisoner.prisonerNumber,
+        prison: isRestricted(prisoner) ? RESTRICTED : prisonNameLookup(prisoner.prisonId),
+        bookingId: prisoner.bookingId,
+      }))
   }
 
   async getPrisons(username: string): Promise<Prison[]> {
