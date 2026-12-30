@@ -85,9 +85,7 @@ describe('prisonerSearchService', () => {
 
       const results = await service.search(user, { lastName: 'Smith', agencyId: 'MDI' })
 
-      expect(results).toStrictEqual([
-        { name: 'Smith, John', prison: 'HMP Moorland', prisonNumber: 'A1111AA' },
-      ])
+      expect(results).toStrictEqual([{ name: 'Smith, John', prison: 'HMP Moorland', prisonNumber: 'A1111AA' }])
     })
   })
 
