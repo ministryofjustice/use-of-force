@@ -52,6 +52,17 @@ export default class DraftReportService {
     )
   }
 
+  /** The ID of the draft that saving a form would change, or undefined if saving it would start a new report. */
+  public async getEditableDraftId(userId: string, prisonNumber: string): Promise<number | undefined> {
+    const { id } = await this.getCurrentEditableDraft(userId, prisonNumber)
+    return id
+  }
+
+  /** The prison number a draft is on now, or undefined if it is no longer the user's current draft for the prisoner. */
+  public async findPrisonNumberForDraft(userId: string, draftId: number): Promise<string | undefined> {
+    return this.draftReportClient.getPrisonNumberForDraft(userId, draftId)
+  }
+
   public isIncidentDateWithinSubmissionWindow(incidentDate: Date, today = new Date()): boolean {
     if (!incidentDate) {
       return true

@@ -40,6 +40,22 @@ export default class DraftReportClient {
     return results.rows[0]?.offenderNo
   }
 
+  /**
+   * The prison number a draft is on now, which changes if the prisoner's records are merged. Undefined if it is not the
+   * user's current draft for the prisoner, for example because it has been submitted, deleted or replaced.
+   */
+  async getPrisonNumberForDraft(userId: string, draftId: number): Promise<string | undefined> {
+    const results = await this.query({
+      text: `select offender_no "offenderNo" from v_report r
+              where r.id = $1
+              and r.user_id = $2
+              and r.status = $3
+              and r.id = ${latestReportForPrisoner}`,
+      values: [draftId, userId, ReportStatus.IN_PROGRESS.value],
+    })
+    return results.rows[0]?.offenderNo
+  }
+
   async create(
     { userId, bookingId, agencyId, reporterName, offenderNo, incidentDate, formResponse },
     query: QueryPerformer = this.query,

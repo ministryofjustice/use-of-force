@@ -55,6 +55,7 @@
 
       <form method="post">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        {% include "../../partials/draftId.html" %}
         <div class="govuk-form-group">
           <fieldset class="govuk-fieldset">
               <legend class="govuk-fieldset__legend govuk-fieldset__legend--m">

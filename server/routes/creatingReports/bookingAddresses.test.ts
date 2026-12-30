@@ -100,6 +100,10 @@ describe('addresses that use a booking', () => {
     }
   })
 
+  it.each(['/report/1001', '/report/A1234AA'])('is not found when no page is given: %s', address => {
+    return request(app).get(address).expect(404)
+  })
+
   it('is not found for a number too long to be a booking', () => {
     return request(app)
       .get('/report/1234567890123456/report-use-of-force')

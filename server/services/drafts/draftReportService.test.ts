@@ -100,6 +100,29 @@ describe('findPrisonNumberForBooking', () => {
   })
 })
 
+describe('getEditableDraftId', () => {
+  test('returns the ID of the draft', async () => {
+    expect(await service.getEditableDraftId('user1', 'A1234AA')).toEqual(1)
+    expect(draftReportClient.get).toHaveBeenCalledWith('user1', 'A1234AA')
+  })
+
+  test.each([
+    ['there is no draft', {}],
+    ['the draft is locked, as saving starts a new report', { id: 1, locked: true }],
+  ])('returns nothing when %s', async (_, draft) => {
+    draftReportClient.get.mockResolvedValue(draft)
+
+    expect(await service.getEditableDraftId('user1', 'A1234AA')).toBeUndefined()
+  })
+})
+
+test('findPrisonNumberForDraft', async () => {
+  draftReportClient.getPrisonNumberForDraft.mockResolvedValue('B1234BB')
+
+  expect(await service.findPrisonNumberForDraft('user1', 12)).toEqual('B1234BB')
+  expect(draftReportClient.getPrisonNumberForDraft).toHaveBeenCalledWith('user1', 12)
+})
+
 test('deleteReport and updateAgencyId use the prison number', async () => {
   await service.deleteReport('user1', 'A1234AA')
   await service.updateAgencyId('BXI', 'user1', 'A1234AA')

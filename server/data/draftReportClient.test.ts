@@ -69,6 +69,26 @@ test('getPrisonNumber returns nothing when the user has no report for the bookin
   expect(await draftReportClient.getPrisonNumber('user1', 1)).toBeUndefined()
 })
 
+test('getPrisonNumberForDraft', async () => {
+  query.mockResolvedValue({ rows: [{ offenderNo: 'A1234AA' }] })
+
+  expect(await draftReportClient.getPrisonNumberForDraft('user1', 12)).toEqual('A1234AA')
+  expect(query).toHaveBeenCalledWith({
+    text: `select offender_no "offenderNo" from v_report r
+              where r.id = $1
+              and r.user_id = $2
+              and r.status = $3
+              and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)`,
+    values: [12, 'user1', ReportStatus.IN_PROGRESS.value],
+  })
+})
+
+test('getPrisonNumberForDraft returns nothing when the draft is no longer in progress', async () => {
+  query.mockResolvedValue({ rows: [] })
+
+  expect(await draftReportClient.getPrisonNumberForDraft('user1', 12)).toBeUndefined()
+})
+
 test('create', async () => {
   query.mockReturnValue({ rows: [{ id: 1 }] })
 

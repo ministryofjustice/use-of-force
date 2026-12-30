@@ -23,6 +23,7 @@
       <div class="govuk-grid-column-full">
         <form method="post" action="/report/{{prisonNumber}}/delete-staff-member/{{username}}">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+          {% include "../../partials/draftId.html" %}
           {{ govukRadios({
                 classes: "govuk-radios--inline",
                 name: "confirm",
