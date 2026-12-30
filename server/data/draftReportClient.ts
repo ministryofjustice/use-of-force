@@ -64,8 +64,9 @@ export default class DraftReportClient {
     return result.rows[0].id
   }
 
-  async submit(reportId: number, userId: string, submittedDate: Date, query: QueryPerformer): Promise<void> {
-    await query({
+  /** Returns false, having changed nothing, if the report is no longer in progress: already submitted, or deleted. */
+  async submit(reportId: number, userId: string, submittedDate: Date, query: QueryPerformer): Promise<boolean> {
+    const { rowCount } = await query({
       text: `update v_report r
             set status = $1
             ,   submitted_date = $2
@@ -74,7 +75,11 @@ export default class DraftReportClient {
           and r.status = $4`,
       values: [ReportStatus.SUBMITTED.value, submittedDate, reportId, ReportStatus.IN_PROGRESS.value],
     })
+    if (!rowCount) {
+      return false
+    }
     await this.reportLogClient.insert(query, userId, reportId, 'REPORT_SUBMITTED')
+    return true
   }
 
   async get(

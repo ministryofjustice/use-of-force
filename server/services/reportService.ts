@@ -120,7 +120,7 @@ export default class ReportService {
       const { username } = currentUser
       logger.info(`Updated report with id: ${id} for user: ${username}`)
 
-      this.inTransaction(async query => {
+      await this.inTransaction(async query => {
         await this.incidentClient.update(id, incidentDate, updatedPayload, query)
         await this.reportLogClient.insert(query, username, reportId, 'REPORT_MODIFIED', {
           formName,
@@ -166,7 +166,7 @@ export default class ReportService {
       reportOwnerChanged: false,
     }
 
-    this.inTransaction(async query => {
+    await this.inTransaction(async query => {
       // update original report
       await this.incidentClient.updateWithEdits(id, null, null, updatedFormPayload, query)
 
@@ -221,7 +221,7 @@ export default class ReportService {
         reportOwnerChanged,
       }
 
-      this.inTransaction(async query => {
+      await this.inTransaction(async query => {
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-ignore
         const agencyId = changes.agencyId?.newValue || null // if agencyId is null, the DB query will ensure the current value is retained
@@ -264,7 +264,7 @@ export default class ReportService {
       reportOwnerChanged: false,
     }
 
-    this.inTransaction(async query => {
+    await this.inTransaction(async query => {
       // update original report with deleted date
       await this.incidentClient.deleteReport(user.username, reportId)
 
