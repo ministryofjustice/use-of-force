@@ -40,27 +40,8 @@ export default class ChangePrisonRoutes {
       // the incident details page would show these instead of what is saved here, with a location in the old prison
       req.flash('userInputForIncidentDetails')
 
-      // The incident details form saves its answers before sending the user here. They are only saved back to the draft
-      // they are read from, in case another one replaces it in between.
-      const { id, form } = await this.draftReportService.getCurrentEditableDraft(username, prisonNumber)
-      const draftId = res.locals.draftId ?? id
-      const incidentDetails = form?.incidentDetails
-
-      // This will create a new report record if it doesn't exist already. The prison is then set on that same one.
-      const savedDraftId = await this.draftReportService.process(
-        res.locals.user,
-        prisonNumber,
-        'incidentDetails',
-        {
-          plannedUseOfForce: incidentDetails?.plannedUseOfForce,
-          authorisedBy: incidentDetails?.authorisedBy,
-          witnesses: incidentDetails?.witnesses,
-        },
-        null,
-        draftId,
-      )
-
-      await this.draftReportService.updateAgencyId(agencyId, username, prisonNumber, savedDraftId)
+      // the incident details form saves its answers before sending the user here, so they are already on the draft
+      await this.draftReportService.changePrison(res.locals.user, prisonNumber, agencyId, res.locals.draftId)
       return res.redirect(`/report/${prisonNumber}/incident-details`)
     }
 

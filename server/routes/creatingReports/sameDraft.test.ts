@@ -146,7 +146,7 @@ describe('when the draft changes between the check and the save', () => {
       'the prison',
       'prison-of-incident',
       { agencyId: 'MDI', submit: 'save-and-continue' },
-      () => draftReportService.updateAgencyId as jest.Mock,
+      () => draftReportService.changePrison as jest.Mock,
     ],
     [
       'the end of the staff list',
@@ -185,7 +185,6 @@ describe('when the draft changes between the check and the save', () => {
   beforeEach(() => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({})
     draftReportService.findPrisonNumberForDraft.mockResolvedValueOnce('A1234AA')
-    draftReportService.process.mockResolvedValue(12)
   })
 
   it.each(posts)('tells the user that %s was not saved', async (_, page, body, save) => {

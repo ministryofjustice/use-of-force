@@ -272,7 +272,6 @@ export default class DraftReportService {
     return getReportStatus(report)
   }
 
-  /** Returns the ID of the draft that was saved. */
   public async process(
     currentUser: LoggedInUser,
     prisonNumber: string,
@@ -280,17 +279,17 @@ export default class DraftReportService {
     updatedSection: unknown,
     incidentDate?: Date | null,
     draftId?: number,
-  ): Promise<number | undefined> {
+  ): Promise<void> {
     return this.updateDraftReport.process(currentUser, prisonNumber, formName, updatedSection, incidentDate, draftId)
   }
 
-  public async updateAgencyId(
-    agencyId: string,
-    username: string,
+  public async changePrison(
+    user: LoggedInUser,
     prisonNumber: string,
-    draftId: number,
+    agencyId: string,
+    draftId?: number,
   ): Promise<void> {
-    return this.updateDraftReport.updateAgencyId(agencyId, username, prisonNumber, draftId)
+    return this.updateDraftReport.changePrison(user, prisonNumber, agencyId, draftId)
   }
 
   /**
