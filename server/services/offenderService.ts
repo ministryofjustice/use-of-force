@@ -36,13 +36,20 @@ export default class OffenderService {
   ) {}
 
   /**
-   * The prisoner's details for the pages that create a report. The prison and cell are hidden if the prisoner is
-   * high-profile and outside the user's caseloads, so a restricted prisoner has no agencyId
-   * and has isRestricted set.
+   * The prisoner's current details for the pages that create a report, from Prisoner Search. The prison and cell are
+   * hidden if the prisoner is high-profile and outside the user's caseloads, so a restricted prisoner has no agencyId
+   * and has isRestricted set. There is no prison-api fallback: when prisoner records are merged, hmpps-uof-data-api
+   * moves reports to the prison number that is kept, so a draft is not left on a number Prisoner Search no longer has.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async getOffenderDetails(bookingId: number, user: UserWithCaseLoads): Promise<any> {
-    const details = await this.findByBooking(bookingId, user.username)
+  async getOffenderDetails(prisonNumber: string, user: UserWithCaseLoads): Promise<any> {
+    const token = await this.authService.getSystemClientToken(user.username)
+    const prisoner = await this.prisonerSearchClient.getPrisonerDetails(prisonNumber, token)
+    // the latest booking, which a new report still records
+    const details = {
+      ...toOffenderDetails(prisoner),
+      bookingId: prisoner.bookingId ? Number(prisoner.bookingId) : undefined,
+    }
     const isRestricted = await this.highProfilePrisonerService.isRestricted(
       { prisonerNumber: details.offenderNo, prisonId: details.agencyId },
       user,
@@ -52,38 +59,37 @@ export default class OffenderService {
           ...details,
           isRestricted: true,
           agencyId: undefined,
-          assignedLivingUnitId: undefined, // only set by the prison-api fallback
           assignedLivingUnit: { agencyName: RESTRICTED, description: RESTRICTED },
         }
       : details
   }
 
-  /** The prison number of the prisoner a booking belongs to. */
-  async getPrisonNumber(bookingId: number, username: string): Promise<string> {
-    const { offenderNo } = await this.findByBooking(bookingId, username)
-    return offenderNo
-  }
-
   /**
-   * Finds the prisoner for a booking without using prison-api. Prisoner Search only knows a prisoner's latest booking,
-   * so for a report started on an earlier one the prison number saved on that report is used. The details are always
-   * the prisoner's current ones. If neither finds the prisoner, this falls back to the prison-api booking lookup.
+   * The prison number of the prisoner a booking belongs to, for old addresses that used a booking. Prisoner Search only
+   * knows a prisoner's latest booking, so for an earlier one the prison number saved on a report for it is used. If
+   * neither has it, this falls back to the prison-api booking lookup. Undefined if the booking is not found.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private async findByBooking(bookingId: number, username: string): Promise<any> {
+  async getPrisonNumber(bookingId: number, username: string): Promise<string | undefined> {
     const token = await this.authService.getSystemClientToken(username)
     const prisoner = await this.prisonerSearchClient.getPrisonerByLatestBooking(bookingId, token)
     if (prisoner) {
-      return toOffenderDetails(prisoner)
+      return prisoner.prisonerNumber
     }
 
     const offenderNo = await this.incidentClient.getPrisonNumberForBooking(bookingId)
     if (offenderNo) {
-      return this.getPrisonerDetails({ offenderNo, bookingId }, username)
+      return offenderNo
     }
 
     logger.warn(`No prisoner or report found for booking, using prison-api instead: bookingId=${bookingId}`)
-    return this.getBookingDetails(bookingId, username)
+    try {
+      return (await this.prisonClient.getOffenderDetails(bookingId, token)).offenderNo
+    } catch (error) {
+      if (error?.status === 404) {
+        return undefined
+      }
+      throw error
+    }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

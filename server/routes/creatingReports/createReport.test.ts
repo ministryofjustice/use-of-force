@@ -46,7 +46,7 @@ describe('GET /section/form', () => {
     })
 
     return request(app)
-      .get(`/report/1/evidence`)
+      .get(`/report/A1234AA/evidence`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('You can not edit or submit this report.')
@@ -66,7 +66,7 @@ describe('GET /section/form', () => {
     offenderService.getOffenderDetails.mockResolvedValue({ displayName: 'First Last' })
 
     return request(app)
-      .get(`/report/1/evidence`)
+      .get(`/report/A1234AA/evidence`)
       .expect(res => {
         expect(res.text).toContain('You can not edit or submit this report. It has not been changed for over 13 weeks.')
         expect(res.text).not.toContain('The incident date is over 13 weeks ago')
@@ -89,7 +89,7 @@ describe('GET /section/form', () => {
     })
 
     return request(app)
-      .get(`/report/1/evidence`)
+      .get(`/report/A1234AA/evidence`)
       .expect('Content-Type', /html/)
       .expect(res => {
         const noDataEnteredMatches = res.text.match(/No data entered/g) || []
@@ -104,7 +104,7 @@ describe('GET /section/form', () => {
   test('should render use-of-force-details using locations for persisted agency if existing report', () => {
     draftReportService.getCurrentDraft.mockResolvedValue({ id: '1', agencyId: 'persisted-agency-id' })
     return request(app)
-      .get(`/report/1/use-of-force-details`)
+      .get(`/report/A1234AA/use-of-force-details`)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Use of force details')
@@ -134,7 +134,7 @@ const validUseOfForceDetailsRequest = {
 
 const validUseOfForceDetailUpdate = [
   user,
-  1,
+  'A1234AA',
   'useOfForceDetails',
   {
     bodyWornCamera: 'YES',
@@ -157,10 +157,10 @@ const validUseOfForceDetailUpdate = [
 describe('POST save and continue /section/form', () => {
   test('should redirect to next page', () => {
     return request(app)
-      .post(`/report/1/use-of-force-details`)
+      .post(`/report/A1234AA/use-of-force-details`)
       .send(validUseOfForceDetailsRequest)
       .expect(302)
-      .expect('Location', '/report/1/relocation-and-injuries')
+      .expect('Location', '/report/A1234AA/relocation-and-injuries')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(...validUseOfForceDetailUpdate)
@@ -169,10 +169,10 @@ describe('POST save and continue /section/form', () => {
 
   test('Submitting invalid update is not allowed and user redirected to same page', () =>
     request(app)
-      .post(`/report/1/use-of-force-details`)
+      .post(`/report/A1234AA/use-of-force-details`)
       .send({ ...validUseOfForceDetailsRequest, batonDrawnAgainstPrisoner: null })
       .expect(302)
-      .expect('Location', '/report/1/use-of-force-details')
+      .expect('Location', '/report/A1234AA/use-of-force-details')
       .expect(() => {
         expect(draftReportService.process).not.toHaveBeenCalled()
       }))
@@ -181,10 +181,10 @@ describe('POST save and continue /section/form', () => {
 describe('POST save and return to tasklist', () => {
   test('successfully submit valid update', () => {
     return request(app)
-      .post(`/report/1/use-of-force-details`)
+      .post(`/report/A1234AA/use-of-force-details`)
       .send({ ...validUseOfForceDetailsRequest, submitType: 'save-and-return' })
       .expect(302)
-      .expect('Location', '/report/1/report-use-of-force')
+      .expect('Location', '/report/A1234AA/report-use-of-force')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(...validUseOfForceDetailUpdate)
@@ -193,7 +193,7 @@ describe('POST save and return to tasklist', () => {
 
   test('Submitting invalid update is allowed', () => {
     return request(app)
-      .post(`/report/1/use-of-force-details`)
+      .post(`/report/A1234AA/use-of-force-details`)
       .send({
         ...validUseOfForceDetailsRequest,
         taserDrawn: undefined,
@@ -201,10 +201,10 @@ describe('POST save and return to tasklist', () => {
         submitType: 'save-and-return',
       })
       .expect(302)
-      .expect('Location', '/report/1/report-use-of-force')
+      .expect('Location', '/report/A1234AA/report-use-of-force')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
-        expect(draftReportService.process).toHaveBeenCalledWith(user, 1, 'useOfForceDetails', {
+        expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'useOfForceDetails', {
           guidingHold: false,
           escortingHold: false,
           handcuffsApplied: false,
@@ -222,7 +222,7 @@ describe('POST save and return to tasklist', () => {
 
   test('Submitting bad data is rejected', () =>
     request(app)
-      .post(`/report/1/use-of-force-details`)
+      .post(`/report/A1234AA/use-of-force-details`)
       .send({
         ...validUseOfForceDetailsRequest,
         restraint: 'true',
@@ -231,17 +231,17 @@ describe('POST save and return to tasklist', () => {
         submitType: 'save-and-return',
       })
       .expect(302)
-      .expect('Location', `/report/1/use-of-force-details`))
+      .expect('Location', `/report/A1234AA/use-of-force-details`))
 })
 
 describe('POST save once complete and return to check-your-answers', () => {
   test('successfully submit valid update', () => {
     draftReportService.isDraftComplete.mockResolvedValue(true)
     return request(app)
-      .post(`/report/1/use-of-force-details`)
+      .post(`/report/A1234AA/use-of-force-details`)
       .send(validUseOfForceDetailsRequest)
       .expect(302)
-      .expect('Location', '/report/1/check-your-answers')
+      .expect('Location', '/report/A1234AA/check-your-answers')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(...validUseOfForceDetailUpdate)
@@ -251,14 +251,14 @@ describe('POST save once complete and return to check-your-answers', () => {
   test('Submitting invalid update is not allowed', () => {
     draftReportService.isDraftComplete.mockResolvedValue(true)
     return request(app)
-      .post(`/report/1/use-of-force-details`)
+      .post(`/report/A1234AA/use-of-force-details`)
       .send({
         ...validUseOfForceDetailsRequest,
         restraintPositions: ['not a valid value'],
         submitType: 'save-and-return',
       })
       .expect(302)
-      .expect('Location', '/report/1/use-of-force-details')
+      .expect('Location', '/report/A1234AA/use-of-force-details')
       .expect(() => {
         expect(draftReportService.process).not.toHaveBeenCalled()
       })
@@ -268,16 +268,16 @@ describe('POST save once complete and return to check-your-answers', () => {
 describe('Submitting evidence page', () => {
   test.each`
     submitType             | formComplete | nextPath
-    ${'save-and-return'}   | ${true}      | ${'/report/1/check-your-answers'}
-    ${'save-and-return'}   | ${false}     | ${'/report/1/report-use-of-force'}
-    ${'save-and-continue'} | ${true}      | ${'/report/1/check-your-answers'}
-    ${'save-and-continue'} | ${false}     | ${'/report/1/report-use-of-force'}
+    ${'save-and-return'}   | ${true}      | ${'/report/A1234AA/check-your-answers'}
+    ${'save-and-return'}   | ${false}     | ${'/report/A1234AA/report-use-of-force'}
+    ${'save-and-continue'} | ${true}      | ${'/report/A1234AA/check-your-answers'}
+    ${'save-and-continue'} | ${false}     | ${'/report/A1234AA/report-use-of-force'}
   `(
     'should redirect to $nextPath for when submit type is $submitType and form is complete: $formComplete',
     ({ submitType, formComplete, nextPath }) => {
       draftReportService.isDraftComplete.mockReturnValue(formComplete)
       return request(app)
-        .post(`/report/1/evidence`)
+        .post(`/report/A1234AA/evidence`)
         .send({
           submitType,
           baggedEvidence: 'true',
@@ -290,7 +290,7 @@ describe('Submitting evidence page', () => {
         .expect(() => {
           expect(draftReportService.process).toHaveBeenCalledTimes(1)
 
-          expect(draftReportService.process).toHaveBeenCalledWith(user, 1, 'evidence', {
+          expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'evidence', {
             baggedEvidence: true,
             cctvRecording: 'YES',
             evidenceTagAndDescription: [{ description: 'A Description', evidenceTagReference: '12345' }],

@@ -32,36 +32,36 @@ export default class IncidentDetailsRoutes {
   ) {}
 
   private loadForm = async req => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const {
       id: formId,
       incidentDate,
       form = {},
       agencyId,
-    } = await this.draftReportService.getCurrentEditableDraft(req.user.username, bookingId)
+    } = await this.draftReportService.getCurrentEditableDraft(req.user.username, prisonNumber)
     return { formId, incidentDate, form, persistedAgencyId: agencyId, isComplete: isReportComplete(form) }
   }
 
-  private async getSubmitRedirectLocation(req: Request, bookingId: number, submitType) {
+  private async getSubmitRedirectLocation(req: Request, prisonNumber: string, submitType) {
     if (submitType === SubmitType.SAVE_AND_CHANGE_PRISON) {
-      return `/report/${bookingId}/prison-of-incident`
+      return `/report/${prisonNumber}/prison-of-incident`
     }
 
-    if (await this.draftReportService.isDraftComplete(req.user.username, bookingId)) {
-      return `/report/${bookingId}/check-your-answers`
+    if (await this.draftReportService.isDraftComplete(req.user.username, prisonNumber)) {
+      return `/report/${prisonNumber}/check-your-answers`
     }
 
-    const nextPath = nextPaths.incidentDetails(bookingId)
+    const nextPath = nextPaths.incidentDetails(prisonNumber)
 
-    return submitType === SubmitType.SAVE_AND_CONTINUE ? nextPath : `/report/${bookingId}/report-use-of-force`
+    return submitType === SubmitType.SAVE_AND_CONTINUE ? nextPath : `/report/${prisonNumber}/report-use-of-force`
   }
 
   public view = async (req, res: Response): Promise<void> => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const { form, incidentDate, persistedAgencyId, isComplete } = await this.loadForm(req)
 
     const token = await this.authService.getSystemClientToken(res.locals.user.username)
-    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
+    const offenderDetail = await this.offenderService.getOffenderDetails(prisonNumber, res.locals.user)
 
     // If report has been created, use persisted agency Id which is robust against offender moving establishments
     const prisonId = persistedAgencyId || offenderDetail.agencyId
@@ -69,7 +69,7 @@ export default class IncidentDetailsRoutes {
     // if prisoner is currently being transferred, has left the prison, or their current prison is hidden from this user,
     // redirect user to select prison where the incident occured
     if (!prisonId || prisonId === 'TRN' || prisonId === 'OUT') {
-      return res.redirect(`/report/${bookingId}/prison-of-incident`)
+      return res.redirect(`/report/${prisonNumber}/prison-of-incident`)
     }
 
     const locations = await this.locationService.getIncidentLocations(token, prisonId)
@@ -91,7 +91,7 @@ export default class IncidentDetailsRoutes {
     )
 
     const data = {
-      bookingId,
+      prisonNumber,
       ...pageData,
       displayName,
       offenderNo,
@@ -131,7 +131,7 @@ export default class IncidentDetailsRoutes {
   }
 
   public submit = async (req, res: Response): Promise<void> => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const { submitType } = req.body
 
     const fullValidation = submitType === SubmitType.SAVE_AND_CONTINUE
@@ -155,7 +155,7 @@ export default class IncidentDetailsRoutes {
 
     await this.draftReportService.process(
       res.locals.user,
-      parseInt(bookingId, 10),
+      prisonNumber,
       formName,
       updatedSection,
       incidentDate?.value || null,
@@ -165,19 +165,19 @@ export default class IncidentDetailsRoutes {
       // clear content in flash when not going to 'change the prison' page
       req.flash('userInputForIncidentDetails')
 
-      const { isRestricted } = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
+      const { isRestricted } = await this.offenderService.getOffenderDetails(prisonNumber, res.locals.user)
       const duplicates = await this.draftReportService.getPotentialDuplicates(
-        parseInt(bookingId, 10),
+        prisonNumber,
         moment(incidentDate.value),
         res.locals.user,
         Boolean(isRestricted),
       )
 
       if (duplicates.length) {
-        return res.redirect(`/report/${bookingId}/report-may-already-exist?submission=${submitType}`)
+        return res.redirect(`/report/${prisonNumber}/report-may-already-exist?submission=${submitType}`)
       }
     }
-    const location = await this.getSubmitRedirectLocation(req, bookingId, submitType)
+    const location = await this.getSubmitRedirectLocation(req, prisonNumber, submitType)
     return res.redirect(location)
   }
 }

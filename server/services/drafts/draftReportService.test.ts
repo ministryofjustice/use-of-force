@@ -76,15 +76,15 @@ afterEach(() => {
 
 describe('getCurrentDraft', () => {
   test('it should call client', async () => {
-    const output = await service.getCurrentDraft('user1', 1)
+    const output = await service.getCurrentDraft('user1', 'A1234AA')
     expect(draftReportClient.get).toHaveBeenCalledTimes(1)
     expect(output).toEqual({ id: 1, a: 'b', incidentDate: 'today' })
   })
 })
 
-describe('finding the prison number for a booking', () => {
+describe('findPrisonNumberForBooking', () => {
   test('uses the reports the user already has for the booking', async () => {
-    await service.getCurrentDraft('user1', 1)
+    expect(await service.findPrisonNumberForBooking('user1', 1)).toEqual('A1234AA')
 
     expect(draftReportClient.getPrisonNumber).toHaveBeenCalledWith('user1', 1)
     expect(offenderService.getPrisonNumber).not.toHaveBeenCalled()
@@ -94,24 +94,15 @@ describe('finding the prison number for a booking', () => {
     draftReportClient.getPrisonNumber.mockResolvedValue(undefined)
     offenderService.getPrisonNumber.mockResolvedValue('B1234BB')
 
-    await service.getCurrentDraft('user1', 1)
-
-    expect(offenderService.getPrisonNumber).toHaveBeenCalledWith(1, 'user1')
-    expect(draftReportClient.get).toHaveBeenCalledWith('user1', 'B1234BB')
-  })
-
-  test('accepts a booking id taken as text from the page address', async () => {
-    draftReportClient.getPrisonNumber.mockResolvedValue(undefined)
-
-    await service.getCurrentDraft('user1', '1' as unknown as number)
+    expect(await service.findPrisonNumberForBooking('user1', 1)).toEqual('B1234BB')
 
     expect(offenderService.getPrisonNumber).toHaveBeenCalledWith(1, 'user1')
   })
 })
 
 test('deleteReport and updateAgencyId use the prison number', async () => {
-  await service.deleteReport('user1', 1)
-  await service.updateAgencyId('BXI', 'user1', 1)
+  await service.deleteReport('user1', 'A1234AA')
+  await service.updateAgencyId('BXI', 'user1', 'A1234AA')
 
   expect(draftReportClient.deleteReport).toHaveBeenCalledWith('user1', 'A1234AA')
   expect(updateDraftReportService.updateAgencyId).toHaveBeenCalledWith('BXI', 'user1', 'A1234AA')
@@ -122,7 +113,7 @@ describe('getCurrentEditableDraft', () => {
     const draft = { id: 1, incidentDate: new Date(), form: { incidentDetails: {} }, agencyId: 'MDI', locked: false }
     draftReportClient.get.mockResolvedValue(draft)
 
-    expect(await service.getCurrentEditableDraft('user1', 1)).toEqual(draft)
+    expect(await service.getCurrentEditableDraft('user1', 'A1234AA')).toEqual(draft)
     expect(draftReportClient.get).toHaveBeenCalledWith('user1', 'A1234AA')
   })
 
@@ -135,20 +126,20 @@ describe('getCurrentEditableDraft', () => {
       locked: true,
     })
 
-    expect(await service.getCurrentEditableDraft('user1', 1)).toEqual({})
+    expect(await service.getCurrentEditableDraft('user1', 'A1234AA')).toEqual({})
   })
 
   test('returns no draft when there is none', async () => {
     draftReportClient.get.mockResolvedValue({})
 
-    expect(await service.getCurrentEditableDraft('user1', 1)).toEqual({})
+    expect(await service.getCurrentEditableDraft('user1', 'A1234AA')).toEqual({})
   })
 })
 
 describe('getUoFReasonState', () => {
   test('it should call client', async () => {
     draftReportClient.get.mockResolvedValue({})
-    await service.getUoFReasonState('user1', 1)
+    await service.getUoFReasonState('user1', 'A1234AA')
     expect(draftReportClient.get).toHaveBeenCalledWith('user1', 'A1234AA')
   })
 
@@ -166,21 +157,21 @@ describe('getUoFReasonState', () => {
     }
 
     draftReportClient.get.mockResolvedValue({ form: { reasonsForUseOfForce } })
-    const result = await service.getUoFReasonState('user1', 1)
+    const result = await service.getUoFReasonState('user1', 'A1234AA')
     expect(result).toStrictEqual({ isComplete: false, ...reasonsForUseOfForce })
   })
 
   test('it should handle when absent', async () => {
     isReportCompleteMock.mockReturnValue(false)
     draftReportClient.get.mockResolvedValue({ form: {} })
-    const result = await service.getUoFReasonState('user1', 1)
+    const result = await service.getUoFReasonState('user1', 'A1234AA')
     expect(result).toStrictEqual({ isComplete: false, primaryReason: undefined, reasons: [] })
   })
 
   test('when form is complete', async () => {
     isReportCompleteMock.mockReturnValue(true)
     draftReportClient.get.mockResolvedValue({ form: {} })
-    const result = await service.getUoFReasonState('user1', 1)
+    const result = await service.getUoFReasonState('user1', 'A1234AA')
     expect(result).toStrictEqual({ isComplete: true, primaryReason: undefined, reasons: [] })
   })
 })
@@ -191,9 +182,8 @@ describe('submit', () => {
   test('success', async () => {
     draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([{ username: 'user-1' }, { username: 'user-2' }])
 
-    await service.submit(loggedInUser, 1)
+    await service.submit(loggedInUser, 'A1234AA')
 
-    expect(draftReportClient.getPrisonNumber).toHaveBeenCalledTimes(1)
     expect(draftInvolvedStaffService.getInvolvedStaff).toHaveBeenCalledWith('user-1-system-token', 'user-1', 'A1234AA')
     expect(submitDraftReportService.submit).toHaveBeenCalledWith(loggedInUser, 'A1234AA', [
       { username: 'user-1' },
@@ -206,7 +196,9 @@ describe('getInvolvedStaff', () => {
   test('success', async () => {
     draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([{ username: 'user-2' }])
 
-    await expect(service.getInvolvedStaff('token-1', 'user-1', 1)).resolves.toStrictEqual([{ username: 'user-2' }])
+    await expect(service.getInvolvedStaff('token-1', 'user-1', 'A1234AA')).resolves.toStrictEqual([
+      { username: 'user-2' },
+    ])
 
     expect(draftInvolvedStaffService.getInvolvedStaff).toHaveBeenCalledWith('token-1', 'user-1', 'A1234AA')
   })
@@ -219,7 +211,7 @@ describe('getInvolvedStaff', () => {
 
       userService.findUsers.mockResolvedValue([])
 
-      await expect(service.addDraftStaffByName(loggedInUser, 2, 'bob', 'smith')).resolves.toStrictEqual(
+      await expect(service.addDraftStaffByName(loggedInUser, 'A1234AA', 'bob', 'smith')).resolves.toStrictEqual(
         AddStaffResult.MISSING,
       )
 
@@ -231,7 +223,7 @@ describe('getInvolvedStaff', () => {
 
       userService.findUsers.mockResolvedValue([aUser('user-2'), aUser('user-3')])
 
-      await expect(service.addDraftStaffByName(loggedInUser, 2, 'bob', 'smith')).resolves.toStrictEqual(
+      await expect(service.addDraftStaffByName(loggedInUser, 'A1234AA', 'bob', 'smith')).resolves.toStrictEqual(
         AddStaffResult.NO_EXACT_MATCH,
       )
 
@@ -244,7 +236,7 @@ describe('getInvolvedStaff', () => {
 
       userService.findUsers.mockResolvedValue([aUser('user-2'), aUser('user-3')])
 
-      await expect(service.addDraftStaffByName(loggedInUser, 2, 'bob', 'smith')).resolves.toStrictEqual(
+      await expect(service.addDraftStaffByName(loggedInUser, 'A1234AA', 'bob', 'smith')).resolves.toStrictEqual(
         AddStaffResult.SUCCESS,
       )
 
@@ -256,7 +248,7 @@ describe('getInvolvedStaff', () => {
 
       userService.findUsers.mockResolvedValue([aUser('user-2'), aUser('user-3')])
 
-      await expect(service.addDraftStaffByName(loggedInUser, 2, 'bob', 'smith')).resolves.toStrictEqual(
+      await expect(service.addDraftStaffByName(loggedInUser, 'A1234AA', 'bob', 'smith')).resolves.toStrictEqual(
         AddStaffResult.ALREADY_EXISTS,
       )
 
@@ -268,7 +260,7 @@ describe('getInvolvedStaff', () => {
 
       draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([{ username: 'user-2' }])
 
-      await expect(service.addDraftStaffByName(loggedInUser, 2, 'bob', 'smith')).resolves.toStrictEqual(
+      await expect(service.addDraftStaffByName(loggedInUser, 'A1234AA', 'bob', 'smith')).resolves.toStrictEqual(
         AddStaffResult.ALREADY_EXISTS,
       )
     })
@@ -278,7 +270,7 @@ describe('getInvolvedStaff', () => {
 
       draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([aUser('user-1')])
 
-      await expect(service.addDraftStaffByName(loggedInUser, 2, 'bob', 'smith')).resolves.toStrictEqual(
+      await expect(service.addDraftStaffByName(loggedInUser, 'A1234AA', 'bob', 'smith')).resolves.toStrictEqual(
         AddStaffResult.ALREADY_EXISTS,
       )
     })
@@ -289,13 +281,12 @@ describe('getInvolvedStaff', () => {
 
       draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([])
 
-      await expect(service.addDraftStaffByName(loggedInUser, 2, 'bob', 'smith')).resolves.toStrictEqual(
+      await expect(service.addDraftStaffByName(loggedInUser, 'A1234AA', 'bob', 'smith')).resolves.toStrictEqual(
         AddStaffResult.SUCCESS,
       )
 
       await expect(updateDraftReportService.process).toHaveBeenCalledWith(
         loggedInUser,
-        2,
         'A1234AA',
         'involvedStaff',
         [{ username: 'user-2' }],
@@ -307,13 +298,12 @@ describe('getInvolvedStaff', () => {
       userService.findUsers.mockResolvedValueOnce([aUser('user-2')])
       draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([{ username: 'user-3' }])
 
-      await expect(service.addDraftStaffByName(loggedInUser, 2, 'bob', 'smith')).resolves.toStrictEqual(
+      await expect(service.addDraftStaffByName(loggedInUser, 'A1234AA', 'bob', 'smith')).resolves.toStrictEqual(
         AddStaffResult.SUCCESS,
       )
 
       await expect(updateDraftReportService.process).toHaveBeenCalledWith(
         loggedInUser,
-        2,
         'A1234AA',
         'involvedStaff',
         [{ username: 'user-3' }, { username: 'user-2' }],
@@ -328,11 +318,10 @@ describe('deleteInvolvedStaff', () => {
   test('delete staff member when only member', async () => {
     draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([{ username: 'user-2' }])
 
-    await service.deleteInvolvedStaff(loggedInUser, 2, 'user-2')
+    await service.deleteInvolvedStaff(loggedInUser, 'A1234AA', 'user-2')
 
     await expect(updateDraftReportService.process).toHaveBeenCalledWith(
       loggedInUser,
-      2,
       'A1234AA',
       'involvedStaff',
       [],
@@ -344,11 +333,10 @@ describe('deleteInvolvedStaff', () => {
   test('delete staff member when multiple members', async () => {
     draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([{ username: 'user-2' }, { username: 'user-3' }])
 
-    await service.deleteInvolvedStaff(loggedInUser, 2, 'user-2')
+    await service.deleteInvolvedStaff(loggedInUser, 'A1234AA', 'user-2')
 
     await expect(updateDraftReportService.process).toHaveBeenCalledWith(
       loggedInUser,
-      2,
       'A1234AA',
       'involvedStaff',
       [{ username: 'user-3' }],
@@ -360,11 +348,10 @@ describe('deleteInvolvedStaff', () => {
   test('attempt to delete the reporter', async () => {
     draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([{ username: 'user-2' }, { username: 'user-3' }])
 
-    await service.deleteInvolvedStaff(loggedInUser, 2, 'user-1')
+    await service.deleteInvolvedStaff(loggedInUser, 'A1234AA', 'user-1')
 
     await expect(updateDraftReportService.process).toHaveBeenCalledWith(
       loggedInUser,
-      2,
       'A1234AA',
       'involvedStaff',
       [{ username: 'user-2' }, { username: 'user-3' }],
@@ -380,12 +367,11 @@ describe('markInvolvedStaffComplete', () => {
   it('Mark complete', async () => {
     draftReportClient.get.mockResolvedValue({ form: {} })
 
-    await service.markInvolvedStaffComplete(loggedInUser, 1)
+    await service.markInvolvedStaffComplete(loggedInUser, 'A1234AA')
 
     expect(draftReportClient.get).toHaveBeenCalledWith('user-1', 'A1234AA')
     expect(updateDraftReportService.process).toHaveBeenCalledWith(
       loggedInUser,
-      1,
       'A1234AA',
       'involvedStaff',
       [],
@@ -396,7 +382,7 @@ describe('markInvolvedStaffComplete', () => {
   it('Do not mark complete if staff already added', async () => {
     draftReportClient.get.mockResolvedValue({ form: { involvedStaff: [] } })
 
-    await service.markInvolvedStaffComplete(loggedInUser, 1)
+    await service.markInvolvedStaffComplete(loggedInUser, 'A1234AA')
 
     expect(draftReportClient.get).toHaveBeenCalledWith('user-1', 'A1234AA')
     expect(updateDraftReportService.process).not.toHaveBeenCalled()
@@ -417,7 +403,7 @@ describe('getPotentialDuplicates', () => {
       },
     ]
     draftReportClient.getDuplicateReports.mockResolvedValue(dbMock)
-    await service.getPotentialDuplicates(1, moment('2021-10-07'), currentUser, false)
+    await service.getPotentialDuplicates('A1234AA', moment('2021-10-07'), currentUser, false)
     await expect(draftReportClient.getDuplicateReports).toHaveBeenCalledWith('A1234AA', [
       moment('2021-10-07').startOf('d'),
       moment('2021-10-07').endOf('d'),
@@ -442,7 +428,7 @@ describe('getPotentialDuplicates', () => {
     ]
     draftReportClient.getDuplicateReports.mockResolvedValue(mockCurrentReports)
     locationService.getLocation.mockResolvedValue('Room A')
-    const results = await service.getPotentialDuplicates(1, moment('2021-10-07'), currentUser, false)
+    const results = await service.getPotentialDuplicates('A1234AA', moment('2021-10-07'), currentUser, false)
     await expect(results).toStrictEqual([
       {
         date: moment('2021-10-07'),
@@ -466,7 +452,7 @@ describe('getPotentialDuplicates', () => {
     ])
     locationService.getLocation.mockResolvedValue('Room A')
 
-    const results = await service.getPotentialDuplicates(1, moment('2021-10-07'), currentUser, true)
+    const results = await service.getPotentialDuplicates('A1234AA', moment('2021-10-07'), currentUser, true)
 
     expect(results).toStrictEqual([{ date: moment('2021-10-07'), location: 'Room A', reporter: 'Bob' }])
     expect(locationService.getLocation).toHaveBeenCalledTimes(1)
@@ -534,6 +520,6 @@ describe('isDraftComplete', () => {
     draftReportClient.get.mockResolvedValue({ id: 1, form: {}, agencyId })
     checkMock.mockReturnValue({ complete })
 
-    expect(await service.isDraftComplete('user1', 1)).toBe(expected)
+    expect(await service.isDraftComplete('user1', 'A1234AA')).toBe(expected)
   })
 })

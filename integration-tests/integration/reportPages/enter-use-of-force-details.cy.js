@@ -15,7 +15,7 @@ context('Enter use of force details page', () => {
   })
 
   const fillFormAndSave = ({ restraintPositions = ['STANDING', 'ON_BACK', 'FACE_DOWN', 'KNEELING'] } = {}) => {
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const selectUofReasonsPage = reportUseOfForcePage.goToSelectUofReasonsPage()
     selectUofReasonsPage.checkReason('FIGHT_BETWEEN_PRISONERS')
     selectUofReasonsPage.clickSaveAndContinue()
@@ -133,7 +133,7 @@ context('Enter use of force details page', () => {
   it('Displays validation messages', () => {
     cy.login()
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const selectUofReasonsPage = reportUseOfForcePage.goToSelectUofReasonsPage()
     selectUofReasonsPage.checkReason('FIGHT_BETWEEN_PRISONERS')
     selectUofReasonsPage.clickSaveAndContinue()
@@ -161,7 +161,7 @@ context('Enter use of force details page', () => {
   it('Displays secondary validation messages', () => {
     cy.login()
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const selectUofReasonsPage = reportUseOfForcePage.goToSelectUofReasonsPage()
     selectUofReasonsPage.checkReason('FIGHT_BETWEEN_PRISONERS')
     selectUofReasonsPage.clickSaveAndContinue()
@@ -196,7 +196,7 @@ context('Enter use of force details page', () => {
   it('Displays validation messages when multiple inputs are not unique', () => {
     cy.login()
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const selectUofReasonsPage = reportUseOfForcePage.goToSelectUofReasonsPage()
     selectUofReasonsPage.checkReason('FIGHT_BETWEEN_PRISONERS')
     selectUofReasonsPage.clickSaveAndContinue()

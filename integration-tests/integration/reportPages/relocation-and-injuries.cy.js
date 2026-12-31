@@ -12,7 +12,7 @@ context('Submitting use of force details page', () => {
     cy.task('stubPrison', offender.agencyId)
     cy.task('stubUserDetailsRetrieval', ['TEST_USER', 'MR_ZAGATO', 'MRS_JONES'])
     cy.login()
-    cy.visit('/report/1001/relocation-and-injuries')
+    cy.visit('/report/A1234AC/relocation-and-injuries')
     relocationAndInjuries = RelocationAndInjuries.verifyOnPage()
   })
 

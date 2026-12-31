@@ -35,11 +35,36 @@ context('A reporter has a report in progress on an earlier booking of the prison
     reportUseOfForcePage.nomisId().contains('A1234AC')
   })
 
-  it('carries on with the same report when starting from the latest booking', () => {
+  it('carries on with the same report when starting from the prisoner', () => {
     cy.task('stubOffenderDetails', offender)
     cy.login()
 
-    ReportUseOfForcePage.visit(offender.bookingId).checkParts({
+    ReportUseOfForcePage.visit(offender.offenderNo).checkParts({
+      incidentDetails: 'COMPLETE',
+      staffInvolved: 'COMPLETE',
+      useOfForceDetails: 'COMPLETE',
+      relocationAndInjuries: 'COMPLETE',
+      evidence: 'COMPLETE',
+    })
+  })
+
+  it('opens the report from an old link that used the earlier booking', () => {
+    cy.login()
+
+    cy.visit(`/report/${earlierBookingId}/report-use-of-force`)
+
+    cy.location('pathname').should('eq', `/report/${offender.offenderNo}/report-use-of-force`)
+    ReportUseOfForcePage.verifyOnPage().nomisId().contains('A1234AC')
+  })
+
+  it('opens the report from an old link that used the latest booking', () => {
+    cy.task('stubOffenderDetails', offender)
+    cy.login()
+
+    cy.visit(`/report/${offender.bookingId}/report-use-of-force`)
+
+    cy.location('pathname').should('eq', `/report/${offender.offenderNo}/report-use-of-force`)
+    ReportUseOfForcePage.verifyOnPage().checkParts({
       incidentDetails: 'COMPLETE',
       staffInvolved: 'COMPLETE',
       useOfForceDetails: 'COMPLETE',

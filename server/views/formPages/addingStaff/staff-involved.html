@@ -26,7 +26,7 @@
             },
             {
               classes: 'delete-staff',
-              html: '<a class="govuk-link govuk-link--no-visited-state" data-qa="delete-'+ item.username +'" href="/report/' + data.bookingId + '/delete-staff-member/' + item.username + '">Delete staff member</a>' if not item.isReporter
+              html: '<a class="govuk-link govuk-link--no-visited-state" data-qa="delete-'+ item.username +'" href="/report/' + data.prisonNumber + '/delete-staff-member/' + item.username + '">Delete staff member</a>' if not item.isReporter
             }
         ]), rows) %}
         {% endfor %}

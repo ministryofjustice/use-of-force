@@ -23,8 +23,8 @@ const notPageViews = [/^\/api\//]
  *
  * The event names are service-specific (VIEW_<SERVICE>_PAGE_*), as HMPPS Audit asked.
  *
- * Pages are addressed by report, statement or booking ID rather than prisoner number, so the subject
- * is not applicable; the page address, which holds those IDs, is recorded in the details.
+ * Most pages are addressed by report or statement ID, and the pages that create a report by prison
+ * number. The subject is not set; the page address, which holds those IDs, is recorded in the details.
  *
  * Mount after the current user is known but before authorisation, so that refused requests are still
  * recorded as attempts. Health checks, static resources and the sign-in routes are mounted earlier in

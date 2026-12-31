@@ -65,7 +65,7 @@ describe('/why-was-uof-applied', () => {
       })
 
       return request(app)
-        .get(paths.whyWasUofApplied(-19))
+        .get(paths.whyWasUofApplied('A1234AA'))
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(res.text).toContain('Use of force details')
@@ -92,7 +92,7 @@ describe('/why-was-uof-applied', () => {
       })
 
       return request(app)
-        .get(paths.whyWasUofApplied(-19))
+        .get(paths.whyWasUofApplied('A1234AA'))
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(res.text).toContain('Why was use of force applied against this prisoner?')
@@ -119,7 +119,7 @@ describe('/why-was-uof-applied', () => {
         .mockReturnValueOnce('true')
         .mockReturnValueOnce([{ href: '#reasons', text: 'Select the reasons why use of force was applied' }])
       return request(app)
-        .get(paths.whyWasUofApplied(-19))
+        .get(paths.whyWasUofApplied('A1234AA'))
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(res.text).toContain('Select the reasons why use of force was applied')
@@ -130,15 +130,15 @@ describe('/why-was-uof-applied', () => {
   describe('POST /why-was-uof-applied', () => {
     it('should redirect to report use of force when save-and-return is selected', () => {
       return request(app)
-        .post(paths.whyWasUofApplied(-19))
+        .post(paths.whyWasUofApplied('A1234AA'))
         .send({
           submitType: 'save-and-return',
           reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
         })
         .expect(302)
-        .expect('Location', paths.reportUseOfForce(-19))
+        .expect('Location', paths.reportUseOfForce('A1234AA'))
         .expect(() => {
-          expect(draftReportService.process).toHaveBeenCalledWith(user, -19, 'reasonsForUseOfForce', {
+          expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'reasonsForUseOfForce', {
             reasons: ['ASSAULT_ON_ANOTHER_PRISONER', 'ASSAULT_ON_A_MEMBER_OF_STAFF'],
           })
           expect(flash).not.toHaveBeenCalled()
@@ -146,12 +146,12 @@ describe('/why-was-uof-applied', () => {
     })
     it('should redirect to select primary reason page when more than one reason selected', () => {
       return request(app)
-        .post(paths.whyWasUofApplied(-19))
+        .post(paths.whyWasUofApplied('A1234AA'))
         .send({
           reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
         })
         .expect(302)
-        .expect('Location', paths.whatWasPrimaryReasonForUoF(-19))
+        .expect('Location', paths.whatWasPrimaryReasonForUoF('A1234AA'))
         .expect(() => {
           expect(draftReportService.process).not.toHaveBeenCalled()
           expect(flash).toHaveBeenCalledWith('reasons', [
@@ -163,12 +163,12 @@ describe('/why-was-uof-applied', () => {
 
     it('should redirect to uof details page when single reason selected', () => {
       return request(app)
-        .post(paths.whyWasUofApplied(-19))
+        .post(paths.whyWasUofApplied('A1234AA'))
         .send({ reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value] })
         .expect(302)
-        .expect('Location', paths.useOfForceDetails(-19))
+        .expect('Location', paths.useOfForceDetails('A1234AA'))
         .expect(() => {
-          expect(draftReportService.process).toHaveBeenCalledWith(user, -19, 'reasonsForUseOfForce', {
+          expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'reasonsForUseOfForce', {
             reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value],
           })
         })
@@ -176,10 +176,10 @@ describe('/why-was-uof-applied', () => {
 
     it('validation should kick in when no reasons selected', () => {
       return request(app)
-        .post(paths.whyWasUofApplied(-19))
+        .post(paths.whyWasUofApplied('A1234AA'))
         .send({ reasons: undefined })
         .expect(302)
-        .expect('Location', paths.whyWasUofApplied(-19))
+        .expect('Location', paths.whyWasUofApplied('A1234AA'))
         .expect(() => {
           expect(flash).toHaveBeenCalledWith('errors', [
             { href: '#reasons', text: 'Select the reasons why use of force was applied' },
@@ -201,7 +201,7 @@ describe('/what-was-the-primary-reason-of-uof', () => {
       })
 
       return request(app)
-        .get(paths.whatWasPrimaryReasonForUoF(-19))
+        .get(paths.whatWasPrimaryReasonForUoF('A1234AA'))
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(res.text).toContain('What was the primary reason use of force was applied against this prisoner?')
@@ -220,7 +220,7 @@ describe('/what-was-the-primary-reason-of-uof', () => {
         reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_BY_A_MEMBER_OF_PUBLIC.value],
       })
       return request(app)
-        .get(paths.whatWasPrimaryReasonForUoF(-19))
+        .get(paths.whatWasPrimaryReasonForUoF('A1234AA'))
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(res.text).toContain('What was the primary reason use of force was applied against this prisoner?')
@@ -237,24 +237,24 @@ describe('/what-was-the-primary-reason-of-uof', () => {
         reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value],
       })
       return request(app)
-        .get(paths.whatWasPrimaryReasonForUoF(-19))
+        .get(paths.whatWasPrimaryReasonForUoF('A1234AA'))
         .expect(302)
-        .expect('Location', paths.whyWasUofApplied(-19))
+        .expect('Location', paths.whyWasUofApplied('A1234AA'))
     })
   })
 
   describe('POST /what-was-the-primary-reason-of-uof', () => {
     it('should persist reasons and redirect to use of details page', () => {
       return request(app)
-        .post(paths.whatWasPrimaryReasonForUoF(-19))
+        .post(paths.whatWasPrimaryReasonForUoF('A1234AA'))
         .send({
           primaryReason: UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value,
           reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
         })
         .expect(302)
-        .expect('Location', paths.useOfForceDetails(-19))
+        .expect('Location', paths.useOfForceDetails('A1234AA'))
         .expect(() => {
-          expect(draftReportService.process).toHaveBeenCalledWith(user, -19, 'reasonsForUseOfForce', {
+          expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'reasonsForUseOfForce', {
             primaryReason: UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value,
             reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
           })
@@ -263,13 +263,13 @@ describe('/what-was-the-primary-reason-of-uof', () => {
 
     it('validation should kick in when no primary reasons', () => {
       return request(app)
-        .post(paths.whatWasPrimaryReasonForUoF(-19))
+        .post(paths.whatWasPrimaryReasonForUoF('A1234AA'))
         .send({
           primaryReason: undefined,
           reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
         })
         .expect(302)
-        .expect('Location', paths.whatWasPrimaryReasonForUoF(-19))
+        .expect('Location', paths.whatWasPrimaryReasonForUoF('A1234AA'))
         .expect(() => {
           expect(flash).toHaveBeenCalledWith('errors', [
             { href: '#primaryReason', text: 'Select the primary reason why use of force was applied' },

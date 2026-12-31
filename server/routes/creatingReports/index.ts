@@ -12,6 +12,7 @@ import SearchForPrisonerRoutes from './searchForPrisoner'
 import CheckYourAnswerRoutes from './checkYourAnswers'
 import ReportUseOfForceRoutes from './reportUseOfForce'
 import ChangePrisonRoutes from './changePrison'
+import prisonNumberParam from './bookingAddresses'
 
 import type { Services } from '../../services'
 
@@ -28,7 +29,8 @@ export default function Index({
   const get = (path, handler) => router.get(path, asyncMiddleware(handler))
   const post = (path, handler) => router.post(path, asyncMiddleware(handler))
 
-  const reportPath = (formName): string => `/report/:bookingId/${formName}`
+  router.param('prisonNumber', prisonNumberParam(draftReportService))
+  const reportPath = (formName): string => `/report/:prisonNumber/${formName}`
 
   const searchForPrisoner = new SearchForPrisonerRoutes(prisonerSearchService)
   get('/search-for-prisoner', searchForPrisoner.view)

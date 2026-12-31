@@ -54,7 +54,7 @@ context('Creating reports for prisoners in other prisons', () => {
       link.click()
     })
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     reportUseOfForcePage.bannerOffenderName().contains('Smith, Norman')
     reportUseOfForcePage.dob().contains('26/12/2000')
     reportUseOfForcePage.nomisId().contains('A1234AC')
@@ -114,7 +114,7 @@ context('Creating reports for prisoners in other prisons', () => {
       }
     })
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     reportUseOfForcePage.bannerOffenderName().contains('Smith, Norman')
     reportUseOfForcePage.dob().contains('26/12/2000')
     reportUseOfForcePage.nomisId().contains('A1234AC')

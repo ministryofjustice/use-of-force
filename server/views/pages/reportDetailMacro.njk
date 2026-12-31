@@ -52,7 +52,7 @@
   </div>
 {% endmacro %}
 {# renderReportView used to display reports excluding check-your-answers page #}
-{% macro detail(data, bookingId, incidentId, user, print, renderReportView, isEditReport) %}  
+{% macro detail(data, prisonNumber, incidentId, user, print, renderReportView, isEditReport) %}  
   {% if renderReportView %}
     {% set addedClasses = 'border-bottom-none' %}
     <div class="summary-card">
@@ -124,8 +124,8 @@
     <div class="{% if renderReportView %} summary-card__title-wrapper {% endif %} ">
       {% if isEditReport %}
         {% set url = '/' + data.incidentId + '/edit-report/incident-details' %}
-      {% elseif bookingId %}
-        {% set url = '/report/' + bookingId + '/incident-details' %}
+      {% elseif prisonNumber %}
+        {% set url = '/report/' + prisonNumber + '/incident-details' %}
       {% endif %}
 
       {{
@@ -202,8 +202,8 @@
     <div class="{% if renderReportView %} summary-card__title-wrapper {% endif %} ">
       {% if isEditReport %}
         {% set url = '/' + data.incidentId + '/edit-report/staff-involved' %}
-      {% elseif bookingId %}
-        {% set url = '/report/' + bookingId + '/staff-involved'%}
+      {% elseif prisonNumber %}
+        {% set url = '/report/' + prisonNumber + '/staff-involved'%}
       {% endif %}
 
       {{
@@ -260,8 +260,8 @@
     <div class="{% if renderReportView %} summary-card__title-wrapper {% endif %} ">
       {% if isEditReport %}
         {% set url = '/' + data.incidentId + '/edit-report/why-was-uof-applied' %}
-      {% elseif bookingId %}
-        {% set url = '/report/' + bookingId + '/why-was-uof-applied' %}
+      {% elseif prisonNumber %}
+        {% set url = '/report/' + prisonNumber + '/why-was-uof-applied' %}
       {% endif %}
 
       {{
@@ -448,8 +448,8 @@
     <div class="{% if renderReportView %} summary-card__title-wrapper {% endif %} ">
       {% if isEditReport %}
         {% set url = '/' + data.incidentId + '/edit-report/relocation-and-injuries' %}
-      {% elseif bookingId %}
-        {% set url = '/report/' + bookingId + '/relocation-and-injuries' %}
+      {% elseif prisonNumber %}
+        {% set url = '/report/' + prisonNumber + '/relocation-and-injuries' %}
       {% endif %}
       {{
         reportDetailsMacros.sectionHeading({
@@ -535,8 +535,8 @@
     <div class="{% if renderReportView %} summary-card__title-wrapper {% endif %} ">
       {% if isEditReport %}
         {% set url = '/' + data.incidentId + '/edit-report/evidence' %}
-      {% elseif bookingId %}
-        {% set url = '/report/' + bookingId + '/evidence' %}
+      {% elseif prisonNumber %}
+        {% set url = '/report/' + prisonNumber + '/evidence' %}
       {% endif %}
       {{
         reportDetailsMacros.sectionHeading({

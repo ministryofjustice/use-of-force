@@ -19,7 +19,7 @@ export default class ChangePrisonRoutes {
   }
 
   public submit: RequestHandler = async (req, res) => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const { agencyId, submit } = req.body
     const { username } = res.locals.user
     const saveAndContinue = submit === 'save-and-continue'
@@ -38,14 +38,14 @@ export default class ChangePrisonRoutes {
       }
 
       const [userInput] = req.flash('userInputForIncidentDetails')
-      const { form } = await this.draftReportService.getCurrentEditableDraft(username, Number(bookingId))
+      const { form } = await this.draftReportService.getCurrentEditableDraft(username, prisonNumber)
       // there is no input to carry over if the user was not sent here by the incident details form
       const incidentDetails = userInput ?? form?.incidentDetails
 
       // this will create a new report record if it doesn't exist already
       await this.draftReportService.process(
         res.locals.user,
-        parseInt(bookingId, 10),
+        prisonNumber,
         'incidentDetails',
         {
           plannedUseOfForce: incidentDetails?.plannedUseOfForce,
@@ -55,19 +55,16 @@ export default class ChangePrisonRoutes {
         null,
       )
 
-      await this.draftReportService.updateAgencyId(agencyId, username, Number(bookingId))
-      return res.redirect(`/report/${bookingId}/incident-details`)
+      await this.draftReportService.updateAgencyId(agencyId, username, prisonNumber)
+      return res.redirect(`/report/${prisonNumber}/incident-details`)
     }
 
     // without a prison, the incident details page would send the user straight back here
-    const { agencyId: savedAgencyId } = await this.draftReportService.getCurrentEditableDraft(
-      username,
-      Number(bookingId),
-    )
+    const { agencyId: savedAgencyId } = await this.draftReportService.getCurrentEditableDraft(username, prisonNumber)
     if (!savedAgencyId || savedAgencyId === 'TRN' || savedAgencyId === 'OUT') {
-      return res.redirect(`/report/${bookingId}/report-use-of-force`)
+      return res.redirect(`/report/${prisonNumber}/report-use-of-force`)
     }
 
-    return res.redirect(`/report/${bookingId}/incident-details`)
+    return res.redirect(`/report/${prisonNumber}/incident-details`)
   }
 }

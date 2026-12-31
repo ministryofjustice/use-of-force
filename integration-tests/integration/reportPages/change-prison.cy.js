@@ -25,7 +25,7 @@ context('Submitting details page form', () => {
 
   const completeIncidentDetails = () => {
     cy.login()
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const incidentDetailsPage = reportUseOfForcePage.startNewForm()
     incidentDetailsPage.offenderName().contains('Norman Smith')
     incidentDetailsPage.location().select('Asso A Wing')
@@ -64,7 +64,7 @@ context('Submitting details page form', () => {
   it('Can navigate from check-your-answers to incident-details and change prison', () => {
     completeIncidentDetails()
 
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
 
     let checkAnswersPage = reportUseOfForcePage.goToAnswerPage()
 

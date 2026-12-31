@@ -63,8 +63,8 @@ const tasklistPage = () =>
   })
 
 module.exports = {
-  visit: bookingId => {
-    cy.visit(`/report/${bookingId}/report-use-of-force`)
+  visit: prisonNumber => {
+    cy.visit(`/report/${prisonNumber}/report-use-of-force`)
     return tasklistPage()
   },
   verifyOnPage: tasklistPage,
