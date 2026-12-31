@@ -7,6 +7,8 @@ import ReportLogClient from '../../data/reportLogClient'
 import { InTransaction } from '../../data/dataAccess/db'
 import type OffenderService from '../offenderService'
 
+const UNIQUE_VIOLATION = '23505'
+
 export default class UpdateDraftReportService {
   constructor(
     private readonly draftReportClient: DraftReportClient,
@@ -17,6 +19,28 @@ export default class UpdateDraftReportService {
   ) {}
 
   public async process(
+    currentUser: LoggedInUser,
+    prisonNumber: string,
+    formName: string,
+    updatedSection: unknown,
+    incidentDate?: Date | null,
+  ): Promise<void> {
+    try {
+      return await this.save(currentUser, prisonNumber, formName, updatedSection, incidentDate)
+    } catch (error) {
+      // Two saves at once, such as a double click, can both find no draft and both start one. The database allows one
+      // report in progress per user and prisoner, so the second fails; it is saved again into the draft the first made.
+      if (error?.code !== UNIQUE_VIOLATION) {
+        throw error
+      }
+      logger.info(
+        `Another request started a draft report for user: ${currentUser.username} for prisoner: ${prisonNumber}, saving to that one`,
+      )
+      return this.save(currentUser, prisonNumber, formName, updatedSection, incidentDate)
+    }
+  }
+
+  private async save(
     currentUser: LoggedInUser,
     prisonNumber: string,
     formName: string,
