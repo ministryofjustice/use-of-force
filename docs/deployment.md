@@ -112,9 +112,10 @@ None of these are in the repository. They are created by Cloud Platform or by ha
 | `send-reminders` | `*/5 * * * *` | `helm_deploy/use-of-force/templates/job.yaml` |
 | Analytical Platform S3 extract | `0 21 * * *` | `generic-data-analytics-extractor` sub-chart in `values.yaml` |
 
-The reminder CronJob reuses the application image and its environment, running
-`node job/sendReminders` with `concurrencyPolicy: Replace` and `activeDeadlineSeconds: 298`. See
-[process-flows.md](process-flows.md#statement-reminders).
+The [`send-reminders`](../helm_deploy/use-of-force/templates/job.yaml) CronJob reuses the
+application image and its environment, running the [sendReminders](../job/sendReminders.ts) job
+every 5 minutes.
+Runs never overlap, each one is stopped before the next, see [process-flows.md](process-flows.md#statement-reminders).
 
 The analytics extract runs entirely inside the sub-chart — there is no code for it in this
 repository.

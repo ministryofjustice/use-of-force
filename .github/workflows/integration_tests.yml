@@ -71,8 +71,8 @@ jobs:
         with:
           name: npm_integration_test_artifacts
           path: |
-            integration_tests/videos/
-            integration_tests/screenshots/
+            integration-tests/videos/
+            integration-tests/screenshots/
             coverage/
             test_results/
             ctrf/

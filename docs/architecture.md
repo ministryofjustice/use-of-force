@@ -212,8 +212,7 @@ GOV.UK error summaries, `formatDate`/`extractDate`/`extractTime`, `toSelect`/`to
 `toPagination`, `toYesNo*` and `toNoDataEntered*`. Check the filter list before writing formatting
 logic in a route.
 
-Note that views are plain files copied into `dist/` by the `copy-views` script, not compiled — the
-`watch-views` watcher exists for this reason.
+Note that views are plain files copied into `dist/` by esbuild on build.
 
 ## Asynchronous work
 

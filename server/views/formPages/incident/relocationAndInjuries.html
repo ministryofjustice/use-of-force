@@ -90,7 +90,7 @@
         options: [{
           value: true,
           label: "Yes"
-        }, 
+        },
         {
           value: false,
           label: "No"
@@ -103,7 +103,7 @@
         label: "Name",
         errorMessage: errors | findError('healthcarePractionerName')
       }
-    }) 
+    })
   }}
 
   {{ radio( {
@@ -120,7 +120,7 @@
         errorMessage: errors | findError('prisonerHospitalisation')
       })}}
 
-  <div class="govuk-!-margin-bottom-6 
+  <div class="govuk-!-margin-bottom-6
       {% if errors | findError('staffMedicalAttention') %}
       govuk-form-group--error
       {% set staffMedicalAttention =  errors | findError('staffMedicalAttention') %}
@@ -255,5 +255,5 @@
 {% endblock %}
 
 {% block script %}
-<script src="/assets/add-another-staff.js"></script>
+<script src="/assets/js/legacy/add-another-staff.js"></script>
 {% endblock %}

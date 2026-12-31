@@ -53,7 +53,7 @@
                   {% call govukFieldset({ classes: 'add-another__item list-item' }) %}
                   <div class="govuk-grid-row">
                       <div class="govuk-grid-column-one-quarter" id="evidenceTagAndDescription[{{index}}]">
-                
+
                     {{
                       govukInput({
                         label: {
@@ -79,14 +79,14 @@
                   </div>
                   </div>
                       <div class="govuk-grid-row">
-                    <div class="govuk-grid-column-two-thirds">   
+                    <div class="govuk-grid-column-two-thirds">
                     {{ govukTextarea({
                       name: 'evidenceTagAndDescription[' + index + '][description]',
                       id: 'evidenceTagAndDescription[' + index + '][description]',
                       value: evidenceTagAndDescription.description,
                       errorMessage: errors | findError('evidenceTagAndDescription[' + index + '][description]'),
                       label: {
-                        text: "Description of evidence", 
+                        text: "Description of evidence",
                         classes: "govuk-!-margin-top-4"
                       },
                       attributes:{
@@ -105,7 +105,7 @@
                   {{ addEvidence(index = loop.index0, evidenceTagAndDescription = item, showRemove = loop.length != 1) }}
                 {% else %}
                   {{ addEvidence(index = 0, evidenceTagAndDescription = null, showRemove = false) }}
-                {% endfor %}  
+                {% endfor %}
                 <div class="button-action  govuk-!-margin-top-5">
                   {{
                   govukButton({
@@ -152,7 +152,7 @@
               checked: data.photographsTaken === false
             }
           ]
-        }) 
+        })
         }}
       </div>
 
@@ -189,7 +189,7 @@
                 checked: data.cctvRecording === 'NOT_KNOWN'
               }
             ]
-          }) 
+          })
           }}
       </div>
     </div>
@@ -199,5 +199,5 @@
 {% endblock %}
 
 {% block script %}
-<script src="/assets/add-another-evidence.js"></script>
+<script src="/assets/js/legacy/add-another-evidence.js"></script>
 {% endblock %}

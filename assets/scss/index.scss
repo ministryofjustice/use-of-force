@@ -1,0 +1,11 @@
+$path: "/assets/images/";
+
+@import "govuk-frontend/dist/govuk/index";
+@import "@ministryofjustice/frontend/moj/all";
+
+@import './components/header-bar';
+@import './components/footer';
+@import './components/pagination';
+@import './overrides/local';
+
+@import './server/views/partials/miniProfile/_all';

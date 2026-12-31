@@ -14,8 +14,7 @@
 {% block head %}
 {% include "../tagManager/headContent.html" %}
 
-<link href="/assets/stylesheets/application.css?{{ version }}" rel="stylesheet"/>
-<link href="/assets/moj/moj-frontend.min.css" rel="stylesheet"/>
+<link href="{{ '/assets/css/index.css' | assetMap }}" rel="stylesheet"/>
 
 {% if feComponents.jsIncludes %}
     {% for js in feComponents.jsIncludes %}
@@ -46,8 +45,7 @@
 {% block bodyEnd %}
 {# Run JavaScript at end of the
 <body>, to avoid blocking the initial render. #}
-<script type="module" src="/assets/js/govuk-frontend-init.js"></script>
-<script type="module" src="/assets/js/moj-frontend-init.js"></script>
+<script type="module" src="{{ '/assets/js/index.js' | assetMap }}"></script>
 
 <script src="https://code.jquery.com/jquery-1.12.4.min.js"
   integrity="sha256-ZosEbRLbNQzLpnKIkEdrPv7lOy9C27hHQ+Xp8a4MxAQ="
@@ -57,9 +55,9 @@
   crossorigin="anonymous"></script>
 <link href = "https://code.jquery.com/ui/1.12.1/themes/ui-lightness/jquery-ui.css" rel = "stylesheet">
 
-<script src="/assets/add-another.js"></script>
-<script src="/assets/sortable-table.js"></script>
-<script src="/assets/main.js"></script>
+<script src="/assets/js/legacy/add-another.js"></script>
+<script src="/assets/js/legacy/sortable-table.js"></script>
+<script src="/assets/js/legacy/main.js"></script>
   {% block script %}
   {% endblock %}
 

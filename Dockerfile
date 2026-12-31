@@ -17,7 +17,7 @@ RUN test -n "$GIT_BRANCH" || (echo "GIT_BRANCH not set" && false)
 
 WORKDIR /app
 
-# AWS RDS CA bundle, used to verify the TLS connection to the database (see knexfile.ts)
+# UOF: AWS RDS CA bundle, used to verify the TLS connection to the database (see knexfile.ts)
 ADD https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /app/root.cert
 
 RUN npm install -g npm@12
@@ -40,21 +40,17 @@ ARG GIT_BRANCH
 COPY --from=build --chown=appuser:appgroup \
         /app/package.json \
         /app/package-lock.json \
-        /app/dist \
-        /app/root.cert \
         ./
 
 COPY --from=build --chown=appuser:appgroup \
-        /app/assets ./assets
+        /app/dist ./dist
 
 COPY --from=build --chown=appuser:appgroup \
         /app/node_modules ./node_modules
 
+# UOF: AWS RDS CA bundle, used to verify the TLS connection to the database (see knexfile.ts)
 COPY --from=build --chown=appuser:appgroup \
-        /app/server/views ./server/views
-
-COPY --from=build --chown=appuser:appgroup \
-        /app/dist ./dist
+        /app/root.cert ./
 
 EXPOSE 3000
 ENV BUILD_NUMBER=${BUILD_NUMBER}
