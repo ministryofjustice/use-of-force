@@ -53,6 +53,7 @@ context('A reporter has a report in progress on an earlier booking of the prison
     cy.login()
     cy.visit(`/report/${offender.offenderNo}/evidence`)
 
+    cy.task('closeDrafts')
     cy.task('seedReport', { status: ReportStatus.IN_PROGRESS, bookingId: offender.bookingId, sequenceNumber: 1 })
     cy.get('[data-qa="save"]').click()
 
