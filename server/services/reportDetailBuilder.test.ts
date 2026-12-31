@@ -6,14 +6,12 @@ import AuthService from './authService'
 import { InvolvedStaffService } from './involvedStaffService'
 import LocationService from './locationService'
 import OffenderService from './offenderService'
-import NomisMappingService from './nomisMappingService'
 
 jest.mock('.')
 jest.mock('./authService')
 jest.mock('./locationService')
 jest.mock('./involvedStaffService')
 jest.mock('./offenderService')
-jest.mock('./nomisMappingService')
 
 const involvedStaffService = new InvolvedStaffService(
   null,
@@ -28,14 +26,12 @@ const locationService = new LocationService(null, null) as jest.Mocked<LocationS
 
 const offenderService = new OffenderService(null, null, null) as jest.Mocked<OffenderService>
 
-const nomisMappingService = new NomisMappingService(null) as jest.Mocked<NomisMappingService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 
 let reportDetailBuilder
 
 const locationId = 123456
 const incidentLocationId = 'location-uuid'
-const dpsLocationId = 'location-uuid'
 
 beforeEach(() => {
   authService.getSystemClientToken.mockResolvedValue(`system-token-for-Bob`)
@@ -45,13 +41,7 @@ beforeEach(() => {
     description: 'HMP Moorland',
   } as Prison)
 
-  reportDetailBuilder = new ReportDetailBuilder(
-    involvedStaffService,
-    locationService,
-    offenderService,
-    nomisMappingService,
-    authService,
-  )
+  reportDetailBuilder = new ReportDetailBuilder(involvedStaffService, locationService, offenderService, authService)
 })
 
 afterEach(() => {
@@ -164,12 +154,8 @@ describe('Build details', () => {
     })
   })
 
-  it('gets location details from MappingService when incidentLocationId not known', async () => {
-    locationService.getLocation.mockResolvedValue('Wing A')
-    nomisMappingService.getDpsLocationDetailsHavingCorrespondingNomisLocationId.mockResolvedValue({
-      dpsLocationId,
-      nomisLocationId: 123456,
-    })
+  it('does not look up the NOMIS location ID, as every report now holds the DPS location ID', async () => {
+    locationService.getLocation.mockResolvedValue('')
 
     involvedStaffService.getInvolvedStaff.mockResolvedValue([] as InvolvedStaff[])
 
@@ -179,7 +165,7 @@ describe('Build details', () => {
       id: 1,
       username: 'J_SMITH',
       offenderNo: 'A1234AA',
-      form: { incidentDetails: { locationId } } as UseOfForceReport,
+      form: { incidentDetails: { locationId: 123456 } } as UseOfForceReport,
       incidentDate: new Date('2015-03-26T12:00:00Z'),
       bookingId: 33,
       reporterName: 'A User',
@@ -189,10 +175,7 @@ describe('Build details', () => {
 
     await reportDetailBuilder.build('Bob', report)
 
-    expect(nomisMappingService.getDpsLocationDetailsHavingCorrespondingNomisLocationId).toHaveBeenCalledWith(
-      'system-token-for-Bob',
-      locationId,
-    )
+    expect(locationService.getLocation).toHaveBeenCalledWith('system-token-for-Bob', undefined)
   })
 
   it('gets location description from location service correctly', async () => {

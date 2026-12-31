@@ -3,7 +3,6 @@ import { subWeeks } from 'date-fns'
 import { Prison } from '../../data/prisonClientTypes'
 import LocationService from '../../services/locationService'
 import OffenderService from '../../services/offenderService'
-import NomisMappingService from '../../services/nomisMappingService'
 import DraftReportService from '../../services/drafts/draftReportService'
 import { appWithAllRoutes, user } from '../__test/appSetup'
 import AuthService from '../../services/authService'
@@ -13,7 +12,6 @@ jest.mock('../../services/drafts/draftReportService')
 jest.mock('../../services/offenderService')
 jest.mock('../../services/locationService')
 jest.mock('../../services/authService')
-jest.mock('../../services/nomisMappingService')
 
 const draftReportService = new DraftReportService(
   null,
@@ -26,25 +24,19 @@ const draftReportService = new DraftReportService(
 ) as jest.Mocked<DraftReportService>
 const offenderService = new OffenderService(null, null, null) as jest.Mocked<OffenderService>
 const locationService = new LocationService(null, null) as jest.Mocked<LocationService>
-const nomisMappingService = new NomisMappingService(null) as jest.Mocked<NomisMappingService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 
 const submissionWindow = config.maxWeeksFromIncidentDateToSubmitOrEditReport
-nomisMappingService.getDpsLocationDetailsHavingCorrespondingNomisLocationId = jest.fn()
 let app
 
 beforeEach(() => {
-  app = appWithAllRoutes({ draftReportService, offenderService, locationService, nomisMappingService, authService })
+  app = appWithAllRoutes({ draftReportService, offenderService, locationService, authService })
   draftReportService.getCurrentDraft.mockResolvedValue({ id: 1, form: { incidentDetails: {} } })
   authService.getSystemClientToken.mockResolvedValue('user1-system-token')
   offenderService.getOffenderDetails.mockResolvedValue({})
   locationService.getLocation.mockResolvedValue('')
   locationService.getPrisonById.mockResolvedValue({ description: 'prison name' } as Prison)
   draftReportService.getInvolvedStaff.mockResolvedValue([])
-  nomisMappingService.getDpsLocationDetailsHavingCorrespondingNomisLocationId.mockResolvedValue({
-    nomisLocationId: 123456,
-    dpsLocationId: '00000000-1111-2222-3333-444444444444',
-  })
 })
 
 afterEach(() => {
@@ -57,7 +49,7 @@ describe('GET /check-your-answers', () => {
     draftReportService.getCurrentDraft.mockResolvedValue({
       incidentDate: subWeeks(new Date(), submissionWindow + 1),
       id: 1,
-      form: { incidentDetails: { locationId: 123456 } },
+      form: { incidentDetails: { incidentLocationId: '00000000-1111-2222-3333-444444444444' } },
     })
     draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(false)
 
@@ -72,7 +64,7 @@ describe('GET /check-your-answers', () => {
     draftReportService.getCurrentDraft.mockResolvedValue({
       incidentDate: subWeeks(new Date(), submissionWindow),
       id: 1,
-      form: { incidentDetails: { locationId: 123456 } },
+      form: { incidentDetails: { incidentLocationId: '00000000-1111-2222-3333-444444444444' } },
     })
     draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
 
@@ -89,7 +81,7 @@ describe('GET /check-your-answers', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
       id: 1,
-      form: { incidentDetails: { locationId: 123456 } },
+      form: { incidentDetails: { incidentLocationId: '00000000-1111-2222-3333-444444444444' } },
     })
 
     return request(app)
@@ -101,53 +93,6 @@ describe('GET /check-your-answers', () => {
       })
   })
 
-  it('Should get the dps location id if only the nomis location id is present', () => {
-    draftReportService.getReportStatus.mockReturnValue({ complete: true })
-    draftReportService.getCurrentDraft.mockResolvedValue({
-      id: 1,
-      form: { incidentDetails: { locationId: 123456 } },
-    })
-
-    return request(app)
-      .get('/report/-35/check-your-answers')
-      .expect(200)
-      .expect(_res => {
-        expect(nomisMappingService.getDpsLocationDetailsHavingCorrespondingNomisLocationId).toHaveBeenCalledWith(
-          'user1-system-token',
-          123456,
-        )
-      })
-  })
-
-  it('Should get the incidentLocationId and update the the db', () => {
-    draftReportService.getReportStatus.mockReturnValue({ complete: true })
-    draftReportService.getCurrentDraft.mockResolvedValue({
-      id: 1,
-      form: { incidentDetails: { locationId: 123456 } },
-    })
-
-    return request(app)
-      .get('/report/-35/check-your-answers')
-      .expect(200)
-      .expect(_res => {
-        expect(draftReportService.updateLocationId).toHaveBeenCalled()
-      })
-  })
-
-  it('Should not attempt get the dps location id if it is already present', () => {
-    draftReportService.getReportStatus.mockReturnValue({ complete: true })
-    draftReportService.getCurrentDraft.mockResolvedValue({
-      id: 1,
-      form: { incidentDetails: { incidentLocationId: '00000000-1111-2222-3333-444444444444' } },
-    })
-
-    return request(app)
-      .get('/report/-35/check-your-answers')
-      .expect(200)
-      .expect(_res => {
-        expect(nomisMappingService.getDpsLocationDetailsHavingCorrespondingNomisLocationId).not.toHaveBeenCalled()
-      })
-  })
   it('Allow render if report is complete', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
 

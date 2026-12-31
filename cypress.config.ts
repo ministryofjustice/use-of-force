@@ -6,7 +6,6 @@ import prisonApi from './integration-tests/mockApis/prisonApi'
 import prisonRegister from './integration-tests/mockApis/prisonRegister'
 import manageUsersApi from './integration-tests/mockApis/manageUsersApi'
 import locationApi from './integration-tests/mockApis/locationApi'
-import nomisMappingApi from './integration-tests/mockApis/nomisMappingApi'
 
 import search from './integration-tests/mockApis/search'
 import { stringToHash } from './server/utils/hash'
@@ -59,8 +58,6 @@ export default defineConfig({
         stubLocations: locationApi.stubGetLocations,
 
         stubLocationNotFound: locationApi.stubLocationNotFound,
-
-        stubDpsLocationMapping: nomisMappingApi.stubGetDpsLocationMappingUsingNomisLocationId,
 
         stubPrisons: prisonRegister.stubPrisons,
 

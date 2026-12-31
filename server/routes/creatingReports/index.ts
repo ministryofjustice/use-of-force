@@ -20,7 +20,6 @@ export default function Index({
   draftReportService,
   locationService,
   prisonerSearchService,
-  nomisMappingService,
   authService,
 }: Services): Router {
   const router = express.Router()
@@ -81,13 +80,7 @@ export default function Index({
   get(reportPath('evidence'), createReport.view('evidence'))
   post(reportPath('evidence'), createReport.submit('evidence'))
 
-  const checkYourAnswers = new CheckYourAnswerRoutes(
-    draftReportService,
-    offenderService,
-    authService,
-    locationService,
-    nomisMappingService,
-  )
+  const checkYourAnswers = new CheckYourAnswerRoutes(draftReportService, offenderService, authService, locationService)
   get(reportPath('check-your-answers'), checkYourAnswers.view)
   post(reportPath('check-your-answers'), checkYourAnswers.submit)
   get('/:reportId/report-sent', checkYourAnswers.viewReportSent)

@@ -38,7 +38,7 @@ const userService = new UserService(null, null) as jest.Mocked<UserService>
 const statementService = new StatementService(null, null, null, null) as jest.Mocked<StatementService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 const locationService = new LocationService(null, null) as jest.Mocked<LocationService>
-const reportDetailBuilder = new ReportDetailBuilder(null, null, null, null, null) as jest.Mocked<ReportDetailBuilder>
+const reportDetailBuilder = new ReportDetailBuilder(null, null, null, null) as jest.Mocked<ReportDetailBuilder>
 const reportEditService = new ReportEditService(
   null,
   null,
