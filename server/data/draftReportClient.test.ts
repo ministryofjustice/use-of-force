@@ -127,7 +127,7 @@ test('updateAgencyId', async () => {
   expect(query).toHaveBeenCalledWith({
     text: `update v_report r
                   set agency_id = COALESCE($1,   r.agency_id)
-                  ,   form_response = jsonb_set(form_Response, '{incidentDetails,incidentLocationId}', 'null'::jsonb)
+                  ,   form_response = jsonb_set(r.form_response #- '{incidentDetails,locationId}', '{incidentDetails,incidentLocationId}', 'null'::jsonb)
                   ,   updated_date = now()
                   where r.user_id = $2
                   and r.offender_no = $3

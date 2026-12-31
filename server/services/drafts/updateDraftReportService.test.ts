@@ -33,14 +33,10 @@ afterEach(() => {
 })
 
 describe('changePrison', () => {
-  const answers = { plannedUseOfForce: true, authorisedBy: 'Eric Bloodaxe', witnesses: [{ name: 'Tom' }] }
-  const evidence = { baggedEvidence: true }
+  const answers = { plannedUseOfForce: true, incidentLocationId: 'location-1' }
 
   beforeEach(() => {
-    draftReportClient.get.mockResolvedValue({
-      id: 1,
-      form: { incidentDetails: { ...answers, incidentLocationId: 'location-1' }, evidence },
-    })
+    draftReportClient.get.mockResolvedValue({ id: 1, form: { incidentDetails: answers } })
     draftReportClient.updateAgencyId.mockResolvedValue(true)
     draftReportClient.create.mockResolvedValue(2)
   })
@@ -48,12 +44,13 @@ describe('changePrison', () => {
   test.each([
     ['the form was opened for', 1],
     ['found when the form was opened before there was one', undefined],
-  ])('changes the draft %s, keeping its answers except the location', async (_, draftId) => {
+  ])('changes the draft %s in one update', async (_, draftId) => {
     await service.changePrison(currentUser, 'AA123ABC', 'BXI', draftId)
 
     expect(draftReportClient.get).toHaveBeenCalledTimes(1)
-    expect(draftReportClient.update).toHaveBeenCalledWith(1, 'user1', null, { incidentDetails: answers, evidence })
+    expect(draftReportClient.updateAgencyId).toHaveBeenCalledTimes(1)
     expect(draftReportClient.updateAgencyId).toHaveBeenCalledWith('BXI', 'user1', 'AA123ABC', 1)
+    expect(draftReportClient.update).not.toHaveBeenCalled()
     expect(draftReportClient.create).not.toHaveBeenCalled()
   })
 

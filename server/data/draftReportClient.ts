@@ -170,14 +170,15 @@ export default class DraftReportClient {
   }
 
   /**
-   * Changes the prison on the user's current draft for the prisoner. If a draft ID is given, it must be that draft.
-   * Returns false if there was no such draft to change.
+   * Changes the prison on a draft and clears the location, which is in the old prison, in one update. The other answers
+   * stay as they are stored. Returns false, having changed nothing, if it is no longer the user's current draft for the
+   * prisoner.
    */
   async updateAgencyId(agencyId: AgencyId, username: string, prisonNumber: string, draftId: number): Promise<boolean> {
     const { rowCount } = await this.query({
       text: `update v_report r
                   set agency_id = COALESCE($1,   r.agency_id)
-                  ,   form_response = jsonb_set(form_Response, '{incidentDetails,incidentLocationId}', 'null'::jsonb)
+                  ,   form_response = jsonb_set(r.form_response #- '{incidentDetails,locationId}', '{incidentDetails,incidentLocationId}', 'null'::jsonb)
                   ,   updated_date = now()
                   where r.user_id = $2
                   and r.offender_no = $3

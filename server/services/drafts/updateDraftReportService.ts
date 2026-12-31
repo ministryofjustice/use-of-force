@@ -132,10 +132,10 @@ export default class UpdateDraftReportService {
   }
 
   /**
-   * Sets the prison the incident happened in. The other incident details are kept, but not the location, as it is in the
-   * old prison. If there is no draft, one is started with this prison.
+   * Sets the prison the incident happened in and clears the location, which is in the old prison. The other answers are
+   * kept. If there is no draft, one is started with this prison.
    *
-   * The draft is read once and only that draft is changed, so answers in one that replaces it cannot be lost.
+   * The draft is found once and only that draft is changed, so answers in one that replaces it cannot be lost.
    */
   public async changePrison(
     currentUser: LoggedInUser,
@@ -144,7 +144,7 @@ export default class UpdateDraftReportService {
     draftId?: number,
   ): Promise<void> {
     const { username } = currentUser
-    const { id, form = {}, locked } = await this.draftReportClient.get(username, prisonNumber)
+    const { id, locked } = await this.draftReportClient.get(username, prisonNumber)
 
     if (draftId && (id !== draftId || locked)) {
       throw new DraftNotCurrentError(draftId)
@@ -160,10 +160,6 @@ export default class UpdateDraftReportService {
       )
       return
     }
-
-    const { plannedUseOfForce, authorisedBy, witnesses } = form.incidentDetails ?? {}
-    const incidentDetails = { plannedUseOfForce, authorisedBy, witnesses }
-    await this.updateReport(id, prisonNumber, currentUser, null, { ...form, incidentDetails })
 
     logger.info(`username: ${username} updating agencyId for prisoner: ${prisonNumber} to ${agencyId}`)
     if (!(await this.draftReportClient.updateAgencyId(agencyId, username, prisonNumber, id))) {
