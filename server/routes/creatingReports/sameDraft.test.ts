@@ -98,6 +98,7 @@ describe('sending a form', () => {
       .expect(409)
 
     expect(res.text).toContain('Your changes have not been saved')
+    expect(res.text).toContain('it has passed the time limit for submitting')
     expect(draftReportService.process).not.toHaveBeenCalled()
   })
 

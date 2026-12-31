@@ -320,7 +320,18 @@ describe('when another request starts the draft at the same time', () => {
     await service.process(currentUser, 'AA123ABC', 'incidentDetails', formObject, incidentDate)
 
     expect(draftReportClient.create).toHaveBeenCalledTimes(1)
-    expect(incidentClient.update).toHaveBeenCalledWith(2, incidentDate, { incidentDetails: formObject })
+    expect(draftReportClient.update).toHaveBeenCalledWith(2, 'user1', incidentDate, { incidentDetails: formObject })
+  })
+
+  test('changes the prison on the draft the other request started', async () => {
+    draftReportClient.create.mockRejectedValueOnce(uniqueViolation)
+    draftReportClient.updateAgencyId.mockResolvedValue(true)
+
+    await service.changePrison(currentUser, 'AA123ABC', 'BXI')
+
+    expect(draftReportClient.create).toHaveBeenCalledTimes(1)
+    expect(draftReportClient.updateAgencyId).toHaveBeenCalledTimes(1)
+    expect(draftReportClient.updateAgencyId).toHaveBeenCalledWith('BXI', 'user1', 'AA123ABC', 2)
   })
 
   test('tries again only once', async () => {
@@ -341,6 +352,6 @@ describe('when another request starts the draft at the same time', () => {
       otherError,
     )
     expect(draftReportClient.create).toHaveBeenCalledTimes(1)
-    expect(incidentClient.update).not.toHaveBeenCalled()
+    expect(draftReportClient.update).not.toHaveBeenCalled()
   })
 })
