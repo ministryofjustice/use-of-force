@@ -117,7 +117,7 @@ test('getIncompleteReportsForReviewer', () => {
           and   r.reporter_name Ilike coalesce($4, r.reporter_name)
           and   date_trunc('day', r.incident_date) >= coalesce($5, date_trunc('day', r.incident_date))
           and   date_trunc('day', r.incident_date) <= coalesce($6, date_trunc('day', r.incident_date))
-          order by r.incident_date`,
+          order by r.incident_date desc, r.id desc`,
     values: [
       ReportStatus.SUBMITTED.value,
       'agency-1',
