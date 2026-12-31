@@ -13,7 +13,7 @@ import CheckYourAnswerRoutes from './checkYourAnswers'
 import ReportUseOfForceRoutes from './reportUseOfForce'
 import ChangePrisonRoutes from './changePrison'
 import prisonNumberParam from './bookingAddresses'
-import sameDraft from './sameDraft'
+import sameDraft, { draftNotCurrent } from './sameDraft'
 
 import type { Services } from '../../services'
 
@@ -27,7 +27,7 @@ export default function Index({
   const router = express.Router()
 
   const get = (path, handler) => router.get(path, asyncMiddleware(handler))
-  const post = (path, handler) => router.post(path, asyncMiddleware(handler))
+  const post = (path, handler) => router.post(path, asyncMiddleware(handler), draftNotCurrent(draftReportService))
 
   router.param('prisonNumber', prisonNumberParam(draftReportService))
   const reportPath = (formName): string => `/report/:prisonNumber/${formName}`

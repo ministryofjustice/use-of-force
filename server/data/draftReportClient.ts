@@ -141,8 +141,36 @@ export default class DraftReportClient {
     return []
   }
 
-  async updateAgencyId(agencyId: AgencyId, username: string, prisonNumber: string): Promise<void> {
-    await this.query({
+  /**
+   * Saves a draft, by ID. Returns false, having changed nothing, if it is no longer the user's current draft: it was
+   * submitted, deleted or replaced after it was read.
+   */
+  async update(
+    reportId: number,
+    userId: string,
+    incidentDate: Date | null,
+    formResponse: unknown | null,
+  ): Promise<boolean> {
+    const { rowCount } = await this.query({
+      text: `update v_report r
+            set form_response = COALESCE($1,   r.form_response)
+            ,   incident_date = COALESCE($2,   r.incident_date)
+            ,   updated_date = now()
+          where r.id = $3
+          and r.user_id = $4
+          and r.status = $5
+          and r.id = ${latestReportForPrisoner}`,
+      values: [formResponse, incidentDate, reportId, userId, ReportStatus.IN_PROGRESS.value],
+    })
+    return rowCount > 0
+  }
+
+  /**
+   * Changes the prison on the user's current draft for the prisoner. If a draft ID is given, it must be that draft.
+   * Returns false if there was no such draft to change.
+   */
+  async updateAgencyId(agencyId: AgencyId, username: string, prisonNumber: string, draftId?: number): Promise<boolean> {
+    const { rowCount } = await this.query({
       text: `update v_report r
                   set agency_id = COALESCE($1,   r.agency_id)
                   ,   form_response = jsonb_set(form_Response, '{incidentDetails,incidentLocationId}', 'null'::jsonb)
@@ -150,9 +178,11 @@ export default class DraftReportClient {
                   where r.user_id = $2
                   and r.offender_no = $3
                   and r.status = $4
-                  and r.id = ${latestReportForPrisoner}`,
-      values: [agencyId, username, prisonNumber, ReportStatus.IN_PROGRESS.value],
+                  and r.id = ${latestReportForPrisoner}
+                  and r.id = COALESCE($5, r.id)`,
+      values: [agencyId, username, prisonNumber, ReportStatus.IN_PROGRESS.value, draftId ?? null],
     })
+    return rowCount > 0
   }
 
   /**
@@ -201,16 +231,21 @@ export default class DraftReportClient {
     return results.rows
   }
 
-  /** Deletes the user's current draft for the prisoner. Any earlier draft is left as it is. */
-  async deleteReport(userId: string, prisonNumber: string, now: Date = new Date()): Promise<void> {
-    await this.query({
+  /**
+   * Deletes the user's current draft for the prisoner. Any earlier draft is left as it is. If a draft ID is given, it
+   * must be that draft. Returns false if there was no such draft to delete.
+   */
+  async deleteReport(userId: string, prisonNumber: string, draftId?: number, now: Date = new Date()): Promise<boolean> {
+    const { rowCount } = await this.query({
       text: `update v_report r
               set deleted = $1
               where r.user_id = $2
               and r.offender_no = $3
               and r.status = $4
-              and r.id = ${latestReportForPrisoner}`,
-      values: [now, userId, prisonNumber, ReportStatus.IN_PROGRESS.value],
+              and r.id = ${latestReportForPrisoner}
+              and r.id = COALESCE($5, r.id)`,
+      values: [now, userId, prisonNumber, ReportStatus.IN_PROGRESS.value, draftId ?? null],
     })
+    return rowCount > 0
   }
 }

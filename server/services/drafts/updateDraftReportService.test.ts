@@ -1,15 +1,15 @@
-import { DraftReportClient, IncidentClient } from '../../data'
+import { DraftReportClient } from '../../data'
 import ReportLogClient from '../../data/reportLogClient'
 import { LoggedInUser } from '../../@types/uof'
 import UpdateDraftReportService from './updateDraftReportService'
 import OffenderService from '../offenderService'
+import DraftNotCurrentError from './draftNotCurrentError'
 
 jest.mock('../../data')
 jest.mock('../offenderService')
 jest.mock('../prisonerSearchService')
 
 const draftReportClient = new DraftReportClient(null, null) as jest.Mocked<DraftReportClient>
-const incidentClient = new IncidentClient(null, null, null) as jest.Mocked<IncidentClient>
 const reportLogClient = new ReportLogClient() as jest.Mocked<ReportLogClient>
 const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
 
@@ -21,15 +21,10 @@ const inTransaction = callback => callback(transactionalClient)
 let service: UpdateDraftReportService
 
 beforeEach(() => {
-  service = new UpdateDraftReportService(
-    draftReportClient,
-    incidentClient,
-    reportLogClient,
-    inTransaction,
-    offenderService,
-  )
+  service = new UpdateDraftReportService(draftReportClient, reportLogClient, inTransaction, offenderService)
   draftReportClient.get.mockResolvedValue({ id: 1, a: 'b', incidentDate: 'today' })
   draftReportClient.closeLockedDrafts.mockResolvedValue([])
+  draftReportClient.update.mockResolvedValue(true)
   offenderService.getOffenderDetails.mockResolvedValue({ offenderNo: 'AA123ABC', bookingId: 1001, agencyId: 'MDI' })
 })
 
@@ -40,7 +35,15 @@ afterEach(() => {
 describe('updateAgencyId', () => {
   it('draftReportClient.updateAgencyId should be called', async () => {
     await service.updateAgencyId('BXI', 'CA user', 'AA123ABC')
-    expect(draftReportClient.updateAgencyId).toHaveBeenCalledWith('BXI', 'CA user', 'AA123ABC')
+    expect(draftReportClient.updateAgencyId).toHaveBeenCalledWith('BXI', 'CA user', 'AA123ABC', undefined)
+  })
+
+  it('is refused when the draft the form was opened for is no longer the current one', async () => {
+    draftReportClient.updateAgencyId.mockResolvedValue(false)
+
+    await expect(service.updateAgencyId('BXI', 'CA user', 'AA123ABC', 1)).rejects.toThrow(DraftNotCurrentError)
+
+    expect(draftReportClient.updateAgencyId).toHaveBeenCalledWith('BXI', 'CA user', 'AA123ABC', 1)
   })
 })
 
@@ -50,8 +53,8 @@ describe('update', () => {
 
     await service.process(currentUser, 'AA123ABC', 'form', formObject, incidentDate)
 
-    expect(incidentClient.update).toHaveBeenCalledTimes(1)
-    expect(incidentClient.update).toHaveBeenCalledWith(1, incidentDate, { form: formObject })
+    expect(draftReportClient.update).toHaveBeenCalledTimes(1)
+    expect(draftReportClient.update).toHaveBeenCalledWith(1, 'user1', incidentDate, { form: formObject })
   })
 
   test('doesnt call update if neither form or incident present', async () => {
@@ -59,7 +62,7 @@ describe('update', () => {
 
     await service.process(currentUser, 'AA123ABC', 'incidentDetails', {})
 
-    expect(incidentClient.update).not.toHaveBeenCalled()
+    expect(draftReportClient.update).not.toHaveBeenCalled()
   })
 
   test('Still call update if form is present but incident date isnt', async () => {
@@ -67,8 +70,8 @@ describe('update', () => {
 
     await service.process(currentUser, 'AA123ABC', 'form', formObject)
 
-    expect(incidentClient.update).toHaveBeenCalledTimes(1)
-    expect(incidentClient.update).toHaveBeenCalledWith(1, undefined, { form: formObject })
+    expect(draftReportClient.update).toHaveBeenCalledTimes(1)
+    expect(draftReportClient.update).toHaveBeenCalledWith(1, 'user1', undefined, { form: formObject })
   })
 
   test('Still call update if incident date is present but form object isnt', async () => {
@@ -76,7 +79,7 @@ describe('update', () => {
 
     await service.process(currentUser, 'AA123ABC', 'incidentDetails', {}, incidentDate)
 
-    expect(incidentClient.update).toHaveBeenCalledWith(1, incidentDate, null)
+    expect(draftReportClient.update).toHaveBeenCalledWith(1, 'user1', incidentDate, null)
   })
 
   test('Still call update if incident date is present when form object isnt', async () => {
@@ -84,8 +87,55 @@ describe('update', () => {
 
     await service.process(currentUser, 'AA123ABC', 'incidentDetails', {}, incidentDate)
 
-    expect(incidentClient.update).toHaveBeenCalledWith(1, incidentDate, { incidentDetails: {} })
+    expect(draftReportClient.update).toHaveBeenCalledWith(1, 'user1', incidentDate, { incidentDetails: {} })
   })
+})
+
+describe('a form opened for a draft', () => {
+  const save = () => service.process(currentUser, 'AA123ABC', 'incidentDetails', { some: 'answer' }, incidentDate, 1)
+
+  const expectNothingSaved = () => {
+    expect(draftReportClient.update).not.toHaveBeenCalled()
+    expect(draftReportClient.closeLockedDrafts).not.toHaveBeenCalled()
+    expect(draftReportClient.create).not.toHaveBeenCalled()
+  }
+
+  test('is saved to that draft', async () => {
+    await save()
+
+    expect(draftReportClient.update).toHaveBeenCalledWith(1, 'user1', incidentDate, {
+      incidentDetails: { some: 'answer' },
+    })
+  })
+
+  test('is not saved to another draft', async () => {
+    draftReportClient.get.mockResolvedValue({ id: 2, form: {} })
+
+    await expect(save()).rejects.toThrow(DraftNotCurrentError)
+    expectNothingSaved()
+  })
+
+  test('does not start a new report when the draft has gone', async () => {
+    draftReportClient.get.mockResolvedValue({})
+
+    await expect(save()).rejects.toThrow(DraftNotCurrentError)
+    expectNothingSaved()
+  })
+
+  test('does not replace the draft when it has since been locked', async () => {
+    draftReportClient.get.mockResolvedValue({ id: 1, form: {}, locked: true })
+
+    await expect(save()).rejects.toThrow(DraftNotCurrentError)
+    expectNothingSaved()
+  })
+})
+
+test('it is an error if the draft stops being the current one after it is read', async () => {
+  draftReportClient.update.mockResolvedValue(false)
+
+  await expect(service.process(currentUser, 'AA123ABC', 'form', { some: 'answer' })).rejects.toThrow(
+    DraftNotCurrentError,
+  )
 })
 
 describe('create', () => {
@@ -174,7 +224,7 @@ describe('when the current draft is locked', () => {
       const result = await service.process(currentUser, 'AA123ABC', formName, { some: 'answer' })
 
       expect(result).toBeNull()
-      expect(incidentClient.update).not.toHaveBeenCalled()
+      expect(draftReportClient.update).not.toHaveBeenCalled()
       expect(draftReportClient.create).not.toHaveBeenCalled()
       expect(draftReportClient.closeLockedDrafts).not.toHaveBeenCalled()
     },
@@ -185,7 +235,7 @@ describe('when the current draft is locked', () => {
 
     await service.process(currentUser, 'AA123ABC', 'incidentDetails', incidentDetails, incidentDate)
 
-    expect(incidentClient.update).not.toHaveBeenCalled()
+    expect(draftReportClient.update).not.toHaveBeenCalled()
     expect(draftReportClient.closeLockedDrafts).toHaveBeenCalledWith('user1', 'AA123ABC', transactionalClient)
     expect(draftReportClient.create).toHaveBeenCalledWith(
       expect.objectContaining({ formResponse: { incidentDetails }, incidentDate }),

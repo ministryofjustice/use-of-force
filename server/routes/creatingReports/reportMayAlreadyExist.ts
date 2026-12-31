@@ -54,7 +54,7 @@ export default class ReportMayAlreadyExistRoutes {
     }
 
     if (cancelReport === 'true') {
-      await this.draftReportService.deleteReport(res.locals.user.username, prisonNumber)
+      await this.draftReportService.deleteReport(res.locals.user.username, prisonNumber, res.locals.draftId)
 
       return res.redirect(`/report/${prisonNumber}/report-cancelled`)
     }

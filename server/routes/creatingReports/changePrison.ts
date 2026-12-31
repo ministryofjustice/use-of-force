@@ -53,9 +53,10 @@ export default class ChangePrisonRoutes {
           witnesses: incidentDetails?.witnesses,
         },
         null,
+        res.locals.draftId,
       )
 
-      await this.draftReportService.updateAgencyId(agencyId, username, prisonNumber)
+      await this.draftReportService.updateAgencyId(agencyId, username, prisonNumber, res.locals.draftId)
       return res.redirect(`/report/${prisonNumber}/incident-details`)
     }
 

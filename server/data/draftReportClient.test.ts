@@ -120,8 +120,9 @@ test('create', async () => {
   })
 })
 
-test('updateAgencyId', () => {
-  draftReportClient.updateAgencyId('agencyId', 'username', 'A1234AA')
+test('updateAgencyId', async () => {
+  query.mockResolvedValue({ rowCount: 1 })
+  await draftReportClient.updateAgencyId('agencyId', 'username', 'A1234AA', 7)
 
   expect(query).toHaveBeenCalledWith({
     text: `update v_report r
@@ -131,9 +132,41 @@ test('updateAgencyId', () => {
                   where r.user_id = $2
                   and r.offender_no = $3
                   and r.status = $4
-                  and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)`,
-    values: ['agencyId', 'username', 'A1234AA', ReportStatus.IN_PROGRESS.value],
+                  and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)
+                  and r.id = COALESCE($5, r.id)`,
+    values: ['agencyId', 'username', 'A1234AA', ReportStatus.IN_PROGRESS.value, 7],
   })
+})
+
+test('update', async () => {
+  const date = new Date()
+  query.mockResolvedValue({ rowCount: 1 })
+
+  expect(await draftReportClient.update(1, 'user1', date, { some: 'form' })).toBe(true)
+
+  expect(query).toHaveBeenCalledWith({
+    text: `update v_report r
+            set form_response = COALESCE($1,   r.form_response)
+            ,   incident_date = COALESCE($2,   r.incident_date)
+            ,   updated_date = now()
+          where r.id = $3
+          and r.user_id = $4
+          and r.status = $5
+          and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)`,
+    values: [{ some: 'form' }, date, 1, 'user1', ReportStatus.IN_PROGRESS.value],
+  })
+})
+
+test.each([
+  ['update', () => draftReportClient.update(1, 'user1', null, {})],
+  ['updateAgencyId', () => draftReportClient.updateAgencyId('MDI', 'user1', 'A1234AA', 1)],
+  ['deleteReport', () => draftReportClient.deleteReport('user1', 'A1234AA', 1)],
+])('%s reports whether there was a draft to change', async (_, change) => {
+  query.mockResolvedValue({ rowCount: 1 })
+  expect(await change()).toBe(true)
+
+  query.mockResolvedValue({ rowCount: 0 })
+  expect(await change()).toBe(false)
 })
 
 test('submit', async () => {
@@ -214,11 +247,12 @@ test('getDuplicateReports', () => {
   })
 })
 
-test('deleteReport', () => {
+test('deleteReport', async () => {
+  query.mockResolvedValue({ rowCount: 1 })
   const now = new Date()
   const userId = 'USER-1'
   const prisonNumber = 'A1234AA'
-  draftReportClient.deleteReport(userId, prisonNumber, now)
+  await draftReportClient.deleteReport(userId, prisonNumber, undefined, now)
 
   expect(query).toHaveBeenCalledWith({
     text: `update v_report r
@@ -226,8 +260,9 @@ test('deleteReport', () => {
               where r.user_id = $2
               and r.offender_no = $3
               and r.status = $4
-              and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)`,
-    values: [now, userId, prisonNumber, ReportStatus.IN_PROGRESS.value],
+              and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)
+              and r.id = COALESCE($5, r.id)`,
+    values: [now, userId, prisonNumber, ReportStatus.IN_PROGRESS.value, null],
   })
 })
 

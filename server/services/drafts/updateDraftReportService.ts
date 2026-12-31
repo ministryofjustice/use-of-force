@@ -2,32 +2,41 @@ import * as R from 'ramda'
 import type { LoggedInUser } from '../../@types/uof'
 
 import logger from '../../../log'
-import { DraftReportClient, IncidentClient } from '../../data'
+import { DraftReportClient } from '../../data'
 import ReportLogClient from '../../data/reportLogClient'
 import { InTransaction } from '../../data/dataAccess/db'
 import type OffenderService from '../offenderService'
+import DraftNotCurrentError from './draftNotCurrentError'
 
 export default class UpdateDraftReportService {
   constructor(
     private readonly draftReportClient: DraftReportClient,
-    private readonly incidentClient: IncidentClient,
     private readonly reportLogClient: ReportLogClient,
     private readonly inTransaction: InTransaction,
     private readonly offenderService: OffenderService,
   ) {}
 
+  /**
+   * Saves a section of the user's current draft for the prisoner, starting a report if there is none. If the ID of the
+   * draft the form was opened for is given, it is only ever saved to that draft.
+   */
   public async process(
     currentUser: LoggedInUser,
     prisonNumber: string,
     formName: string,
     updatedSection: unknown,
     incidentDate?: Date | null,
+    draftId?: number,
   ): Promise<void> {
     const {
       id: formId,
       form: existingReport = {},
       locked,
     } = await this.draftReportClient.get(currentUser.username, prisonNumber)
+
+    if (draftId && (formId !== draftId || locked)) {
+      throw new DraftNotCurrentError(draftId)
+    }
 
     if (locked) {
       // Only the incident details page starts a report. Saving it replaces the locked draft with a new report holding
@@ -75,8 +84,10 @@ export default class UpdateDraftReportService {
   ): Promise<void> {
     const { username } = currentUser
     if (incidentDateValue || formValue) {
+      if (!(await this.draftReportClient.update(formId, username, incidentDateValue, formValue))) {
+        throw new DraftNotCurrentError(formId)
+      }
       logger.info(`Updated report with id: ${formId} for user: ${username} for prisoner: ${prisonNumber}`)
-      await this.incidentClient.update(formId, incidentDateValue, formValue)
     }
   }
 
@@ -119,8 +130,16 @@ export default class UpdateDraftReportService {
     })
   }
 
-  public async updateAgencyId(agencyId: string, username: string, prisonNumber: string): Promise<void> {
+  public async updateAgencyId(
+    agencyId: string,
+    username: string,
+    prisonNumber: string,
+    draftId?: number,
+  ): Promise<void> {
     logger.info(`username: ${username} updating agencyId for prisoner: ${prisonNumber} to ${agencyId}`)
-    await this.draftReportClient.updateAgencyId(agencyId, username, prisonNumber)
+    const updated = await this.draftReportClient.updateAgencyId(agencyId, username, prisonNumber, draftId)
+    if (draftId && !updated) {
+      throw new DraftNotCurrentError(draftId)
+    }
   }
 }

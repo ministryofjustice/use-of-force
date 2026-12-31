@@ -105,7 +105,14 @@ export default class CreateReport {
         return res.redirect(req.originalUrl)
       }
 
-      await this.draftReportService.process(res.locals.user, prisonNumber, formName, updatedSection)
+      await this.draftReportService.process(
+        res.locals.user,
+        prisonNumber,
+        formName,
+        updatedSection,
+        null,
+        res.locals.draftId,
+      )
 
       const location = await this.getSubmitRedirectLocation(req, formName, prisonNumber, submitType)
       return res.redirect(location)

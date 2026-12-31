@@ -75,7 +75,7 @@ describe('POST /prison-of-incident', () => {
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
       .expect(() => {
-        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA')
+        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA', undefined)
       })
   })
 
@@ -125,7 +125,7 @@ describe('POST /prison-of-incident', () => {
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
 
-    expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'incidentDetails', saved, null)
+    expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'incidentDetails', saved, null, undefined)
   })
 
   it('Should process user input', () => {
@@ -152,8 +152,9 @@ describe('POST /prison-of-incident', () => {
           'incidentDetails',
           { authorisedBy: 'the authoriser', plannedUseOfForce: true, witnesses: undefined },
           null,
+          undefined,
         )
-        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA')
+        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA', undefined)
         expect(flash).toHaveBeenCalledTimes(1)
       })
   })

@@ -59,7 +59,7 @@ export default class AddInvolvedStaffRoutes {
     const { addMore, submitType } = req.body
 
     if (addMore === 'no') {
-      await this.draftReportService.markInvolvedStaffComplete(res.locals.user, prisonNumber)
+      await this.draftReportService.markInvolvedStaffComplete(res.locals.user, prisonNumber, res.locals.draftId)
     }
 
     if (submitType === SubmitType.SAVE_AND_RETURN) {
@@ -112,7 +112,7 @@ export default class AddInvolvedStaffRoutes {
     }
 
     if (confirm === 'yes') {
-      await this.draftReportService.deleteInvolvedStaff(res.locals.user, prisonNumber, username)
+      await this.draftReportService.deleteInvolvedStaff(res.locals.user, prisonNumber, username, res.locals.draftId)
     }
 
     return res.redirect(paths.staffInvolved(prisonNumber))
@@ -150,7 +150,13 @@ export default class AddInvolvedStaffRoutes {
       return res.redirect(paths.staffMemberName(prisonNumber))
     }
 
-    const result = await this.draftReportService.addDraftStaffByName(res.locals.user, prisonNumber, firstName, lastName)
+    const result = await this.draftReportService.addDraftStaffByName(
+      res.locals.user,
+      prisonNumber,
+      firstName,
+      lastName,
+      res.locals.draftId,
+    )
 
     switch (result) {
       case AddStaffResult.MISSING: {
@@ -226,6 +232,7 @@ export default class AddInvolvedStaffRoutes {
       res.locals.user,
       prisonNumber,
       selectedStaffUsername,
+      res.locals.draftId,
     )
 
     switch (result) {

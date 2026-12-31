@@ -392,7 +392,7 @@ describe('POST /check-your-answers', () => {
     draftReportService.submit.mockResolvedValue(2)
 
     await request(app).post('/report/A1234AA/check-your-answers').expect(302).expect('Location', '/2/report-sent')
-    expect(draftReportService.submit).toHaveBeenCalledWith(user, 'A1234AA')
+    expect(draftReportService.submit).toHaveBeenCalledWith(user, 'A1234AA', undefined)
   })
 
   it('An error is throw if the report is not complete', async () => {

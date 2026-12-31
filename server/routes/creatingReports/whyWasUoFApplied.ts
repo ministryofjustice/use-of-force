@@ -62,12 +62,26 @@ export default class WhyWasUoFAppliedRoutes {
       }
 
       if (submitType === SubmitType.SAVE_AND_RETURN) {
-        await this.draftReportService.process(res.locals.user, prisonNumber, FORM, { reasons })
+        await this.draftReportService.process(
+          res.locals.user,
+          prisonNumber,
+          FORM,
+          { reasons },
+          null,
+          res.locals.draftId,
+        )
         return res.redirect(paths.reportUseOfForce(prisonNumber))
       }
 
       if (reasons.length === 1) {
-        await this.draftReportService.process(res.locals.user, prisonNumber, FORM, { reasons })
+        await this.draftReportService.process(
+          res.locals.user,
+          prisonNumber,
+          FORM,
+          { reasons },
+          null,
+          res.locals.draftId,
+        )
         return res.redirect(paths.useOfForceDetails(prisonNumber))
       }
 
@@ -114,7 +128,14 @@ export default class WhyWasUoFAppliedRoutes {
         return res.redirect(req.originalUrl)
       }
 
-      await this.draftReportService.process(res.locals.user, prisonNumber, FORM, { reasons, primaryReason })
+      await this.draftReportService.process(
+        res.locals.user,
+        prisonNumber,
+        FORM,
+        { reasons, primaryReason },
+        null,
+        res.locals.draftId,
+      )
 
       return res.redirect(paths.useOfForceDetails(prisonNumber))
     }

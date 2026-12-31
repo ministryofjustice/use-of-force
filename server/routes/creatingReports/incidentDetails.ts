@@ -159,6 +159,7 @@ export default class IncidentDetailsRoutes {
       formName,
       updatedSection,
       incidentDate?.value || null,
+      res.locals.draftId,
     )
 
     if (incidentDate && submitType !== SubmitType.SAVE_AND_CHANGE_PRISON) {

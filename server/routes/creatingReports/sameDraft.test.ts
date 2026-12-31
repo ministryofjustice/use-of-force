@@ -5,6 +5,7 @@ import { appWithAllRoutes, user } from '../__test/appSetup'
 import OffenderService from '../../services/offenderService'
 import AuthService from '../../services/authService'
 import DraftReportService from '../../services/drafts/draftReportService'
+import DraftNotCurrentError from '../../services/drafts/draftNotCurrentError'
 
 jest.mock('../../services/offenderService')
 jest.mock('../../services/authService')
@@ -71,6 +72,8 @@ describe('sending a form', () => {
       'A1234AA',
       'evidence',
       expect.not.objectContaining({ draftId: expect.anything() }),
+      null,
+      12,
     )
   })
 
@@ -124,6 +127,96 @@ describe('sending a form', () => {
     await request(app).post('/report/A1234AA/check-your-answers').send({ draftId: '12' }).expect(409)
 
     expect(draftReportService.submit).not.toHaveBeenCalled()
+  })
+})
+
+describe('when the draft changes between the check and the save', () => {
+  const submitted = { draftId: '12' }
+
+  const posts: [string, string, Record<string, unknown>, () => jest.Mock][] = [
+    ['answers', 'evidence', answers, () => draftReportService.process as jest.Mock],
+    ['a submission', 'check-your-answers', {}, () => draftReportService.submit as jest.Mock],
+    [
+      'a deletion',
+      'report-may-already-exist',
+      { cancelReport: 'true' },
+      () => draftReportService.deleteReport as jest.Mock,
+    ],
+    [
+      'the prison',
+      'prison-of-incident',
+      { agencyId: 'MDI', submit: 'save-and-continue' },
+      () => draftReportService.updateAgencyId as jest.Mock,
+    ],
+    [
+      'the end of the staff list',
+      'staff-involved',
+      { addMore: 'no' },
+      () => draftReportService.markInvolvedStaffComplete as jest.Mock,
+    ],
+    [
+      'a staff member to delete',
+      'delete-staff-member/USER2',
+      { confirm: 'yes' },
+      () => draftReportService.deleteInvolvedStaff as jest.Mock,
+    ],
+    [
+      'a staff member by name',
+      'staff-member-name',
+      { firstName: 'a', lastName: 'b' },
+      () => draftReportService.addDraftStaffByName as jest.Mock,
+    ],
+    [
+      'a staff member selected',
+      'select-staff-member',
+      { selectedStaffUsername: 'USER2' },
+      () => draftReportService.addDraftStaffByUsername as jest.Mock,
+    ],
+    ['reasons', 'why-was-uof-applied', { reasons: ['A'] }, () => draftReportService.process as jest.Mock],
+    [
+      'the primary reason',
+      'what-was-the-primary-reason-of-uof',
+      { reasons: ['A', 'B'], primaryReason: 'A' },
+      () => draftReportService.process as jest.Mock,
+    ],
+    ['incident details', 'incident-details', {}, () => draftReportService.process as jest.Mock],
+  ]
+
+  beforeEach(() => {
+    draftReportService.getCurrentEditableDraft.mockResolvedValue({})
+    draftReportService.findPrisonNumberForDraft.mockResolvedValueOnce('A1234AA')
+  })
+
+  it.each(posts)('tells the user that %s was not saved', async (_, page, body, save) => {
+    save().mockRejectedValue(new DraftNotCurrentError(12))
+
+    const res = await request(app)
+      .post(`/report/A1234AA/${page}`)
+      .send({ ...body, ...submitted })
+      .expect(409)
+
+    expect(res.text).toContain('Your changes have not been saved')
+    expect(save().mock.calls[0].at(-1)).toBe(12)
+  })
+
+  it('sends the form on when the draft has moved to another prison number', async () => {
+    draftReportService.process.mockRejectedValue(new DraftNotCurrentError(12))
+    draftReportService.findPrisonNumberForDraft.mockResolvedValueOnce('B2222BB')
+
+    await request(app)
+      .post('/report/A1234AA/evidence')
+      .send({ ...answers, ...submitted })
+      .expect(307)
+      .expect('Location', '/report/B2222BB/evidence')
+  })
+
+  it('leaves any other error to the error page', async () => {
+    draftReportService.process.mockRejectedValue(new Error('database not available'))
+
+    await request(app)
+      .post('/report/A1234AA/evidence')
+      .send({ ...answers, ...submitted })
+      .expect(500)
   })
 })
 

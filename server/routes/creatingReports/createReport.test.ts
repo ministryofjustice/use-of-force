@@ -163,7 +163,7 @@ describe('POST save and continue /section/form', () => {
       .expect('Location', '/report/A1234AA/relocation-and-injuries')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
-        expect(draftReportService.process).toHaveBeenCalledWith(...validUseOfForceDetailUpdate)
+        expect(draftReportService.process).toHaveBeenCalledWith(...validUseOfForceDetailUpdate, null, undefined)
       })
   })
 
@@ -187,7 +187,7 @@ describe('POST save and return to tasklist', () => {
       .expect('Location', '/report/A1234AA/report-use-of-force')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
-        expect(draftReportService.process).toHaveBeenCalledWith(...validUseOfForceDetailUpdate)
+        expect(draftReportService.process).toHaveBeenCalledWith(...validUseOfForceDetailUpdate, null, undefined)
       })
   })
 
@@ -204,19 +204,26 @@ describe('POST save and return to tasklist', () => {
       .expect('Location', '/report/A1234AA/report-use-of-force')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
-        expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'useOfForceDetails', {
-          guidingHold: false,
-          escortingHold: false,
-          handcuffsApplied: false,
-          painInducingTechniquesUsed: 'NONE',
-          pavaDrawnAgainstPrisoner: false,
-          bittenByPrisonDog: false,
-          batonDrawnAgainstPrisoner: false,
-          weaponsObserved: 'NO',
-          personalProtectionTechniques: false,
-          positiveCommunication: false,
-          restraintPositions: 'NONE',
-        })
+        expect(draftReportService.process).toHaveBeenCalledWith(
+          user,
+          'A1234AA',
+          'useOfForceDetails',
+          {
+            guidingHold: false,
+            escortingHold: false,
+            handcuffsApplied: false,
+            painInducingTechniquesUsed: 'NONE',
+            pavaDrawnAgainstPrisoner: false,
+            bittenByPrisonDog: false,
+            batonDrawnAgainstPrisoner: false,
+            weaponsObserved: 'NO',
+            personalProtectionTechniques: false,
+            positiveCommunication: false,
+            restraintPositions: 'NONE',
+          },
+          null,
+          undefined,
+        )
       })
   })
 
@@ -244,7 +251,7 @@ describe('POST save once complete and return to check-your-answers', () => {
       .expect('Location', '/report/A1234AA/check-your-answers')
       .expect(() => {
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
-        expect(draftReportService.process).toHaveBeenCalledWith(...validUseOfForceDetailUpdate)
+        expect(draftReportService.process).toHaveBeenCalledWith(...validUseOfForceDetailUpdate, null, undefined)
       })
   })
 
@@ -290,12 +297,19 @@ describe('Submitting evidence page', () => {
         .expect(() => {
           expect(draftReportService.process).toHaveBeenCalledTimes(1)
 
-          expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'evidence', {
-            baggedEvidence: true,
-            cctvRecording: 'YES',
-            evidenceTagAndDescription: [{ description: 'A Description', evidenceTagReference: '12345' }],
-            photographsTaken: true,
-          })
+          expect(draftReportService.process).toHaveBeenCalledWith(
+            user,
+            'A1234AA',
+            'evidence',
+            {
+              baggedEvidence: true,
+              cctvRecording: 'YES',
+              evidenceTagAndDescription: [{ description: 'A Description', evidenceTagReference: '12345' }],
+              photographsTaken: true,
+            },
+            null,
+            undefined,
+          )
         })
     },
   )
