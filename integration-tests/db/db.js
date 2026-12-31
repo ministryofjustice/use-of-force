@@ -18,7 +18,8 @@ const draftReportClient = new DraftReportClient(db.query, reportLogClient)
 const statementsClient = new StatementsClient(db.query)
 const statementService = new StatementService(statementsClient, incidentClient, db.inTransaction, reportLogClient)
 
-const getCurrentDraft = bookingId => draftReportClient.get('TEST_USER', bookingId)
+const getCurrentDraft = async bookingId =>
+  draftReportClient.get('TEST_USER', await draftReportClient.getPrisonNumber('TEST_USER', bookingId))
 
 const getStatementForUser = ({ reportId, status }) =>
   statementsClient.getStatementForUser('TEST_USER', reportId, status)
@@ -54,6 +55,7 @@ const seedReport = ({
   involvedStaff = [],
   agencyId = 'MDI',
   incidentDate = moment(incidentDateString).toDate(),
+  createdDate = createdDateString,
   submittedDate = moment(submitDateString).toDate(),
   overdueDate = moment(submittedDate).add(3, 'd').toDate(),
   sequenceNumber = 0,
@@ -70,7 +72,7 @@ const seedReport = ({
         payload,
         username,
         bookingId,
-        createdDateString,
+        createdDate,
         status.value,
         submitDate,
         offenderNumber,

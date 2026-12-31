@@ -32,7 +32,7 @@
           {{ mojAlert({
             variant: "information",
             dismissible: false,
-            title: "You can not edit or submit this report. The incident date is over 13 weeks ago.",
+            title: "You can not edit or submit this report. " + ("The incident date is over 13 weeks ago." if hasIncidentDate else "It has not been changed for over 13 weeks."),
             showTitleAsHeading: true,
             html: '<a href="/your-reports" class="govuk-link govuk-link--no-visited-state" data-qa="use-of-force-incidents-link-in-banner">Return to use of force incidents</a>'
           }) }}

@@ -20,39 +20,37 @@ export default class CreateReport {
   ) {}
 
   private async loadForm(req) {
-    const { bookingId } = req.params
-    const { form = {} } = await this.draftReportService.getCurrentDraft(req.user.username, bookingId)
+    const { prisonNumber } = req.params
+    const { form = {} } = await this.draftReportService.getCurrentDraft(req.user.username, prisonNumber)
     return { form, isComplete: isReportComplete(form) }
   }
 
-  private async getSubmitRedirectLocation(req: Request, formName: string, bookingId: number, submitType: SubmitType) {
+  private async getSubmitRedirectLocation(
+    req: Request,
+    formName: string,
+    prisonNumber: string,
+    submitType: SubmitType,
+  ) {
     const { username } = req.user
 
-    if (await this.draftReportService.isDraftComplete(username, bookingId)) {
-      return paths.checkYourAnswers(bookingId)
+    if (await this.draftReportService.isDraftComplete(username, prisonNumber)) {
+      return paths.checkYourAnswers(prisonNumber)
     }
 
-    const nextPath = nextPaths[formName](bookingId)
+    const nextPath = nextPaths[formName](prisonNumber)
 
-    return submitType === SubmitType.SAVE_AND_CONTINUE ? nextPath : paths.reportUseOfForce(bookingId)
+    return submitType === SubmitType.SAVE_AND_CONTINUE ? nextPath : paths.reportUseOfForce(prisonNumber)
   }
 
   public view(formName: string) {
     return async (req, res: Response): Promise<void> => {
-      const { bookingId } = req.params
-      const bookingIdNumber = Number(bookingId)
-      const offenderDetail = await this.offenderService.getOffenderDetails(bookingIdNumber, res.locals.user)
+      const { prisonNumber } = req.params
+      const offenderDetail = await this.offenderService.getOffenderDetails(prisonNumber, res.locals.user)
       const { form, isComplete } = await this.loadForm(req)
 
-      let isWithinSubmissionWindow = true
+      const { incidentDate, locked } = await this.draftReportService.getCurrentDraft(req.user.username, prisonNumber)
 
-      const { incidentDate } = await this.draftReportService.getCurrentDraft(req.user.username, Number(bookingId))
-
-      if (incidentDate) {
-        isWithinSubmissionWindow = this.draftReportService.isIncidentDateWithinSubmissionWindow(new Date(incidentDate))
-      }
-
-      if (!isWithinSubmissionWindow) {
+      if (locked) {
         let pageTitle
         let pageId
 
@@ -74,13 +72,14 @@ export default class CreateReport {
           data: reportSummary(form, offenderDetail, null, null, null, null),
           pageTitle,
           pageId,
+          hasIncidentDate: Boolean(incidentDate),
         })
       }
 
       const pageData = firstItem(req.flash('userInput')) || form[formName]
       const errors = req.flash('errors')
       return res.render(`formPages/incident/${formName}`, {
-        data: { offenderDetail, bookingId: bookingIdNumber, ...pageData, types },
+        data: { offenderDetail, prisonNumber, ...pageData, types },
         formName,
         errors,
         editMode: isComplete,
@@ -90,7 +89,7 @@ export default class CreateReport {
 
   public submit(formName: string) {
     return async (req, res: Response): Promise<void> => {
-      const { bookingId } = req.params
+      const { prisonNumber } = req.params
       const { submitType } = req.body
 
       const fullValidation = submitType === SubmitType.SAVE_AND_CONTINUE
@@ -106,9 +105,9 @@ export default class CreateReport {
         return res.redirect(req.originalUrl)
       }
 
-      await this.draftReportService.process(res.locals.user, Number(bookingId), formName, updatedSection)
+      await this.draftReportService.process(res.locals.user, prisonNumber, formName, updatedSection)
 
-      const location = await this.getSubmitRedirectLocation(req, formName, Number(bookingId), submitType)
+      const location = await this.getSubmitRedirectLocation(req, formName, prisonNumber, submitType)
       return res.redirect(location)
     }
   }

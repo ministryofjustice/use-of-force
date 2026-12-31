@@ -122,6 +122,7 @@ export const services = () => {
     userService,
     locationService,
     authService,
+    offenderService,
   )
 
   const statementService = new StatementService(statementsClient, incidentClient, db.inTransaction, reportLogClient)

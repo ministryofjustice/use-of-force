@@ -7,7 +7,10 @@ export interface DraftReport {
   form: unknown
   /** Null when the prisoner's current prison is hidden from the user, until they say where the incident happened */
   agencyId: string | null
-  /** True when the incident date is outside the submission window, so the draft can no longer be edited or submitted */
+  /**
+   * True when the draft can no longer be edited or submitted: the incident date is outside the submission window or, if
+   * there is no incident date, the draft has not been changed for that long
+   */
   locked: boolean
 }
 

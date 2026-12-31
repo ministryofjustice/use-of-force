@@ -16,6 +16,7 @@ import {
   DraftInvolvedStaffWithPrison,
 } from './draftInvolvedStaffService'
 import AuthService from '../authService'
+import type OffenderService from '../offenderService'
 import { isInCaseLoads } from '../highProfilePrisonerService'
 
 const REASONS_FOR_USE_OF_FORCE_FORM = 'reasonsForUseOfForce'
@@ -37,7 +38,19 @@ export default class DraftReportService {
     private readonly userService: UserService,
     private readonly locationService: LocationService,
     private readonly authService: AuthService,
+    private readonly offenderService: OffenderService,
   ) {}
+
+  /**
+   * The prison number for an old address that used a booking. A booking the user already has a report on is checked
+   * first, as that covers reports started on an earlier booking, which Prisoner Search does not know.
+   */
+  public async findPrisonNumberForBooking(userId: string, bookingId: number): Promise<string | undefined> {
+    return (
+      (await this.draftReportClient.getPrisonNumber(userId, bookingId)) ??
+      this.offenderService.getPrisonNumber(bookingId, userId)
+    )
+  }
 
   public isIncidentDateWithinSubmissionWindow(incidentDate: Date, today = new Date()): boolean {
     if (!incidentDate) {
@@ -56,28 +69,37 @@ export default class DraftReportService {
     })
   }
 
-  public getCurrentDraft(userId: string, bookingId: number): Promise<DraftReport | NoDraftReport> {
-    return this.draftReportClient.get(userId, bookingId)
+  public async getCurrentDraft(userId: string, prisonNumber: string): Promise<DraftReport | NoDraftReport> {
+    return this.draftReportClient.get(userId, prisonNumber)
   }
 
   /**
    * The draft to carry on with when starting or resuming a report. A locked draft is not returned, so the user starts
    * a new report instead of being taken back to one they can no longer submit.
    */
-  public async getCurrentEditableDraft(userId: string, bookingId: number): Promise<DraftReport | NoDraftReport> {
-    const draft = await this.getCurrentDraft(userId, bookingId)
+  public async getCurrentEditableDraft(userId: string, prisonNumber: string): Promise<DraftReport | NoDraftReport> {
+    const draft = await this.getCurrentDraft(userId, prisonNumber)
     return draft.locked ? {} : draft
   }
 
-  public getInvolvedStaff(token: string, username: string, bookingId: number): Promise<DraftInvolvedStaff[]> {
-    return this.draftInvolvedStaffService.getInvolvedStaff(token, username, bookingId)
+  public async getInvolvedStaff(token: string, username: string, prisonNumber: string): Promise<DraftInvolvedStaff[]> {
+    return this.draftInvolvedStaffService.getInvolvedStaff(token, username, prisonNumber)
+  }
+
+  /** The staff on a draft that has already been read, so that they cannot come from a different one. */
+  public async getInvolvedStaffOnDraft(
+    token: string,
+    username: string,
+    { form }: DraftReport | NoDraftReport,
+  ): Promise<DraftInvolvedStaff[]> {
+    return this.draftInvolvedStaffService.withReporter(token, username, form?.involvedStaff ?? [])
   }
 
   public async getUoFReasonState(
     userId: string,
-    bookingId: number,
+    prisonNumber: string,
   ): Promise<{ isComplete: boolean; primaryReason?: string; reasons: string[] }> {
-    const { form } = await this.getCurrentDraft(userId, bookingId)
+    const { form } = await this.getCurrentDraft(userId, prisonNumber)
     const reasonForm = form?.[REASONS_FOR_USE_OF_FORCE_FORM]
     const isComplete = isReportComplete(form || {})
     return { isComplete, reasons: reasonForm?.reasons || [], primaryReason: reasonForm?.primaryReason }
@@ -86,9 +108,9 @@ export default class DraftReportService {
   public async getInvolvedStaffWithPrisons(
     token: string,
     username: string,
-    bookingId: number,
+    prisonNumber: string,
   ): Promise<DraftInvolvedStaffWithPrison[]> {
-    return this.draftInvolvedStaffService.getInvolvedStaffWithPrisons(token, username, bookingId)
+    return this.draftInvolvedStaffService.getInvolvedStaffWithPrisons(token, username, prisonNumber)
   }
 
   public async findUsers(
@@ -103,10 +125,10 @@ export default class DraftReportService {
   private async handleAddStaff(
     token: string,
     user: LoggedInUser,
-    bookingId: number,
+    prisonNumber: string,
     foundUsers: FoundUserResult[],
   ): Promise<AddStaffResult> {
-    const currentDraftStaff = await this.getInvolvedStaff(token, user.username, bookingId)
+    const currentDraftStaff = await this.getInvolvedStaff(token, user.username, prisonNumber)
 
     const users = foundUsers.filter(fu => !currentDraftStaff.some(cu => fu.username === cu.username))
 
@@ -126,30 +148,30 @@ export default class DraftReportService {
 
     const newInvolvedStaff = [...currentDraftStaff.filter(staff => !staff.isReporter), newUser]
 
-    await this.process(user, bookingId, 'involvedStaff', newInvolvedStaff)
+    await this.process(user, prisonNumber, 'involvedStaff', newInvolvedStaff)
 
     return AddStaffResult.SUCCESS
   }
 
   public async addDraftStaffByName(
     user: LoggedInUser,
-    bookingId: number,
+    prisonNumber: string,
     firstName: string,
     lastName: string,
   ): Promise<AddStaffResult> {
     const token = await this.authService.getSystemClientToken(user.username)
     const users = await this.userService.findUsers(token, firstName, lastName)
-    return this.handleAddStaff(token, user, bookingId, users)
+    return this.handleAddStaff(token, user, prisonNumber, users)
   }
 
   public async addDraftStaffByUsername(
     user: LoggedInUser,
-    bookingId: number,
+    prisonNumber: string,
     username: string,
   ): Promise<AddStaffResult> {
     const token = await this.authService.getSystemClientToken(user.username)
     const userToAdd = await this.userService.getUser(token, username)
-    return this.handleAddStaff(token, user, bookingId, [userToAdd])
+    return this.handleAddStaff(token, user, prisonNumber, [userToAdd])
   }
 
   /**
@@ -157,14 +179,14 @@ export default class DraftReportService {
    * prisoner is held, so for them only reports from the user's own prisons are returned.
    */
   async getPotentialDuplicates(
-    bookingId: number,
+    prisonNumber: string,
     incidentDate: Moment,
     user: LoggedInUser,
     isPrisonerRestricted: boolean,
   ): Promise<Partial<DuplicateReport[] | []>> {
     const startDate = moment(incidentDate).startOf('day')
     const endDate = moment(incidentDate).endOf('day')
-    const allReports = await this.draftReportClient.getDuplicateReports(bookingId, [startDate, endDate])
+    const allReports = await this.draftReportClient.getDuplicateReports(prisonNumber, [startDate, endDate])
     const reports = isPrisonerRestricted
       ? allReports.filter(({ agencyId }) => isInCaseLoads(agencyId, user))
       : allReports
@@ -181,22 +203,22 @@ export default class DraftReportService {
     )
   }
 
-  public deleteReport(userId: string, bookingId: number): Promise<void> {
-    return this.draftReportClient.deleteReport(userId, bookingId)
+  public async deleteReport(userId: string, prisonNumber: string): Promise<void> {
+    return this.draftReportClient.deleteReport(userId, prisonNumber)
   }
 
-  public async deleteInvolvedStaff(user: LoggedInUser, bookingId: number, userToDelete: string): Promise<void> {
+  public async deleteInvolvedStaff(user: LoggedInUser, prisonNumber: string, userToDelete: string): Promise<void> {
     const token = await this.authService.getSystemClientToken(user.username)
 
-    const currentDraftStaff = await this.getInvolvedStaff(token, user.username, bookingId)
+    const currentDraftStaff = await this.getInvolvedStaff(token, user.username, prisonNumber)
 
     const newInvolvedStaff = currentDraftStaff.filter(staff => !staff.isReporter && staff.username !== userToDelete)
 
-    await this.process(user, bookingId, 'involvedStaff', newInvolvedStaff)
+    await this.process(user, prisonNumber, 'involvedStaff', newInvolvedStaff)
   }
 
-  public async markInvolvedStaffComplete(user: LoggedInUser, bookingId: number): Promise<void> {
-    const { form = {} } = await this.draftReportClient.get(user.username, bookingId)
+  public async markInvolvedStaffComplete(user: LoggedInUser, prisonNumber: string): Promise<void> {
+    const { form = {} } = await this.getCurrentDraft(user.username, prisonNumber)
 
     if (form.involvedStaff) {
       return
@@ -207,11 +229,14 @@ export default class DraftReportService {
      * involved staff should only be complete when a user explicitly say so.
      * At the moment we consider complete once any staff have been added or if they say no once.
      */
-    await this.process(user, bookingId, 'involvedStaff', [])
+    await this.process(user, prisonNumber, 'involvedStaff', [])
   }
 
-  public async isDraftComplete(username: string, bookingId: number): Promise<boolean> {
-    const { form = {}, agencyId } = await this.getCurrentDraft(username, bookingId)
+  public async isDraftComplete(username: string, prisonNumber: string): Promise<boolean> {
+    return this.isComplete(await this.getCurrentDraft(username, prisonNumber))
+  }
+
+  private isComplete({ form = {}, agencyId }: DraftReport | NoDraftReport): boolean {
     const { complete } = getReportStatus(form)
     return complete && Boolean(agencyId)
   }
@@ -220,26 +245,38 @@ export default class DraftReportService {
     return getReportStatus(report)
   }
 
-  public process(
+  public async process(
     currentUser: LoggedInUser,
-    bookingId: number,
+    prisonNumber: string,
     formName: string,
     updatedSection: unknown,
     incidentDate?: Date | null,
   ): Promise<void> {
-    return this.updateDraftReport.process(currentUser, bookingId, formName, updatedSection, incidentDate)
+    return this.updateDraftReport.process(currentUser, prisonNumber, formName, updatedSection, incidentDate)
   }
 
-  public updateAgencyId(agencyId: string, username: string, bookingId: number): Promise<void> {
-    return this.updateDraftReport.updateAgencyId(agencyId, username, bookingId)
+  public async updateAgencyId(agencyId: string, username: string, prisonNumber: string): Promise<void> {
+    return this.updateDraftReport.updateAgencyId(agencyId, username, prisonNumber)
   }
 
-  public async submit(currentUser: LoggedInUser, bookingId: number): Promise<number | false> {
-    const involvedStaff = await this.getInvolvedStaff(
-      await this.authService.getSystemClientToken(currentUser.username),
-      currentUser.username,
-      bookingId,
-    )
-    return this.submitDraftReport.submit(currentUser, bookingId, involvedStaff)
+  /**
+   * Submits the user's current draft for the prisoner. The draft is read once, so the draft that is checked, the staff
+   * asked for statements and the draft that is submitted are always the same one. Looking it up again could find a
+   * different draft, if the prisoner's records are merged in between.
+   * Returns false, having sent nothing, if there is no draft that can be submitted: it is locked, or it has already been
+   * submitted or closed, even if that happened after it was read.
+   */
+  public async submit(currentUser: LoggedInUser, prisonNumber: string): Promise<number | false> {
+    const draft = await this.getCurrentDraft(currentUser.username, prisonNumber)
+    const { id, incidentDate, locked } = draft
+    if (!id || locked) {
+      return false
+    }
+    if (!this.isComplete(draft)) {
+      throw new Error('Report is not complete')
+    }
+    const token = await this.authService.getSystemClientToken(currentUser.username)
+    const involvedStaff = await this.getInvolvedStaffOnDraft(token, currentUser.username, draft)
+    return this.submitDraftReport.submit(currentUser, { id, incidentDate }, involvedStaff)
   }
 }

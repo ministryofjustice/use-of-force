@@ -21,6 +21,7 @@ const draftReportService = new DraftReportService(
   null,
   null,
   null,
+  null,
 ) as jest.Mocked<DraftReportService>
 const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
 const locationService = new LocationService(null, null) as jest.Mocked<LocationService>
@@ -36,7 +37,7 @@ beforeEach(() => {
   offenderService.getOffenderDetails.mockResolvedValue({})
   locationService.getLocation.mockResolvedValue('')
   locationService.getPrisonById.mockResolvedValue({ description: 'prison name' } as Prison)
-  draftReportService.getInvolvedStaff.mockResolvedValue([])
+  draftReportService.getInvolvedStaffOnDraft.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -49,15 +50,15 @@ describe('GET /check-your-answers', () => {
     draftReportService.getCurrentDraft.mockResolvedValue({
       agencyId: 'MDI',
       incidentDate: subWeeks(new Date(), submissionWindow + 1),
+      locked: true,
       id: 1,
       form: { incidentDetails: { incidentLocationId: '00000000-1111-2222-3333-444444444444' } },
     })
-    draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(false)
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(302)
-      .expect('Location', '/report/-35/report-use-of-force')
+      .expect('Location', '/report/A1234AA/report-use-of-force')
   })
 
   it(`Should NOT redirect to /report-use-of-force if incident date exactly ${submissionWindow} weeks ago`, () => {
@@ -68,10 +69,9 @@ describe('GET /check-your-answers', () => {
       id: 1,
       form: { incidentDetails: { incidentLocationId: '00000000-1111-2222-3333-444444444444' } },
     })
-    draftReportService.isIncidentDateWithinSubmissionWindow.mockReturnValue(true)
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -88,12 +88,27 @@ describe('GET /check-your-answers', () => {
     })
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Check your answers before sending the report')
       })
+  })
+
+  it('Shows the staff on the same draft as the answers', async () => {
+    const form = { incidentDetails: {}, involvedStaff: [{ username: 'USER_2' }] }
+    draftReportService.getReportStatus.mockReturnValue({ complete: true })
+    draftReportService.getCurrentDraft.mockResolvedValue({ id: 1, agencyId: 'MDI', form })
+    draftReportService.getInvolvedStaffOnDraft.mockResolvedValue([{ username: 'USER_2', name: 'JUNE SMITH' }])
+
+    const res = await request(app).get('/report/A1234AA/check-your-answers').expect(200)
+
+    expect(res.text).toContain('June Smith')
+    expect(draftReportService.getInvolvedStaffOnDraft).toHaveBeenCalledWith('user1-system-token', user.username, {
+      form,
+    })
+    expect(draftReportService.getCurrentDraft).toHaveBeenCalledTimes(1)
   })
 
   it('Should ask for the prison if the report does not have one', async () => {
@@ -105,9 +120,9 @@ describe('GET /check-your-answers', () => {
     })
 
     await request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(302)
-      .expect('Location', '/report/-35/prison-of-incident')
+      .expect('Location', '/report/A1234AA/prison-of-incident')
 
     expect(locationService.getPrisonById).not.toHaveBeenCalled()
   })
@@ -116,12 +131,12 @@ describe('GET /check-your-answers', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Check your answers')
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(-35, user)
+        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith('A1234AA', user)
       })
   })
 
@@ -146,7 +161,7 @@ describe('GET /check-your-answers', () => {
     })
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -174,7 +189,7 @@ describe('GET /check-your-answers', () => {
     })
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -202,7 +217,7 @@ describe('GET /check-your-answers', () => {
     })
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -229,7 +244,7 @@ describe('GET /check-your-answers', () => {
       },
     })
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -251,7 +266,7 @@ describe('GET /check-your-answers', () => {
     })
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -276,7 +291,7 @@ describe('GET /check-your-answers', () => {
     })
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -306,7 +321,7 @@ describe('GET /check-your-answers', () => {
     })
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -330,7 +345,7 @@ describe('GET /check-your-answers', () => {
     })
 
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -341,14 +356,14 @@ describe('GET /check-your-answers', () => {
   it('Redirect if report is not complete', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: false })
 
-    return request(app).get('/report/-35/check-your-answers').expect(302).expect('Location', '/')
+    return request(app).get('/report/A1234AA/check-your-answers').expect(302).expect('Location', '/')
   })
 
   it('Should contain the prison where the incident took place', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     locationService.getPrisonById.mockResolvedValue({ description: 'Sheffield' } as Prison)
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -363,7 +378,7 @@ describe('GET /check-your-answers', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     locationService.getLocation.mockResolvedValue('VCC Visits')
     return request(app)
-      .get('/report/-35/check-your-answers')
+      .get('/report/A1234AA/check-your-answers')
       .expect(200)
       .expect('Content-Type', /html/)
       .expect(res => {
@@ -374,18 +389,21 @@ describe('GET /check-your-answers', () => {
 
 describe('POST /check-your-answers', () => {
   it('Allow submit if report is complete', async () => {
-    draftReportService.isDraftComplete.mockResolvedValue(true)
     draftReportService.submit.mockResolvedValue(2)
 
-    await request(app).post('/report/-35/check-your-answers').expect(302).expect('Location', '/2/report-sent')
-    expect(draftReportService.submit).toHaveBeenCalledWith(user, -35)
+    await request(app).post('/report/A1234AA/check-your-answers').expect(302).expect('Location', '/2/report-sent')
+    expect(draftReportService.submit).toHaveBeenCalledWith(user, 'A1234AA')
   })
 
   it('An error is throw if the report is not complete', async () => {
-    draftReportService.isDraftComplete.mockResolvedValue(false)
+    draftReportService.submit.mockRejectedValue(new Error('Report is not complete'))
 
-    await request(app).post('/report/-35/check-your-answers').expect(500)
+    await request(app).post('/report/A1234AA/check-your-answers').expect(500)
+  })
 
-    expect(draftReportService.submit).not.toHaveBeenCalledWith()
+  it('Returns to the start if the report is no longer in progress', async () => {
+    draftReportService.submit.mockResolvedValue(false)
+
+    await request(app).post('/report/A1234AA/check-your-answers').expect(302).expect('Location', '/')
   })
 })

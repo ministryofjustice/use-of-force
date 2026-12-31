@@ -25,46 +25,45 @@ export default class AddInvolvedStaffRoutes {
   ) {}
 
   public viewStaffInvolved = async (req: Request, res: Response): Promise<void> => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const errors = req.flash('errors')
     const token = await this.authService.getSystemClientToken(req.user.username)
-    const staff = await this.draftReportService.getInvolvedStaffWithPrisons(token, req.user.username, Number(bookingId))
-    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
+    const staff = await this.draftReportService.getInvolvedStaffWithPrisons(token, req.user.username, prisonNumber)
+    const offenderDetail = await this.offenderService.getOffenderDetails(prisonNumber, res.locals.user)
 
-    const complete = await this.draftReportService.isDraftComplete(req.user.username, Number(bookingId))
-    let isWithinSubmissionWindow = true
+    const complete = await this.draftReportService.isDraftComplete(req.user.username, prisonNumber)
 
-    const { form, incidentDate } = await this.draftReportService.getCurrentDraft(req.user.username, Number(bookingId))
+    const { form, incidentDate, locked } = await this.draftReportService.getCurrentDraft(
+      req.user.username,
+      prisonNumber,
+    )
 
-    if (incidentDate) {
-      isWithinSubmissionWindow = this.draftReportService.isIncidentDateWithinSubmissionWindow(new Date(incidentDate))
-    }
-
-    if (!isWithinSubmissionWindow) {
+    if (locked) {
       return res.render('pages/draftReportViewOnly/index.njk', {
         data: reportSummary(form, offenderDetail, null, null, staff, incidentDate),
         pageTitle: 'Staff involved',
         pageId: 'staffInvolved',
+        hasIncidentDate: Boolean(incidentDate),
       })
     }
     return res.render('formPages/addingStaff/staff-involved', {
       staff,
       errors,
       editMode: complete,
-      data: { staff, bookingId, offenderDetail },
+      data: { staff, prisonNumber, offenderDetail },
     })
   }
 
   public submitStaffInvolved = async (req: Request, res: Response): Promise<void> => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const { addMore, submitType } = req.body
 
     if (addMore === 'no') {
-      await this.draftReportService.markInvolvedStaffComplete(res.locals.user, parseInt(bookingId, 10))
+      await this.draftReportService.markInvolvedStaffComplete(res.locals.user, prisonNumber)
     }
 
     if (submitType === SubmitType.SAVE_AND_RETURN) {
-      return res.redirect(paths.reportUseOfForce(bookingId))
+      return res.redirect(paths.reportUseOfForce(prisonNumber))
     }
 
     if (!addMore) {
@@ -74,32 +73,32 @@ export default class AddInvolvedStaffRoutes {
           href: '#confirm',
         },
       ])
-      return res.redirect(paths.staffInvolved(bookingId))
+      return res.redirect(paths.staffInvolved(prisonNumber))
     }
 
     if (addMore === 'yes') {
-      return res.redirect(paths.staffMemberName(bookingId))
+      return res.redirect(paths.staffMemberName(prisonNumber))
     }
-    const complete = await this.draftReportService.isDraftComplete(req.user.username, parseInt(bookingId, 10))
-    const destination = complete ? paths.checkYourAnswers(bookingId) : nextPaths.involvedStaff(bookingId)
+    const complete = await this.draftReportService.isDraftComplete(req.user.username, prisonNumber)
+    const destination = complete ? paths.checkYourAnswers(prisonNumber) : nextPaths.involvedStaff(prisonNumber)
     return res.redirect(destination)
   }
 
   public viewDeleteStaffMember = async (req: Request, res: Response): Promise<void> => {
-    const { bookingId, username } = req.params
+    const { prisonNumber, username } = req.params
     const errors = req.flash('errors')
     const involvedStaff = await this.draftReportService.getInvolvedStaff(
       await this.authService.getSystemClientToken(req.user.username),
       req.user.username,
-      parseInt(bookingId, 10),
+      prisonNumber,
     )
     const staffToDelete = involvedStaff.find(staff => staff.username === username)
     const name = properCaseFullName(staffToDelete.name)
-    return res.render('formPages/addingStaff/delete-staff-member', { bookingId, username, name, errors })
+    return res.render('formPages/addingStaff/delete-staff-member', { prisonNumber, username, name, errors })
   }
 
   public submitDeleteStaffMember = async (req: Request, res: Response): Promise<void> => {
-    const { bookingId, username } = req.params
+    const { prisonNumber, username } = req.params
     const { confirm } = req.body
 
     if (!confirm) {
@@ -109,25 +108,25 @@ export default class AddInvolvedStaffRoutes {
           href: '#confirm',
         },
       ])
-      return res.redirect(paths.deleteStaffMember(bookingId, username))
+      return res.redirect(paths.deleteStaffMember(prisonNumber, username))
     }
 
     if (confirm === 'yes') {
-      await this.draftReportService.deleteInvolvedStaff(res.locals.user, parseInt(bookingId, 10), username)
+      await this.draftReportService.deleteInvolvedStaff(res.locals.user, prisonNumber, username)
     }
 
-    return res.redirect(paths.staffInvolved(bookingId))
+    return res.redirect(paths.staffInvolved(prisonNumber))
   }
 
   public async viewStaffMemberName(req: Request, res: Response): Promise<void> {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const { firstName, lastName } = req.flash('userInput')?.[0] ?? {}
     const errors = req.flash('errors')
-    return res.render('formPages/addingStaff/staff-member-name', { errors, firstName, lastName, bookingId })
+    return res.render('formPages/addingStaff/staff-member-name', { errors, firstName, lastName, prisonNumber })
   }
 
   public submitStaffMemberName = async (req: Request, res: Response): Promise<void> => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const { firstName, lastName } = req.body
 
     const errors = []
@@ -148,29 +147,24 @@ export default class AddInvolvedStaffRoutes {
     if (errors.length > 0) {
       req.flash('errors', errors)
       req.flash('userInput', { firstName, lastName })
-      return res.redirect(paths.staffMemberName(bookingId))
+      return res.redirect(paths.staffMemberName(prisonNumber))
     }
 
-    const result = await this.draftReportService.addDraftStaffByName(
-      res.locals.user,
-      parseInt(bookingId, 10),
-      firstName,
-      lastName,
-    )
+    const result = await this.draftReportService.addDraftStaffByName(res.locals.user, prisonNumber, firstName, lastName)
 
     switch (result) {
       case AddStaffResult.MISSING: {
         req.flash('query', { firstName, lastName })
-        return res.redirect(paths.staffNotFound(bookingId))
+        return res.redirect(paths.staffNotFound(prisonNumber))
       }
       case AddStaffResult.NO_EXACT_MATCH: {
         req.flash('query', { firstName, lastName })
-        return res.redirect(paths.selectStaffMember(bookingId))
+        return res.redirect(paths.selectStaffMember(prisonNumber))
       }
       case AddStaffResult.ALREADY_EXISTS:
       case AddStaffResult.SUCCESS:
       case AddStaffResult.SUCCESS_UNVERIFIED: {
-        return res.redirect(paths.staffInvolved(bookingId))
+        return res.redirect(paths.staffInvolved(prisonNumber))
       }
       default:
         throw new Error(`Unexpected result: ${result}`)
@@ -178,24 +172,24 @@ export default class AddInvolvedStaffRoutes {
   }
 
   public async viewStaffMemberNotFound(req: Request, res: Response): Promise<void> {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const query = getFromFlash(req, 'query')
     if (!query) {
-      return res.redirect(paths.staffInvolved(bookingId))
+      return res.redirect(paths.staffInvolved(prisonNumber))
     }
     const { firstName, lastName } = query
     const name = properCaseFullName(`${firstName} ${lastName}`)
-    return res.render('formPages/addingStaff/staff-member-not-found', { bookingId, name })
+    return res.render('formPages/addingStaff/staff-member-not-found', { prisonNumber, name })
   }
 
   public viewSelectStaffMember = async (req: Request, res: Response): Promise<void> => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const query = getFromFlash(req, 'query')
     if (!query) {
-      return res.redirect(paths.staffInvolved(bookingId))
+      return res.redirect(paths.staffInvolved(prisonNumber))
     }
     const { firstName, lastName } = query
-    const { agencyId } = await this.draftReportService.getCurrentDraft(res.locals.user.username, Number(bookingId))
+    const { agencyId } = await this.draftReportService.getCurrentDraft(res.locals.user.username, prisonNumber)
 
     const staff = await this.draftReportService.findUsers(
       await this.authService.getSystemClientToken(req.user.username),
@@ -204,7 +198,7 @@ export default class AddInvolvedStaffRoutes {
       lastName,
     )
     return res.render('formPages/addingStaff/select-staff-member', {
-      bookingId,
+      prisonNumber,
       firstName,
       lastName,
       staff,
@@ -213,7 +207,7 @@ export default class AddInvolvedStaffRoutes {
   }
 
   public submitSelectStaffMember = async (req: Request, res: Response): Promise<void> => {
-    const { bookingId } = req.params
+    const { prisonNumber } = req.params
     const { selectedStaffUsername, firstName, lastName } = req.body
 
     if (!selectedStaffUsername) {
@@ -225,12 +219,12 @@ export default class AddInvolvedStaffRoutes {
       ]
       req.flash('query', { firstName, lastName })
       req.flash('errors', errors)
-      return res.redirect(paths.selectStaffMember(bookingId))
+      return res.redirect(paths.selectStaffMember(prisonNumber))
     }
 
     const result = await this.draftReportService.addDraftStaffByUsername(
       res.locals.user,
-      parseInt(bookingId, 10),
+      prisonNumber,
       selectedStaffUsername,
     )
 
@@ -238,7 +232,7 @@ export default class AddInvolvedStaffRoutes {
       case AddStaffResult.ALREADY_EXISTS:
       case AddStaffResult.SUCCESS:
       case AddStaffResult.SUCCESS_UNVERIFIED: {
-        return res.redirect(paths.staffInvolved(bookingId))
+        return res.redirect(paths.staffInvolved(prisonNumber))
       }
       default:
         throw new Error(`Unexpected result: ${result}`)

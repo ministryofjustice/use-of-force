@@ -12,7 +12,7 @@ context('Report use of force page', () => {
     cy.task('stubComponents')
     cy.login()
 
-    const page = ReportUseOfForcePage.visit(offender.bookingId)
+    const page = ReportUseOfForcePage.visit(offender.offenderNo)
     page.commonComponentsHeader().should('exist')
     page.commonComponentsFooter().should('exist')
   })
@@ -21,7 +21,7 @@ context('Report use of force page', () => {
     cy.task('stubComponentsFail')
     cy.login()
 
-    const page = ReportUseOfForcePage.visit(offender.bookingId)
+    const page = ReportUseOfForcePage.visit(offender.offenderNo)
     page.commonComponentsHeader().should('not.exist')
     page.commonComponentsFooter().should('not.exist')
     page.fallbackHeaderUserName().contains('J. Stuart')

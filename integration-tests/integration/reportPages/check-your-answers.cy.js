@@ -34,13 +34,13 @@ context('Check your answers page', () => {
   })
 
   it('contains the incident location description', () => {
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const checkAnswersPage = reportUseOfForcePage.goToAnswerPage()
     checkAnswersPage.location().contains('ASSO A Wing')
   })
 
   it('Can edit answers from check your answers page ', () => {
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const checkAnswersPage = reportUseOfForcePage.goToAnswerPage()
 
     canEditIncidentDetailsPage({
@@ -73,7 +73,7 @@ context('Check your answers page', () => {
   })
 
   it('Can edit RelocationAndInjuries answer including content from other userSpecifiedRelocationType textbox', () => {
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const checkAnswersPage = reportUseOfForcePage.goToAnswerPage()
 
     canEditRelocationAndInjuriesPageWithOtherRelocationTextbox({
@@ -85,7 +85,7 @@ context('Check your answers page', () => {
   })
 
   it('Can edit involved staff from check your answers page ', () => {
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const checkAnswersPage = reportUseOfForcePage.goToAnswerPage()
     checkAnswersPage.editStaffInvolvedLink().click()
     const staffInvolvedPage = StaffInvolvedPage.verifyOnPage()
@@ -94,7 +94,7 @@ context('Check your answers page', () => {
   })
 
   it('Can cancel editing answers from check your answers page ', () => {
-    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.bookingId)
+    const reportUseOfForcePage = ReportUseOfForcePage.visit(offender.offenderNo)
     const checkAnswersPage = reportUseOfForcePage.goToAnswerPage()
 
     canEditIncidentDetailsPage({
