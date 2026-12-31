@@ -250,10 +250,6 @@ export default class DraftReportService {
     return this.updateDraftReport.updateAgencyId(agencyId, username, prisonNumber)
   }
 
-  public async updateLocationId(reportId, incidentDateValue, formValue) {
-    await this.updateDraftReport.updateLocationId(reportId, incidentDateValue, formValue)
-  }
-
   /**
    * Submits the user's current draft for the prisoner. The draft is read once, so the draft that is checked, the staff
    * asked for statements and the draft that is submitted are always the same one. Looking it up again could find a

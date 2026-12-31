@@ -147,8 +147,4 @@ export default class UpdateDraftReportService {
     logger.info(`username: ${username} updating agencyId for prisoner: ${prisonNumber} to ${agencyId}`)
     await this.draftReportClient.updateAgencyId(agencyId, username, prisonNumber)
   }
-
-  public async updateLocationId(reportId, incidentDateValue, formValue) {
-    await this.incidentClient.update(reportId, incidentDateValue, formValue)
-  }
 }
