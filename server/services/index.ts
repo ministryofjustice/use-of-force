@@ -102,7 +102,6 @@ export const services = () => {
 
   const updateDraftReportService = new UpdateDraftReportService(
     draftReportClient,
-    incidentClient,
     reportLogClient,
     db.inTransaction,
     offenderService,

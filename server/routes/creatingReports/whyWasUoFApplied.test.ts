@@ -138,9 +138,16 @@ describe('/why-was-uof-applied', () => {
         .expect(302)
         .expect('Location', paths.reportUseOfForce('A1234AA'))
         .expect(() => {
-          expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'reasonsForUseOfForce', {
-            reasons: ['ASSAULT_ON_ANOTHER_PRISONER', 'ASSAULT_ON_A_MEMBER_OF_STAFF'],
-          })
+          expect(draftReportService.process).toHaveBeenCalledWith(
+            user,
+            'A1234AA',
+            'reasonsForUseOfForce',
+            {
+              reasons: ['ASSAULT_ON_ANOTHER_PRISONER', 'ASSAULT_ON_A_MEMBER_OF_STAFF'],
+            },
+            null,
+            undefined,
+          )
           expect(flash).not.toHaveBeenCalled()
         })
     })
@@ -154,10 +161,11 @@ describe('/why-was-uof-applied', () => {
         .expect('Location', paths.whatWasPrimaryReasonForUoF('A1234AA'))
         .expect(() => {
           expect(draftReportService.process).not.toHaveBeenCalled()
-          expect(flash).toHaveBeenCalledWith('reasons', [
-            UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value,
-            UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value,
-          ])
+          expect(flash).toHaveBeenCalledWith('reasons', {
+            draftId: undefined,
+            prisonNumber: 'A1234AA',
+            answers: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
+          })
         })
     })
 
@@ -168,9 +176,16 @@ describe('/why-was-uof-applied', () => {
         .expect(302)
         .expect('Location', paths.useOfForceDetails('A1234AA'))
         .expect(() => {
-          expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'reasonsForUseOfForce', {
-            reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value],
-          })
+          expect(draftReportService.process).toHaveBeenCalledWith(
+            user,
+            'A1234AA',
+            'reasonsForUseOfForce',
+            {
+              reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value],
+            },
+            null,
+            undefined,
+          )
         })
     })
 
@@ -193,7 +208,12 @@ describe('/why-was-uof-applied', () => {
 describe('/what-was-the-primary-reason-of-uof', () => {
   describe('GET /what-was-the-primary-reason-of-uof', () => {
     test('should render content from flash', () => {
-      flash.mockReturnValue([UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.HOSTAGE_NTRG.value])
+      flash.mockReturnValue([
+        {
+          prisonNumber: 'A1234AA',
+          answers: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.HOSTAGE_NTRG.value],
+        },
+      ])
 
       draftReportService.getUoFReasonState.mockResolvedValue({
         isComplete: false,
@@ -254,10 +274,17 @@ describe('/what-was-the-primary-reason-of-uof', () => {
         .expect(302)
         .expect('Location', paths.useOfForceDetails('A1234AA'))
         .expect(() => {
-          expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'reasonsForUseOfForce', {
-            primaryReason: UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value,
-            reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
-          })
+          expect(draftReportService.process).toHaveBeenCalledWith(
+            user,
+            'A1234AA',
+            'reasonsForUseOfForce',
+            {
+              primaryReason: UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value,
+              reasons: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
+            },
+            null,
+            undefined,
+          )
         })
     })
 
@@ -274,10 +301,11 @@ describe('/what-was-the-primary-reason-of-uof', () => {
           expect(flash).toHaveBeenCalledWith('errors', [
             { href: '#primaryReason', text: 'Select the primary reason why use of force was applied' },
           ])
-          expect(flash).toHaveBeenCalledWith('reasons', [
-            UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value,
-            UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value,
-          ])
+          expect(flash).toHaveBeenCalledWith('reasons', {
+            draftId: undefined,
+            prisonNumber: 'A1234AA',
+            answers: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
+          })
         })
     })
   })

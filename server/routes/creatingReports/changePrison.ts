@@ -37,25 +37,11 @@ export default class ChangePrisonRoutes {
         return res.redirect(req.originalUrl)
       }
 
-      const [userInput] = req.flash('userInputForIncidentDetails')
-      const { form } = await this.draftReportService.getCurrentEditableDraft(username, prisonNumber)
-      // there is no input to carry over if the user was not sent here by the incident details form
-      const incidentDetails = userInput ?? form?.incidentDetails
+      // the incident details page would show these instead of what is saved here, with a location in the old prison
+      req.flash('userInputForIncidentDetails')
 
-      // this will create a new report record if it doesn't exist already
-      await this.draftReportService.process(
-        res.locals.user,
-        prisonNumber,
-        'incidentDetails',
-        {
-          plannedUseOfForce: incidentDetails?.plannedUseOfForce,
-          authorisedBy: incidentDetails?.authorisedBy,
-          witnesses: incidentDetails?.witnesses,
-        },
-        null,
-      )
-
-      await this.draftReportService.updateAgencyId(agencyId, username, prisonNumber)
+      // the incident details form saves its answers before sending the user here, so they are already on the draft
+      await this.draftReportService.changePrison(res.locals.user, prisonNumber, agencyId, res.locals.draftId)
       return res.redirect(`/report/${prisonNumber}/incident-details`)
     }
 

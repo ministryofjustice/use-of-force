@@ -48,6 +48,18 @@ context('A reporter has a report in progress on an earlier booking of the prison
     })
   })
 
+  it('does not save a form left open to a later report', () => {
+    cy.task('stubOffenderDetails', offender)
+    cy.login()
+    cy.visit(`/report/${offender.offenderNo}/evidence`)
+
+    cy.task('closeDrafts')
+    cy.task('seedReport', { status: ReportStatus.IN_PROGRESS, bookingId: offender.bookingId, sequenceNumber: 1 })
+    cy.get('[data-qa="save"]').click()
+
+    cy.get('h1').contains('Your changes have not been saved')
+  })
+
   it('opens the report from an old link that used the earlier booking', () => {
     cy.login()
 

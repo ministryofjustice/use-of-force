@@ -2,28 +2,33 @@ import * as R from 'ramda'
 import type { LoggedInUser } from '../../@types/uof'
 
 import logger from '../../../log'
-import { DraftReportClient, IncidentClient } from '../../data'
+import { DraftReportClient } from '../../data'
 import ReportLogClient from '../../data/reportLogClient'
 import { InTransaction } from '../../data/dataAccess/db'
 import type OffenderService from '../offenderService'
+import DraftNotCurrentError from './draftNotCurrentError'
 
 const UNIQUE_VIOLATION = '23505'
 
 export default class UpdateDraftReportService {
   constructor(
     private readonly draftReportClient: DraftReportClient,
-    private readonly incidentClient: IncidentClient,
     private readonly reportLogClient: ReportLogClient,
     private readonly inTransaction: InTransaction,
     private readonly offenderService: OffenderService,
   ) {}
 
+  /**
+   * Saves a section of the user's current draft for the prisoner, starting a report if there is none. If the ID of the
+   * draft the form was opened for is given, it is only ever saved to that draft.
+   */
   public async process(
     currentUser: LoggedInUser,
     prisonNumber: string,
     formName: string,
     updatedSection: unknown,
     incidentDate?: Date | null,
+    draftId?: number,
   ): Promise<void> {
     try {
       return await this.save(currentUser, prisonNumber, formName, updatedSection, incidentDate)
@@ -52,6 +57,10 @@ export default class UpdateDraftReportService {
       form: existingReport = {},
       locked,
     } = await this.draftReportClient.get(currentUser.username, prisonNumber)
+
+    if (draftId && (formId !== draftId || locked)) {
+      throw new DraftNotCurrentError(draftId)
+    }
 
     if (locked) {
       // Only the incident details page starts a report. Saving it replaces the locked draft with a new report holding
@@ -99,8 +108,10 @@ export default class UpdateDraftReportService {
   ): Promise<void> {
     const { username } = currentUser
     if (incidentDateValue || formValue) {
+      if (!(await this.draftReportClient.update(formId, username, incidentDateValue, formValue))) {
+        throw new DraftNotCurrentError(formId)
+      }
       logger.info(`Updated report with id: ${formId} for user: ${username} for prisoner: ${prisonNumber}`)
-      await this.incidentClient.update(formId, incidentDateValue, formValue)
     }
   }
 
@@ -109,6 +120,7 @@ export default class UpdateDraftReportService {
     currentUser: LoggedInUser,
     incidentDateValue,
     formObject,
+    incidentAgencyId?: string,
   ): Promise<void> {
     const { username: userId, displayName: reporterName } = currentUser
     // The incident details page shows the prison saved here. For a restricted prisoner there is no agencyId, so it is
@@ -130,7 +142,7 @@ export default class UpdateDraftReportService {
           userId,
           reporterName,
           bookingId: bookingId ?? -1, // the column's default, for a prisoner with no booking
-          agencyId: agencyId ?? null,
+          agencyId: incidentAgencyId ?? agencyId ?? null,
           offenderNo,
           incidentDate: incidentDateValue,
           formResponse: formObject,
@@ -143,8 +155,39 @@ export default class UpdateDraftReportService {
     })
   }
 
-  public async updateAgencyId(agencyId: string, username: string, prisonNumber: string): Promise<void> {
+  /**
+   * Sets the prison the incident happened in and clears the location, which is in the old prison. The other answers are
+   * kept. If there is no draft, one is started with this prison.
+   *
+   * The draft is found once and only that draft is changed, so answers in one that replaces it cannot be lost.
+   */
+  public async changePrison(
+    currentUser: LoggedInUser,
+    prisonNumber: string,
+    agencyId: string,
+    draftId?: number,
+  ): Promise<void> {
+    const { username } = currentUser
+    const { id, locked } = await this.draftReportClient.get(username, prisonNumber)
+
+    if (draftId && (id !== draftId || locked)) {
+      throw new DraftNotCurrentError(draftId)
+    }
+
+    if (!id || locked) {
+      await this.startNewReport(
+        prisonNumber,
+        currentUser,
+        null,
+        { incidentDetails: { incidentLocationId: null } },
+        agencyId,
+      )
+      return
+    }
+
     logger.info(`username: ${username} updating agencyId for prisoner: ${prisonNumber} to ${agencyId}`)
-    await this.draftReportClient.updateAgencyId(agencyId, username, prisonNumber)
+    if (!(await this.draftReportClient.updateAgencyId(agencyId, username, prisonNumber, id))) {
+      throw new DraftNotCurrentError(id)
+    }
   }
 }

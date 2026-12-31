@@ -235,7 +235,7 @@ describe('GET /section/form', () => {
   })
 
   test('should preference flash state over persisted data', () => {
-    flash.mockReturnValue([{ plannedUseOfForce: true }])
+    flash.mockReturnValue([{ prisonNumber: 'A1234AA', answers: { plannedUseOfForce: true } }])
     draftReportService.getCurrentEditableDraft.mockResolvedValue({
       form: {
         incidentDetails: {
@@ -304,7 +304,7 @@ describe('POST save and continue /section/form', () => {
       .expect(302)
       .expect('Location', '/report/A1234AA/staff-involved')
       .expect(() => {
-        expect(flash).toHaveBeenCalledTimes(2)
+        expect(flash).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(
           user,
@@ -316,6 +316,7 @@ describe('POST save and continue /section/form', () => {
             witnesses: [{ name: 'User bob' }],
           },
           toDate({ date: yesterday, time: { hour: '12', minute: '45' } }).value,
+          undefined,
         )
       })
   })
@@ -402,6 +403,7 @@ describe('POST save and return to tasklist', () => {
             witnesses: [{ name: 'User bob' }],
           },
           toDate({ date: yesterday, time: { hour: '12', minute: '45' } }).value,
+          undefined,
         )
       })
   })
@@ -435,6 +437,7 @@ describe('POST save and return to tasklist', () => {
             witnesses: [{ name: 'User bob' }],
           },
           toDate({ date: yesterday, time: { hour: '12', minute: '45' } }).value,
+          undefined,
         )
       })
   })
@@ -464,6 +467,7 @@ describe('POST save and return to tasklist', () => {
             witnesses: [{ name: 'User bob' }],
           },
           toDate({ date: yesterday, time: { hour: '12', minute: '45' } }).value,
+          undefined,
         )
       })
   })
@@ -489,6 +493,7 @@ describe('POST save and return to tasklist', () => {
             witnesses: [{ name: 'User bob' }],
           },
           null,
+          undefined,
         )
       })
   })
@@ -536,6 +541,7 @@ describe('POST save and return to check-your-answers', () => {
             witnesses: [{ name: 'User bob' }],
           },
           toDate({ date: yesterday, time: { hour: '12', minute: '45' } }).value,
+          undefined,
         )
       })
   })

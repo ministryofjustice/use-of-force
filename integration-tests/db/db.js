@@ -108,6 +108,15 @@ const submitStatement = ({ userId, reportId }) =>
       return null
     })
 
+/** Closes reports in progress in the way the application does: marked as deleted, not removed. */
+const closeDrafts = () =>
+  db
+    .query({
+      text: `update report set deleted = now() where status = $1 and deleted is null`,
+      values: [ReportStatus.IN_PROGRESS.value],
+    })
+    .then(() => null)
+
 const deleteRows = table => db.query({ text: format('delete from %I', table) })
 
 const clearAllTables = async () => {
@@ -133,6 +142,7 @@ module.exports = {
   submitStatement,
   requestRemovalFromStatement,
   getReportCount,
+  closeDrafts,
 
   clearDb() {
     return clearAllTables()

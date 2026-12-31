@@ -1,7 +1,7 @@
 import moment from 'moment'
 import { Request, Response } from 'express'
 import { addDays, format, subWeeks } from 'date-fns'
-import { isNilOrEmpty, firstItem } from '../../utils/utils'
+import { isNilOrEmpty } from '../../utils/utils'
 import * as types from '../../config/types'
 import { processInput } from '../../services/validation'
 import { nextPaths, full, partial } from '../../config/incident'
@@ -14,6 +14,7 @@ import AuthService from '../../services/authService'
 import getIncidentDate from '../../utils/getIncidentDate'
 import reportSummary from '../../services/reportSummary'
 import config from '../../config'
+import { carryAnswers, takeCarriedAnswersIfSameDraft } from './carriedAnswers'
 
 const formName = 'incidentDetails'
 
@@ -77,7 +78,7 @@ export default class IncidentDetailsRoutes {
     const { displayName, offenderNo } = offenderDetail
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const input = firstItem(req.flash('userInputForIncidentDetails')) as any
+    const input = takeCarriedAnswersIfSameDraft<any>(req, res, 'userInputForIncidentDetails')
 
     const pageData = input || form[formName]
 
@@ -145,10 +146,8 @@ export default class IncidentDetailsRoutes {
 
     const updatedSection = payloadFields
 
-    // flashing so data can be accessed in 'change prison'
-    req.flash('userInputForIncidentDetails', { ...payloadFields, incidentDate }) // merge all fields back together!
-
     if (!isNilOrEmpty(errors)) {
+      carryAnswers(req, res, 'userInputForIncidentDetails', { ...payloadFields, incidentDate }) // merge all fields back together!
       req.flash('errors', errors)
       return res.redirect(req.originalUrl)
     }
@@ -159,12 +158,13 @@ export default class IncidentDetailsRoutes {
       formName,
       updatedSection,
       incidentDate?.value || null,
+      res.locals.draftId,
     )
 
-    if (incidentDate && submitType !== SubmitType.SAVE_AND_CHANGE_PRISON) {
-      // clear content in flash when not going to 'change the prison' page
-      req.flash('userInputForIncidentDetails')
+    // these answers are now saved, so any carried earlier are out of date
+    req.flash('userInputForIncidentDetails')
 
+    if (incidentDate && submitType !== SubmitType.SAVE_AND_CHANGE_PRISON) {
       const { isRestricted } = await this.offenderService.getOffenderDetails(prisonNumber, res.locals.user)
       const duplicates = await this.draftReportService.getPotentialDuplicates(
         prisonNumber,
