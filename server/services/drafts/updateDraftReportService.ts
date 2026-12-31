@@ -8,6 +8,8 @@ import { InTransaction } from '../../data/dataAccess/db'
 import type OffenderService from '../offenderService'
 import DraftNotCurrentError from './draftNotCurrentError'
 
+const UNIQUE_VIOLATION = '23505'
+
 export default class UpdateDraftReportService {
   constructor(
     private readonly draftReportClient: DraftReportClient,
@@ -21,6 +23,41 @@ export default class UpdateDraftReportService {
    * draft the form was opened for is given, it is only ever saved to that draft.
    */
   public async process(
+    currentUser: LoggedInUser,
+    prisonNumber: string,
+    formName: string,
+    updatedSection: unknown,
+    incidentDate?: Date | null,
+    draftId?: number,
+  ): Promise<void> {
+    return this.retryIfDraftStarted(currentUser, prisonNumber, () =>
+      this.save(currentUser, prisonNumber, formName, updatedSection, incidentDate, draftId),
+    )
+  }
+
+  /**
+   * Two requests at once, such as a double click, can both find no draft and both start one. The database allows one
+   * report in progress per user and prisoner, so the second fails; it is run again, and finds the draft the first made.
+   */
+  private async retryIfDraftStarted(
+    currentUser: LoggedInUser,
+    prisonNumber: string,
+    change: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      return await change()
+    } catch (error) {
+      if (error?.code !== UNIQUE_VIOLATION) {
+        throw error
+      }
+      logger.info(
+        `Another request started a draft report for user: ${currentUser.username} for prisoner: ${prisonNumber}, saving to that one`,
+      )
+      return change()
+    }
+  }
+
+  private async save(
     currentUser: LoggedInUser,
     prisonNumber: string,
     formName: string,
@@ -138,6 +175,17 @@ export default class UpdateDraftReportService {
    * The draft is found once and only that draft is changed, so answers in one that replaces it cannot be lost.
    */
   public async changePrison(
+    currentUser: LoggedInUser,
+    prisonNumber: string,
+    agencyId: string,
+    draftId?: number,
+  ): Promise<void> {
+    return this.retryIfDraftStarted(currentUser, prisonNumber, () =>
+      this.savePrison(currentUser, prisonNumber, agencyId, draftId),
+    )
+  }
+
+  private async savePrison(
     currentUser: LoggedInUser,
     prisonNumber: string,
     agencyId: string,
