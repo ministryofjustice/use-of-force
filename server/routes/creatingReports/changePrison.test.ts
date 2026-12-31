@@ -125,39 +125,27 @@ describe('POST /prison-of-incident', () => {
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
 
-    expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'incidentDetails', saved, null, undefined)
+    // only to the draft they were read from
+    expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'incidentDetails', saved, null, 1)
+    expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA', 1)
   })
 
-  it('Should process user input', () => {
-    flash.mockReturnValue([
-      { prisonNumber: 'A1234AA', answers: { plannedUseOfForce: true, authorisedBy: 'the authoriser' } },
-    ])
+  it('Should not use answers left behind by the incident details form', async () => {
+    flash.mockReturnValue([{ prisonNumber: 'A1234AA', answers: { authorisedBy: 'not saved' } }])
 
-    return request(app)
+    await request(app)
       .post('/report/A1234AA/prison-of-incident')
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
-      .expect(() => {
-        expect(draftReportService.process).toHaveBeenCalledWith(
-          {
-            activeCaseLoadId: 'MDI',
-            displayName: 'First Last',
-            firstName: 'first',
-            isReviewer: false,
-            lastName: 'last',
-            token: 'token',
-            userId: 'id',
-            userUuid: '11111111-1111-1111-1111-111111111111',
-            username: 'user1',
-          },
-          'A1234AA',
-          'incidentDetails',
-          { authorisedBy: 'the authoriser', plannedUseOfForce: true, witnesses: undefined },
-          null,
-          undefined,
-        )
-        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA', undefined)
-        expect(flash).toHaveBeenCalledTimes(1)
-      })
+
+    expect(flash).toHaveBeenCalledWith('userInputForIncidentDetails')
+    expect(draftReportService.process).toHaveBeenCalledWith(
+      user,
+      'A1234AA',
+      'incidentDetails',
+      { plannedUseOfForce: undefined, authorisedBy: undefined, witnesses: undefined },
+      null,
+      undefined,
+    )
   })
 })

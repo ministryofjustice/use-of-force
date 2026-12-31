@@ -2,7 +2,6 @@ import { Request, RequestHandler, Response } from 'express'
 import LocationService from '../../services/locationService'
 import DraftReportService from '../../services/drafts/draftReportService'
 import AuthService from '../../services/authService'
-import { takeCarriedAnswersIfSameDraft } from './carriedAnswers'
 
 export default class ChangePrisonRoutes {
   constructor(
@@ -38,10 +37,14 @@ export default class ChangePrisonRoutes {
         return res.redirect(req.originalUrl)
       }
 
-      const userInput = takeCarriedAnswersIfSameDraft<Record<string, unknown>>(req, res, 'userInputForIncidentDetails')
-      const { form } = await this.draftReportService.getCurrentEditableDraft(username, prisonNumber)
-      // there is no input to carry over if the user was not sent here by the incident details form
-      const incidentDetails = userInput ?? form?.incidentDetails
+      // the incident details page would show these instead of what is saved here, with a location in the old prison
+      req.flash('userInputForIncidentDetails')
+
+      // The incident details form saves its answers before sending the user here. They are only saved back to the draft
+      // they are read from, in case another one replaces it in between.
+      const { id, form } = await this.draftReportService.getCurrentEditableDraft(username, prisonNumber)
+      const draftId = res.locals.draftId ?? id
+      const incidentDetails = form?.incidentDetails
 
       // this will create a new report record if it doesn't exist already
       await this.draftReportService.process(
@@ -54,10 +57,10 @@ export default class ChangePrisonRoutes {
           witnesses: incidentDetails?.witnesses,
         },
         null,
-        res.locals.draftId,
+        draftId,
       )
 
-      await this.draftReportService.updateAgencyId(agencyId, username, prisonNumber, res.locals.draftId)
+      await this.draftReportService.updateAgencyId(agencyId, username, prisonNumber, draftId)
       return res.redirect(`/report/${prisonNumber}/incident-details`)
     }
 

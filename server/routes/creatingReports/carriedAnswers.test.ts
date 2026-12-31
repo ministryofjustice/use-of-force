@@ -121,111 +121,105 @@ describe('answers carried to the next page', () => {
 })
 
 describe('incident details, which can be left behind when the user goes to another report', () => {
-  const details = { submitType: 'save-and-change-prison', plannedUseOfForce: 'true', authorisedBy: 'Eric Bloodaxe' }
-  const choosePrison = (draftId: number) =>
+  type Draft = { id: number; agencyId: string; form: { incidentDetails?: Record<string, unknown> } }
+
+  const NO_ANSWERS = { plannedUseOfForce: undefined, authorisedBy: undefined, witnesses: undefined }
+  let drafts: Record<string, Draft>
+  const draft = (id: number, incidentDetails?: Record<string, unknown>): Draft => ({
+    id,
+    agencyId: 'MDI',
+    form: { incidentDetails },
+  })
+
+  const enterDetails = (submitType: string) =>
     request(app)
-      .post('/report/A1234AA/prison-of-incident')
-      .send({ agencyId: 'MDI', submit: 'save-and-continue', draftId: String(draftId) })
+      .post('/report/A1234AA/incident-details')
+      .send({
+        submitType,
+        plannedUseOfForce: 'true',
+        authorisedBy: 'Eric Bloodaxe',
+        draftId: String(drafts.A1234AA?.id ?? ''),
+      })
       .expect(302)
-  const savedDetails = () => draftReportService.process.mock.calls.at(-1)[3]
+  const choosePrison = (prisonNumber: string) =>
+    request(app)
+      .post(`/report/${prisonNumber}/prison-of-incident`)
+      .send({ agencyId: 'LEI', submit: 'save-and-continue', draftId: String(drafts[prisonNumber]?.id ?? '') })
+      .expect(302)
+  const viewDetails = async (prisonNumber: string) =>
+    (await request(app).get(`/report/${prisonNumber}/incident-details`).expect(200)).text
 
-  it('are used when the prison is chosen for the same draft', async () => {
-    await post('incident-details', details)
-    await choosePrison(FIRST_DRAFT)
-
-    expect(savedDetails()).toEqual(expect.objectContaining({ authorisedBy: 'Eric Bloodaxe' }))
+  beforeEach(() => {
+    drafts = {}
+    const current = (prisonNumber: string) => drafts[prisonNumber] ?? {}
+    draftReportService.getCurrentEditableDraft.mockImplementation(async (_, prisonNumber) => current(prisonNumber))
+    draftReportService.getEditableDraftId.mockImplementation(async (_, prisonNumber) => drafts[prisonNumber]?.id)
+    draftReportService.findPrisonNumberForDraft.mockImplementation(async (_, id) =>
+      Object.keys(drafts).find(prisonNumber => drafts[prisonNumber].id === id),
+    )
+    draftReportService.process.mockImplementation(async (_, prisonNumber, _formName, answers) => {
+      drafts[prisonNumber] ??= draft(FIRST_DRAFT)
+      drafts[prisonNumber].form = { incidentDetails: answers as Record<string, unknown> }
+    })
   })
 
-  it('are not saved to a different draft when the prison is chosen', async () => {
-    await post('incident-details', details)
-    await choosePrison(REPLACEMENT_DRAFT)
-
-    expect(savedDetails()).toEqual(expect.objectContaining({ authorisedBy: undefined }))
-  })
-
-  describe('entered on the first page, before there is a draft', () => {
-    const NEXT_DRAFT = 14
-    let drafts: Record<string, number>
-
-    const enterDetails = (submitType: string) =>
-      request(app)
-        .post('/report/A1234AA/incident-details')
-        .send({ ...details, submitType })
-        .expect(302)
-    const choosePrisonFor = (prisonNumber: string) =>
-      request(app)
-        .post(`/report/${prisonNumber}/prison-of-incident`)
-        .send({ agencyId: 'MDI', submit: 'save-and-continue', draftId: String(drafts[prisonNumber] ?? '') })
-        .expect(302)
-    const viewDetails = (prisonNumber: string) =>
-      request(app).get(`/report/${prisonNumber}/incident-details`).expect(200)
-    const noAnswers = { plannedUseOfForce: undefined, authorisedBy: undefined, witnesses: undefined }
-
+  // The first page is opened before there is a draft. Changing prison saves it, which starts one. Continuing does not,
+  // as some answers are missing.
+  describe.each([
+    ['before there is a draft', undefined],
+    ['for a draft', FIRST_DRAFT],
+  ])('entered %s', (_, id) => {
     beforeEach(() => {
-      drafts = {}
-      draftReportService.getEditableDraftId.mockImplementation(async (_, prisonNumber) => drafts[prisonNumber])
-      draftReportService.findPrisonNumberForDraft.mockImplementation(async (_, draftId) =>
-        Object.keys(drafts).find(prisonNumber => drafts[prisonNumber] === draftId),
-      )
-      // saving the first page starts a draft
-      draftReportService.process.mockImplementation(async (_, prisonNumber) => {
-        drafts[prisonNumber] ??= FIRST_DRAFT
+      if (id) drafts.A1234AA = draft(id)
+    })
+
+    it('are kept when the prison is changed', async () => {
+      await enterDetails('save-and-change-prison')
+      await choosePrison('A1234AA')
+
+      expect(drafts.A1234AA.form.incidentDetails).toEqual({
+        ...NO_ANSWERS,
+        plannedUseOfForce: true,
+        authorisedBy: 'Eric Bloodaxe',
       })
     })
 
-    // The first is saved, and so starts a draft. The second has errors, so there is still no draft.
-    describe.each(['save-and-change-prison', 'save-and-continue'])('with %s', submitType => {
-      it('are used when the prison is chosen for the same prisoner', async () => {
+    it.each(['save-and-change-prison', 'save-and-continue'])(
+      'are not used for another prisoner, after %s',
+      async submitType => {
         await enterDetails(submitType)
-        await choosePrisonFor('A1234AA')
+        expect(await viewDetails('B2345BB')).not.toContain('Eric Bloodaxe')
 
-        expect(savedDetails()).toEqual(expect.objectContaining({ authorisedBy: 'Eric Bloodaxe' }))
+        await enterDetails(submitType)
+        await choosePrison('B2345BB')
+        expect(drafts.B2345BB.form.incidentDetails).toEqual(NO_ANSWERS)
+      },
+    )
+
+    it('are not used if another draft replaces this one as soon as they are saved', async () => {
+      const save = draftReportService.process.getMockImplementation()
+      draftReportService.process.mockImplementationOnce(async (...args) => {
+        await save(...args)
+        drafts.A1234AA = draft(REPLACEMENT_DRAFT, { authorisedBy: 'Someone Else' })
       })
+      await enterDetails('save-and-change-prison')
+      expect(await viewDetails('A1234AA')).toContain('Someone Else')
 
-      it.each([
-        ['with no draft', undefined],
-        ['with a draft', NEXT_DRAFT],
-      ])('are not saved when the prison is chosen for another prisoner %s', async (_, draftId) => {
-        await enterDetails(submitType)
-        drafts.B2345BB = draftId
-        await choosePrisonFor('B2345BB')
-
-        expect(savedDetails()).toEqual(noAnswers)
-      })
-
-      it('are only shown for the same prisoner', async () => {
-        await enterDetails(submitType)
-        expect((await viewDetails('A1234AA')).text).toContain('Eric Bloodaxe')
-
-        await enterDetails(submitType)
-        expect((await viewDetails('B2345BB')).text).not.toContain('Eric Bloodaxe')
-      })
+      await choosePrison('A1234AA')
+      expect(drafts.A1234AA.form.incidentDetails).toEqual({ ...NO_ANSWERS, authorisedBy: 'Someone Else' })
     })
 
-    it.each([
-      ['not been started', undefined],
-      ['been started', NEXT_DRAFT],
-    ])('are not used in a later report for the same prisoner that has %s', async (_, draftId) => {
-      await enterDetails('save-and-change-prison')
-      drafts.A1234AA = draftId
-      expect((await viewDetails('A1234AA')).text).not.toContain('Eric Bloodaxe')
-
-      drafts = {}
-      await enterDetails('save-and-change-prison')
-      drafts.A1234AA = draftId
-      await choosePrisonFor('A1234AA')
-      expect(savedDetails()).toEqual(noAnswers)
+    it('are shown again with errors, for the same prisoner', async () => {
+      await enterDetails('save-and-continue')
+      expect(await viewDetails('A1234AA')).toContain('Eric Bloodaxe')
     })
   })
 
-  it('are only shown for the same draft', async () => {
-    await post('incident-details', details)
-    const sameDraft = await request(app).get('/report/A1234AA/incident-details').expect(200)
-    expect(sameDraft.text).toContain('Eric Bloodaxe')
+  it('are not shown again with errors for a different draft', async () => {
+    drafts.A1234AA = draft(FIRST_DRAFT)
+    await enterDetails('save-and-continue')
+    drafts.A1234AA = draft(REPLACEMENT_DRAFT)
 
-    await post('incident-details', details)
-    draftReportService.getEditableDraftId.mockResolvedValue(REPLACEMENT_DRAFT)
-    const replaced = await request(app).get('/report/A1234AA/incident-details').expect(200)
-    expect(replaced.text).not.toContain('Eric Bloodaxe')
+    expect(await viewDetails('A1234AA')).not.toContain('Eric Bloodaxe')
   })
 })

@@ -424,7 +424,7 @@ describe('POST save and return to tasklist', () => {
       .expect(302)
       .expect('Location', '/report/A1234AA/prison-of-incident')
       .expect(() => {
-        expect(flash).toHaveBeenCalledTimes(2)
+        expect(flash).toHaveBeenCalledTimes(1)
         expect(draftReportService.getPotentialDuplicates).not.toHaveBeenCalled()
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(
