@@ -63,6 +63,7 @@ export type LoggedInUser = {
   isReviewer: boolean
   isCoordinator: boolean
   activeCaseLoadId: string
+  caseLoadIds?: string[] // not present if the front end components could not be loaded
 }
 
 export type Error = {

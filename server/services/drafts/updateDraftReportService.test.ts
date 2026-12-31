@@ -1,19 +1,17 @@
-import { PrisonClient, DraftReportClient, IncidentClient } from '../../data'
-import { InmateDetail } from '../../data/prisonClientTypes'
+import { DraftReportClient, IncidentClient } from '../../data'
 import ReportLogClient from '../../data/reportLogClient'
 import { LoggedInUser } from '../../@types/uof'
 import UpdateDraftReportService from './updateDraftReportService'
-import AuthService from '../authService'
+import OffenderService from '../offenderService'
 
 jest.mock('../../data')
-jest.mock('../authService')
+jest.mock('../offenderService')
 jest.mock('../prisonerSearchService')
 
 const draftReportClient = new DraftReportClient(null, null) as jest.Mocked<DraftReportClient>
 const incidentClient = new IncidentClient(null, null, null) as jest.Mocked<IncidentClient>
-const prisonClient = new PrisonClient() as jest.Mocked<PrisonClient>
 const reportLogClient = new ReportLogClient() as jest.Mocked<ReportLogClient>
-const authService = new AuthService(null) as jest.Mocked<AuthService>
+const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
 
 const currentUser = { username: 'user1', displayName: 'Bob Smith' } as LoggedInUser
 const incidentDate = new Date()
@@ -23,18 +21,16 @@ const inTransaction = callback => callback(transactionalClient)
 let service: UpdateDraftReportService
 
 beforeEach(() => {
-  authService.getSystemClientToken.mockResolvedValue('system-token-1')
   service = new UpdateDraftReportService(
     draftReportClient,
     incidentClient,
     reportLogClient,
     inTransaction,
-    prisonClient,
-    authService,
+    offenderService,
   )
   draftReportClient.get.mockResolvedValue({ id: 1, a: 'b', incidentDate: 'today' })
   draftReportClient.closeLockedDrafts.mockResolvedValue([])
-  prisonClient.getOffenderDetails.mockResolvedValue({ offenderNo: 'AA123ABC', agencyId: 'MDI' } as InmateDetail)
+  offenderService.getOffenderDetails.mockResolvedValue({ offenderNo: 'AA123ABC', agencyId: 'MDI' })
 })
 
 afterEach(() => {
@@ -111,6 +107,19 @@ describe('create', () => {
         formResponse: { form: formObject },
         incidentDate,
       },
+      transactionalClient,
+    )
+  })
+
+  test('does not save the current prison of a restricted prisoner', async () => {
+    draftReportClient.get.mockResolvedValue({ id: null, form: {} })
+    offenderService.getOffenderDetails.mockResolvedValue({ offenderNo: 'AA123ABC', isRestricted: true })
+
+    await service.process(currentUser, 1, 'form', {}, incidentDate)
+
+    expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(1, currentUser)
+    expect(draftReportClient.create).toHaveBeenCalledWith(
+      expect.objectContaining({ agencyId: null, offenderNo: 'AA123ABC' }),
       transactionalClient,
     )
   })

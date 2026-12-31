@@ -22,7 +22,7 @@ const draftReportService = new DraftReportService(
   null,
   null,
 ) as jest.Mocked<DraftReportService>
-const offenderService = new OffenderService(null, null, null) as jest.Mocked<OffenderService>
+const offenderService = new OffenderService(null, null, null, null, null) as jest.Mocked<OffenderService>
 const locationService = new LocationService(null, null) as jest.Mocked<LocationService>
 const authService = new AuthService(null) as jest.Mocked<AuthService>
 
@@ -31,7 +31,7 @@ let app
 
 beforeEach(() => {
   app = appWithAllRoutes({ draftReportService, offenderService, locationService, authService })
-  draftReportService.getCurrentDraft.mockResolvedValue({ id: 1, form: { incidentDetails: {} } })
+  draftReportService.getCurrentDraft.mockResolvedValue({ id: 1, agencyId: 'MDI', form: { incidentDetails: {} } })
   authService.getSystemClientToken.mockResolvedValue('user1-system-token')
   offenderService.getOffenderDetails.mockResolvedValue({})
   locationService.getLocation.mockResolvedValue('')
@@ -47,6 +47,7 @@ describe('GET /check-your-answers', () => {
   it(`Should redirect to /report-use-of-force if incident date over ${submissionWindow} weeks ago`, () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       incidentDate: subWeeks(new Date(), submissionWindow + 1),
       id: 1,
       form: { incidentDetails: { incidentLocationId: '00000000-1111-2222-3333-444444444444' } },
@@ -62,6 +63,7 @@ describe('GET /check-your-answers', () => {
   it(`Should NOT redirect to /report-use-of-force if incident date exactly ${submissionWindow} weeks ago`, () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       incidentDate: subWeeks(new Date(), submissionWindow),
       id: 1,
       form: { incidentDetails: { incidentLocationId: '00000000-1111-2222-3333-444444444444' } },
@@ -80,6 +82,7 @@ describe('GET /check-your-answers', () => {
   it(`Should NOT redirect to /report-use-of-force if no incident date `, () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       id: 1,
       form: { incidentDetails: { incidentLocationId: '00000000-1111-2222-3333-444444444444' } },
     })
@@ -93,6 +96,22 @@ describe('GET /check-your-answers', () => {
       })
   })
 
+  it('Should ask for the prison if the report does not have one', async () => {
+    draftReportService.getReportStatus.mockReturnValue({ complete: true })
+    draftReportService.getCurrentDraft.mockResolvedValue({
+      id: 1,
+      agencyId: null,
+      form: { incidentDetails: { incidentLocationId: '00000000-1111-2222-3333-444444444444' } },
+    })
+
+    await request(app)
+      .get('/report/-35/check-your-answers')
+      .expect(302)
+      .expect('Location', '/report/-35/prison-of-incident')
+
+    expect(locationService.getPrisonById).not.toHaveBeenCalled()
+  })
+
   it('Allow render if report is complete', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
 
@@ -102,13 +121,14 @@ describe('GET /check-your-answers', () => {
       .expect('Content-Type', /html/)
       .expect(res => {
         expect(res.text).toContain('Check your answers')
-        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(-35, 'user1')
+        expect(offenderService.getOffenderDetails).toHaveBeenCalledWith(-35, user)
       })
   })
 
   it('Should not contain the pain inducing techniques question [pain inducing techniques = undefined]', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       form: {
         incidentDetails: {},
         useOfForceDetails: {
@@ -137,6 +157,7 @@ describe('GET /check-your-answers', () => {
   it('Should contain the pain inducing techniques question [pain inducing techniques = true]', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       form: {
         incidentDetails: {},
         useOfForceDetails: {
@@ -164,6 +185,7 @@ describe('GET /check-your-answers', () => {
   it('Should contain the pain inducing techniques question [pain inducing techniques = false]', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       form: {
         incidentDetails: {},
         useOfForceDetails: {
@@ -191,6 +213,7 @@ describe('GET /check-your-answers', () => {
   it('Should contain the pain inducing techniques question [pain inducing techniques is undefined but techniques listed]', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       form: {
         incidentDetails: {},
         useOfForceDetails: {
@@ -216,6 +239,7 @@ describe('GET /check-your-answers', () => {
   it('Should contain prisoner compliant', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       form: {
         incidentDetails: {},
         useOfForceDetails: {},
@@ -238,6 +262,7 @@ describe('GET /check-your-answers', () => {
   it('Should not contain secondary answers for taser usage', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       form: {
         incidentDetails: {},
         useOfForceDetails: {
@@ -261,6 +286,7 @@ describe('GET /check-your-answers', () => {
   it('Should contain correct secondary taser usage answers', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       form: {
         incidentDetails: {},
         useOfForceDetails: {
@@ -293,6 +319,7 @@ describe('GET /check-your-answers', () => {
   it('Should contain NTRG in correct case', () => {
     draftReportService.getReportStatus.mockReturnValue({ complete: true })
     draftReportService.getCurrentDraft.mockResolvedValue({
+      agencyId: 'MDI',
       form: {
         incidentDetails: {},
         relocationAndInjuries: {

@@ -2,10 +2,10 @@ import * as R from 'ramda'
 import type { LoggedInUser } from '../../@types/uof'
 
 import logger from '../../../log'
-import { DraftReportClient, IncidentClient, PrisonClient } from '../../data'
+import { DraftReportClient, IncidentClient } from '../../data'
 import ReportLogClient from '../../data/reportLogClient'
 import { InTransaction } from '../../data/dataAccess/db'
-import AuthService from '../authService'
+import type OffenderService from '../offenderService'
 
 export default class UpdateDraftReportService {
   constructor(
@@ -13,8 +13,7 @@ export default class UpdateDraftReportService {
     private readonly incidentClient: IncidentClient,
     private readonly reportLogClient: ReportLogClient,
     private readonly inTransaction: InTransaction,
-    private readonly prisonClient: PrisonClient,
-    private readonly authService: AuthService,
+    private readonly offenderService: OffenderService,
   ) {}
 
   public async process(
@@ -81,10 +80,16 @@ export default class UpdateDraftReportService {
     }
   }
 
-  private async startNewReport(bookingId: number, currentUser, incidentDateValue, formObject): Promise<void> {
+  private async startNewReport(
+    bookingId: number,
+    currentUser: LoggedInUser,
+    incidentDateValue,
+    formObject,
+  ): Promise<void> {
     const { username: userId, displayName: reporterName } = currentUser
-    const token = await this.authService.getSystemClientToken(userId)
-    const { offenderNo, agencyId } = await this.prisonClient.getOffenderDetails(bookingId, token)
+    // The incident details page shows the prison saved here. For a restricted prisoner there is no agencyId, so it is
+    // left empty and the user is asked which prison the incident happened in
+    const { offenderNo, agencyId } = await this.offenderService.getOffenderDetails(bookingId, currentUser)
 
     return this.inTransaction(async client => {
       // A locked draft (past the submission window) would otherwise stay in progress alongside the new one
@@ -100,7 +105,7 @@ export default class UpdateDraftReportService {
           userId,
           reporterName,
           bookingId,
-          agencyId,
+          agencyId: agencyId ?? null,
           offenderNo,
           incidentDate: incidentDateValue,
           formResponse: formObject,

@@ -16,6 +16,7 @@ import {
   DraftInvolvedStaffWithPrison,
 } from './draftInvolvedStaffService'
 import AuthService from '../authService'
+import { isInCaseLoads } from '../highProfilePrisonerService'
 
 const REASONS_FOR_USE_OF_FORCE_FORM = 'reasonsForUseOfForce'
 
@@ -151,14 +152,23 @@ export default class DraftReportService {
     return this.handleAddStaff(token, user, bookingId, [userToAdd])
   }
 
+  /**
+   * Other reports for the prisoner on the same day. A report made at another prison would show where a restricted
+   * prisoner is held, so for them only reports from the user's own prisons are returned.
+   */
   async getPotentialDuplicates(
     bookingId: number,
     incidentDate: Moment,
-    token: string,
+    user: LoggedInUser,
+    isPrisonerRestricted: boolean,
   ): Promise<Partial<DuplicateReport[] | []>> {
     const startDate = moment(incidentDate).startOf('day')
     const endDate = moment(incidentDate).endOf('day')
-    const reports = await this.draftReportClient.getDuplicateReports(bookingId, [startDate, endDate])
+    const allReports = await this.draftReportClient.getDuplicateReports(bookingId, [startDate, endDate])
+    const reports = isPrisonerRestricted
+      ? allReports.filter(({ agencyId }) => isInCaseLoads(agencyId, user))
+      : allReports
+    const token = await this.authService.getSystemClientToken(user.username)
     return Promise.all(
       reports.map(async r => {
         const location = await this.locationService.getLocation(token, r.incidentLocationId)
@@ -201,9 +211,9 @@ export default class DraftReportService {
   }
 
   public async isDraftComplete(username: string, bookingId: number): Promise<boolean> {
-    const { form = {} } = await this.getCurrentDraft(username, bookingId)
+    const { form = {}, agencyId } = await this.getCurrentDraft(username, bookingId)
     const { complete } = getReportStatus(form)
-    return complete
+    return complete && Boolean(agencyId)
   }
 
   getReportStatus(report) {

@@ -37,7 +37,10 @@ export default class ChangePrisonRoutes {
         return res.redirect(req.originalUrl)
       }
 
-      const userInput = req.flash('userInputForIncidentDetails')
+      const [userInput] = req.flash('userInputForIncidentDetails')
+      const { form } = await this.draftReportService.getCurrentEditableDraft(username, Number(bookingId))
+      // there is no input to carry over if the user was not sent here by the incident details form
+      const incidentDetails = userInput ?? form?.incidentDetails
 
       // this will create a new report record if it doesn't exist already
       await this.draftReportService.process(
@@ -45,14 +48,24 @@ export default class ChangePrisonRoutes {
         parseInt(bookingId, 10),
         'incidentDetails',
         {
-          plannedUseOfForce: userInput[0]?.plannedUseOfForce,
-          authorisedBy: userInput[0]?.authorisedBy,
-          witnesses: userInput[0]?.witnesses,
+          plannedUseOfForce: incidentDetails?.plannedUseOfForce,
+          authorisedBy: incidentDetails?.authorisedBy,
+          witnesses: incidentDetails?.witnesses,
         },
         null,
       )
 
       await this.draftReportService.updateAgencyId(agencyId, username, Number(bookingId))
+      return res.redirect(`/report/${bookingId}/incident-details`)
+    }
+
+    // without a prison, the incident details page would send the user straight back here
+    const { agencyId: savedAgencyId } = await this.draftReportService.getCurrentEditableDraft(
+      username,
+      Number(bookingId),
+    )
+    if (!savedAgencyId || savedAgencyId === 'TRN' || savedAgencyId === 'OUT') {
+      return res.redirect(`/report/${bookingId}/report-use-of-force`)
     }
 
     return res.redirect(`/report/${bookingId}/incident-details`)

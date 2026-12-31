@@ -10,6 +10,7 @@ export declare module 'express-session' {
     incidentReport: Record<string, any>[]
     flash: Record<string, any[]>
     activeCaseLoadId: string
+    caseLoadIds: string[]
   }
 }
 
@@ -41,6 +42,7 @@ export declare global {
           isReviewer: boolean
           isCoordinator: boolean
           activeCaseLoadId: string
+          caseLoadIds?: string[]
         }
       }
     }

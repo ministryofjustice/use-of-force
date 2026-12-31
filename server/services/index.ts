@@ -1,8 +1,10 @@
 import { AuditServiceFactory } from '@ministryofjustice/hmpps-audit-client'
+import { PermissionsService } from '@ministryofjustice/hmpps-prison-permissions-lib'
 import { dataAccess } from '../data'
 import config from '../config'
 import logger from '../../log'
 import OffenderService from './offenderService'
+import HighProfilePrisonerService from './highProfilePrisonerService'
 import PrisonerSearchService from './prisonerSearchService'
 
 import ReportService from './reportService'
@@ -60,8 +62,26 @@ export const services = () => {
     notificationService,
     hmppsManageUsersApiClient,
   )
-  const prisonerSearchService = new PrisonerSearchService(prisonerSearchApiClient, prisonRegisterApiClient, authService)
-  const offenderService = new OffenderService(prisonApiClient, authService, prisonerSearchApiClient)
+  const permissionsService = PermissionsService.create({
+    permissionsConfig: config.featureFlagHighProfilePrisonersEnabled ? config.apis.permissions : undefined,
+    prisonerSearchConfig: config.apis.prisonerSearch,
+    authenticationClient: { getToken: username => hmppsAuthClient.getSystemClientToken(username) },
+    logger,
+  })
+  const highProfilePrisonerService = new HighProfilePrisonerService(permissionsService)
+  const prisonerSearchService = new PrisonerSearchService(
+    prisonerSearchApiClient,
+    prisonRegisterApiClient,
+    authService,
+    highProfilePrisonerService,
+  )
+  const offenderService = new OffenderService(
+    prisonApiClient,
+    authService,
+    prisonerSearchApiClient,
+    highProfilePrisonerService,
+    incidentClient,
+  )
 
   const locationService = new LocationService(prisonRegisterApiClient, locationsApiClient)
   const reportService = new ReportService(
@@ -85,8 +105,7 @@ export const services = () => {
     incidentClient,
     reportLogClient,
     db.inTransaction,
-    prisonApiClient,
-    authService,
+    offenderService,
   )
   const draftInvolvedStaffService = new DraftInvolvedStaffService(
     hmppsManageUsersApiClient,

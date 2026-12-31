@@ -61,13 +61,14 @@ export default class IncidentDetailsRoutes {
     const { form, incidentDate, persistedAgencyId, isComplete } = await this.loadForm(req)
 
     const token = await this.authService.getSystemClientToken(res.locals.user.username)
-    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user.username)
+    const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
 
     // If report has been created, use persisted agency Id which is robust against offender moving establishments
     const prisonId = persistedAgencyId || offenderDetail.agencyId
 
-    // if prisoner is currently being transferred or has left the prison, redirect user to select prison where the incident occured
-    if (prisonId === 'TRN' || prisonId === 'OUT') {
+    // if prisoner is currently being transferred, has left the prison, or their current prison is hidden from this user,
+    // redirect user to select prison where the incident occured
+    if (!prisonId || prisonId === 'TRN' || prisonId === 'OUT') {
       return res.redirect(`/report/${bookingId}/prison-of-incident`)
     }
 
@@ -131,7 +132,6 @@ export default class IncidentDetailsRoutes {
   public submit = async (req, res: Response): Promise<void> => {
     const { bookingId } = req.params
     const { submitType } = req.body
-    const token = await this.authService.getSystemClientToken(res.locals.user.username)
 
     const fullValidation = submitType === SubmitType.SAVE_AND_CONTINUE
 
@@ -164,10 +164,12 @@ export default class IncidentDetailsRoutes {
       // clear content in flash when not going to 'change the prison' page
       req.flash('userInputForIncidentDetails')
 
+      const { isRestricted } = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
       const duplicates = await this.draftReportService.getPotentialDuplicates(
         parseInt(bookingId, 10),
         moment(incidentDate.value),
-        token,
+        res.locals.user,
+        Boolean(isRestricted),
       )
 
       if (duplicates.length) {

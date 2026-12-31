@@ -45,11 +45,17 @@ describe('api', () => {
         .expect('Content-Type', 'image/jpeg')
 
       expect(res.body.toString()).toEqual('photo-bytes')
-      expect(offenderService.getOffenderImage).toHaveBeenCalledWith('user1-system-token', 'A1234AA')
+      expect(offenderService.getOffenderImage).toHaveBeenCalledWith('user1-system-token', 'A1234AA', user)
     })
 
     it('shows the placeholder when there is no photo', async () => {
       offenderService.getOffenderImage.mockRejectedValue(new Error('Not Found'))
+
+      await request(app).get('/api/offender/A1234AA/image').expect('Content-Type', 'image/png').expect(200)
+    })
+
+    it('shows the placeholder when the photo is hidden from the user', async () => {
+      offenderService.getOffenderImage.mockResolvedValue(null)
 
       await request(app).get('/api/offender/A1234AA/image').expect('Content-Type', 'image/png').expect(200)
     })

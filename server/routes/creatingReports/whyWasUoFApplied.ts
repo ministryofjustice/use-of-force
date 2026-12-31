@@ -23,7 +23,7 @@ export default class WhyWasUoFAppliedRoutes {
   public view() {
     return async (req: Request, res: Response): Promise<void> => {
       const { bookingId } = req.params
-      const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user.username)
+      const offenderDetail = await this.offenderService.getOffenderDetails(Number(bookingId), res.locals.user)
       const { isComplete, reasons } = await this.draftReportService.getUoFReasonState(
         req.user.username,
         Number(bookingId),

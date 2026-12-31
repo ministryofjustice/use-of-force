@@ -17,7 +17,7 @@ export default class SearchForPrisonerRoutes {
     async (req, res): Promise<void> => {
       const { form, openDetails } = extractForm(req.query)
       const error = validate ? validateForm(form) : null
-      const results = error || !validate ? [] : await this.prisonerSearchService.search(req.user.username, form)
+      const results = error || !validate ? [] : await this.prisonerSearchService.search(res.locals.user, form)
       const prisons = await this.prisonerSearchService.getPrisons(req.user.username)
 
       return res.render('pages/search-for-prisoner', {

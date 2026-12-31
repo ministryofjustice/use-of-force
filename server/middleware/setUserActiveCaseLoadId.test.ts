@@ -18,12 +18,14 @@ describe('setUserActiveCaseLoadId', () => {
     res = { locals: { user: { username: 'jouser', token: 'token-1', authSource: 'nomis' } } }
   })
 
-  test('uses the caseload held in the session without looking it up', async () => {
+  test('uses the caseloads held in the session without looking it up', async () => {
     req.session.activeCaseLoadId = 'LEI'
+    req.session.caseLoadIds = ['LEI', 'BXI']
 
     await setUserActiveCaseLoadId(userService)(req, res, next)
 
     expect(res.locals.user.activeCaseLoadId).toEqual('LEI')
+    expect(res.locals.user.caseLoadIds).toEqual(['LEI', 'BXI'])
     expect(userService.getActiveCaseLoadId).not.toHaveBeenCalled()
     expect(next).toHaveBeenCalled()
   })

@@ -8,6 +8,7 @@ import manageUsersApi from './integration-tests/mockApis/manageUsersApi'
 import locationApi from './integration-tests/mockApis/locationApi'
 
 import search from './integration-tests/mockApis/search'
+import permissionsApi from './integration-tests/mockApis/permissionsApi'
 import { stringToHash } from './server/utils/hash'
 
 import db from './integration-tests/db/db'
@@ -34,7 +35,10 @@ export default defineConfig({
 
         stringToHash: text => stringToHash(text, config.email.urlSigningSecret),
 
-        reset: () => Promise.all([db.clearDb(), resetStubs()]),
+        reset: async () => {
+          await Promise.all([db.clearDb(), resetStubs()])
+          return permissionsApi.stubHighProfilePrisoners()
+        },
 
         getLoginUrl: auth.getLoginUrl,
 
@@ -45,9 +49,13 @@ export default defineConfig({
         stubCoordinatorLogin: () =>
           Promise.all([auth.stubLogin({ isCoordinator: true }), manageUsersApi.stubCurrentUser()]),
 
-        // Existing reports look the prisoner up in Prisoner Search, the create journey still uses the booking (IR-2157)
+        // Existing reports look the prisoner up by prison number, the create journey by booking
         stubOffenderDetails: details =>
-          Promise.all([prisonApi.stubOffenderDetails(details), search.stubPrisonerDetails(details)]),
+          Promise.all([search.stubPrisonerByLatestBooking(details), search.stubPrisonerDetails(details)]),
+
+        stubPrisonerDetails: search.stubPrisonerDetails,
+
+        stubNoPrisonerByLatestBooking: search.stubNoPrisonerByLatestBooking,
 
         stubOffenderImage: prisonApi.stubOffenderImage,
 
@@ -62,6 +70,8 @@ export default defineConfig({
         stubPrisons: prisonRegister.stubPrisons,
 
         stubSearch: search.stubSearch,
+
+        stubHighProfilePrisoners: permissionsApi.stubHighProfilePrisoners,
 
         stubPrison: prisonRegister.stubPrison,
 
