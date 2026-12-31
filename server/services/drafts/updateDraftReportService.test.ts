@@ -224,7 +224,7 @@ describe('when another request starts the draft at the same time', () => {
   test('saves into the draft the other request started', async () => {
     draftReportClient.create.mockRejectedValueOnce(uniqueViolation)
 
-    await service.process(currentUser, 1, 'AA123ABC', 'incidentDetails', formObject, incidentDate)
+    await service.process(currentUser, 'AA123ABC', 'incidentDetails', formObject, incidentDate)
 
     expect(draftReportClient.create).toHaveBeenCalledTimes(1)
     expect(incidentClient.update).toHaveBeenCalledWith(2, incidentDate, { incidentDetails: formObject })
@@ -234,7 +234,7 @@ describe('when another request starts the draft at the same time', () => {
     draftReportClient.get.mockReset().mockResolvedValue({})
     draftReportClient.create.mockRejectedValue(uniqueViolation)
 
-    await expect(service.process(currentUser, 1, 'AA123ABC', 'incidentDetails', formObject, incidentDate)).rejects.toBe(
+    await expect(service.process(currentUser, 'AA123ABC', 'incidentDetails', formObject, incidentDate)).rejects.toBe(
       uniqueViolation,
     )
     expect(draftReportClient.create).toHaveBeenCalledTimes(2)
@@ -244,7 +244,7 @@ describe('when another request starts the draft at the same time', () => {
     const otherError = Object.assign(new Error('connection lost'), { code: '08006' })
     draftReportClient.create.mockRejectedValueOnce(otherError)
 
-    await expect(service.process(currentUser, 1, 'AA123ABC', 'incidentDetails', formObject, incidentDate)).rejects.toBe(
+    await expect(service.process(currentUser, 'AA123ABC', 'incidentDetails', formObject, incidentDate)).rejects.toBe(
       otherError,
     )
     expect(draftReportClient.create).toHaveBeenCalledTimes(1)
