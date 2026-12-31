@@ -1,6 +1,5 @@
 import { Request, Response } from 'express'
 import LocationService from '../../services/locationService'
-import NomisMappingService from '../../services/nomisMappingService'
 import OffenderService from '../../services/offenderService'
 import DraftReportService from '../../services/drafts/draftReportService'
 import { properCaseFullName } from '../../utils/utils'
@@ -13,14 +12,12 @@ export default class CheckAnswerRoutes {
     private readonly offenderService: OffenderService,
     private readonly authService: AuthService,
     private readonly locationService: LocationService,
-    private readonly nomisMappingService: NomisMappingService,
   ) {}
 
   public view = async (req: Request, res: Response): Promise<void> => {
     const token = await this.authService.getSystemClientToken(res.locals.user.username)
     const { prisonNumber } = req.params
     const {
-      id,
       form = {},
       incidentDate,
       agencyId: prisonId,
@@ -30,22 +27,6 @@ export default class CheckAnswerRoutes {
     if (locked) {
       // A locked report can no longer be submitted.
       return res.redirect(`/report/${prisonNumber}/report-use-of-force`)
-    }
-
-    // At this point the reportStatus may be 'incomplete' (because of the validation rules) if only the nomis locationId is present.
-    // This scenario would occur where a user is already at /check-your-answers when the new code to use incidentLocationId is deployed
-    // To pass validation we need the equivalent dpsLocationId persisted to the db as incidentLocationId.
-    // The following 'if-block' does that.
-
-    if (form.incidentDetails?.locationId && !form.incidentDetails?.incidentLocationId) {
-      const { dpsLocationId } = await this.nomisMappingService.getDpsLocationDetailsHavingCorrespondingNomisLocationId(
-        token,
-        form.incidentDetails.locationId,
-      )
-
-      form.incidentDetails.incidentLocationId = dpsLocationId
-
-      await this.draftReportService.updateLocationId(id, incidentDate, form)
     }
 
     const { complete } = this.draftReportService.getReportStatus(form)
@@ -64,7 +45,9 @@ export default class CheckAnswerRoutes {
 
     const locationDescription = await this.locationService.getLocation(token, form.incidentDetails.incidentLocationId)
 
-    const draftInvolvedStaff = await this.draftReportService.getInvolvedStaff(token, req.user.username, prisonNumber)
+    const draftInvolvedStaff = await this.draftReportService.getInvolvedStaffOnDraft(token, req.user.username, {
+      form,
+    })
 
     const involvedStaff = draftInvolvedStaff.map(staff => ({
       name: properCaseFullName(staff.name),
@@ -80,10 +63,6 @@ export default class CheckAnswerRoutes {
 
   public submit = async (req: Request, res: Response): Promise<void> => {
     const { prisonNumber } = req.params
-
-    if (!(await this.draftReportService.isDraftComplete(req.user.username, prisonNumber))) {
-      throw new Error('Report is not complete')
-    }
 
     const reportId = await this.draftReportService.submit(res.locals.user, prisonNumber)
     const location = reportId ? `/${reportId}/report-sent` : `/`

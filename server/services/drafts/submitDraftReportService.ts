@@ -5,6 +5,7 @@ import logger from '../../../log'
 import { InTransaction } from '../../data/dataAccess/db'
 import { LoggedInUser } from '../../@types/uof'
 import { DraftInvolvedStaff } from './draftInvolvedStaffService'
+import type { DraftReport } from '../../data/draftReportClientTypes'
 
 export type PersistedInvolvedStaff = DraftInvolvedStaff & { statementId: number }
 
@@ -44,42 +45,38 @@ export default class SubmitDraftReportService {
 
   public async submit(
     currentUser: LoggedInUser,
-    prisonNumber: string,
+    { id: reportId, incidentDate }: Pick<DraftReport, 'id' | 'incidentDate'>,
     involvedStaff: DraftInvolvedStaff[],
     now: () => Moment = () => moment(),
   ): Promise<number | false> {
-    const { id: reportId, incidentDate } = await this.draftReportClient.get(currentUser.username, prisonNumber)
-    if (reportId) {
-      const reportSubmittedDate = now()
-      const overdueDate = moment(reportSubmittedDate).add(3, 'days')
+    const reportSubmittedDate = now()
+    const overdueDate = moment(reportSubmittedDate).add(3, 'days')
 
-      const staff = await this.inTransaction(async client => {
-        const { username } = currentUser
-        logger.info(`Submitting report for user: ${username} and report: ${reportId}`)
-        // The draft can be closed or submitted by another request after it was read above. This is done first, so that
-        // no statements are created or requested for it.
-        if (!(await this.draftReportClient.submit(reportId, username, reportSubmittedDate.toDate(), client))) {
-          logger.warn(`Report ${reportId} was not submitted because it is no longer in progress`)
-          return null
-        }
-        const userNamesToStatementIds = await this.statementsClient.createStatements(
-          reportId,
-          moment(reportSubmittedDate).add(1, 'day').toDate(),
-          overdueDate.toDate(),
-          involvedStaff,
-          client,
-        )
-        const idFor = user => userNamesToStatementIds[user.username]
-        return involvedStaff.map(staffMember => ({ ...staffMember, statementId: idFor(staffMember) }))
-      })
-      if (!staff) {
-        return false
+    const staff = await this.inTransaction(async client => {
+      const { username } = currentUser
+      logger.info(`Submitting report for user: ${username} and report: ${reportId}`)
+      // The draft can be closed or submitted by another request after it was read. This is done first, so that no
+      // statements are created or requested for it.
+      if (!(await this.draftReportClient.submit(reportId, username, reportSubmittedDate.toDate(), client))) {
+        logger.warn(`Report ${reportId} was not submitted because it is no longer in progress`)
+        return null
       }
-
-      await this.requestStatements(reportId, currentUser, moment(incidentDate), overdueDate, reportSubmittedDate, staff)
-
-      return reportId
+      const userNamesToStatementIds = await this.statementsClient.createStatements(
+        reportId,
+        moment(reportSubmittedDate).add(1, 'day').toDate(),
+        overdueDate.toDate(),
+        involvedStaff,
+        client,
+      )
+      const idFor = user => userNamesToStatementIds[user.username]
+      return involvedStaff.map(staffMember => ({ ...staffMember, statementId: idFor(staffMember) }))
+    })
+    if (!staff) {
+      return false
     }
-    return false
+
+    await this.requestStatements(reportId, currentUser, moment(incidentDate), overdueDate, reportSubmittedDate, staff)
+
+    return reportId
   }
 }

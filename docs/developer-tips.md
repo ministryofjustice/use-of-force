@@ -54,7 +54,6 @@ All required in production. Each also accepts `<NAME>_TIMEOUT_RESPONSE` and
 | `PRISONER_SEARCH_API_URL` | `:8080` | Prisoner search. |
 | `PERMISSIONS_API_URL` | `:8080` | Which prisoners are high-profile. Only used, and only required in production, when `FEATURE_FLAG_HIGH_PROFILE_PRISONERS_ENABLED` is `true`. Needs the `PERMISSIONS_API__HIGH_PROFILE_PRISONERS__RO` role on the system client. |
 | `LOCATIONS_INSIDE_PRISON_API_URL` | `:8080` | Non-residential incident locations. |
-| `NOMIS_MAPPING_API_URL` | `:8080` | NOMIS location id → DPS UUID, for legacy reports. |
 | `COMPONENT_API_URL` | `:8082` | Shared header and footer. Timeout is `COMPONENT_API_TIMEOUT_SECONDS`, default 2000. |
 
 ### URLs

@@ -148,8 +148,9 @@ test('submit', async () => {
             ,   submitted_date = $2
             ,   updated_date = now()
           where r.id = $3
-          and r.status = $4`,
-    values: [ReportStatus.SUBMITTED.value, date, 1, ReportStatus.IN_PROGRESS.value],
+          and r.user_id = $4
+          and r.status = $5`,
+    values: [ReportStatus.SUBMITTED.value, date, 1, 'user1', ReportStatus.IN_PROGRESS.value],
   })
   expect(reportLogClient.insert).toHaveBeenCalledWith(transactionalQuery, 'user1', 1, 'REPORT_SUBMITTED')
 })

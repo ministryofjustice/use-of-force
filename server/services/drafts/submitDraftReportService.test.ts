@@ -18,12 +18,12 @@ const notificationService = {
 }
 
 const currentUser = { username: 'user1', displayName: 'Bob Smith' } as LoggedInUser
+const draft = { id: 1, incidentDate: new Date() }
 
 let service: SubmitDraftReportService
 
 beforeEach(() => {
   service = new SubmitDraftReportService(draftReportClient, statementsClient, notificationService, inTransaction)
-  draftReportClient.get.mockResolvedValue({ id: 1, a: 'b', incidentDate: new Date() })
   draftReportClient.submit.mockResolvedValue(true)
 })
 
@@ -37,10 +37,9 @@ describe('submit', () => {
 
     const now = moment('2019-09-06 21:26:18')
     const staff = [{ username: 'user-1', staffId: 1 } as DraftInvolvedStaff]
-    const result = await service.submit(currentUser, 'A1234AA', staff, () => now)
+    const result = await service.submit(currentUser, draft, staff, () => now)
 
     expect(result).toEqual(1)
-    expect(draftReportClient.get).toHaveBeenCalledWith(currentUser.username, 'A1234AA')
     expect(statementsClient.createStatements).toHaveBeenCalledTimes(1)
     expect(statementsClient.createStatements).toHaveBeenCalledWith(
       1,
@@ -58,7 +57,7 @@ describe('submit', () => {
     draftReportClient.submit.mockResolvedValue(false)
     const staff = [{ username: 'USER_1', name: 'June', email: 'user1@example.com', staffId: 10 }]
 
-    expect(await service.submit(currentUser, 'A1234AA', staff)).toBe(false)
+    expect(await service.submit(currentUser, draft, staff)).toBe(false)
 
     expect(statementsClient.createStatements).not.toHaveBeenCalled()
     expect(notificationService.sendStatementRequest).not.toHaveBeenCalled()
@@ -69,7 +68,6 @@ describe('submit', () => {
     const incidentDate = moment(now).subtract(1, 'days')
     const deadline = moment(now).add(3, 'days')
 
-    draftReportClient.get.mockResolvedValue({ id: 1, agencyId: 'MDI', incidentDate: incidentDate.toDate() })
     const user1 = { username: 'USER_1', name: 'June', email: 'user1@example.com', staffId: 10 }
     const user2 = {
       username: currentUser.username,
@@ -82,7 +80,7 @@ describe('submit', () => {
 
     statementsClient.createStatements.mockResolvedValue({ USER_1: 1, [currentUser.username]: 2, USER_3: 3 })
 
-    await service.submit(currentUser, 'A1234AA', [user1, user2, user3], () => now)
+    await service.submit(currentUser, { id: 1, incidentDate: incidentDate.toDate() }, [user1, user2, user3], () => now)
 
     expect(notificationService.sendStatementRequest).toHaveBeenCalledTimes(2)
     expect(notificationService.sendStatementRequest.mock.calls).toEqual([
