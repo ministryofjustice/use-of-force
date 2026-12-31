@@ -121,7 +121,7 @@ describe('staff involved page', () => {
       .expect('Content-Type', /text\/plain/)
       .expect('Location', paths.whyWasUofApplied('A1234AA'))
       .expect(() => {
-        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, PRISON_NUMBER)
+        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, PRISON_NUMBER, undefined)
       })
   })
 
@@ -135,7 +135,7 @@ describe('staff involved page', () => {
       .expect('Content-Type', /text\/plain/)
       .expect('Location', paths.reportUseOfForce('A1234AA'))
       .expect(() => {
-        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, PRISON_NUMBER)
+        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, PRISON_NUMBER, undefined)
       })
   })
 
@@ -150,7 +150,7 @@ describe('staff involved page', () => {
       .expect('Content-Type', /text\/plain/)
       .expect('Location', paths.checkYourAnswers('A1234AA'))
       .expect(() => {
-        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, PRISON_NUMBER)
+        expect(draftReportService.markInvolvedStaffComplete).toHaveBeenCalledWith(user, PRISON_NUMBER, undefined)
       })
   })
 
@@ -202,7 +202,7 @@ describe('delete staff page', () => {
       .expect('Content-Type', /text\/plain/)
       .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
-        expect(draftReportService.deleteInvolvedStaff).toHaveBeenCalledWith(user, PRISON_NUMBER, 'USER-1')
+        expect(draftReportService.deleteInvolvedStaff).toHaveBeenCalledWith(user, PRISON_NUMBER, 'USER-1', undefined)
       })
   })
 })
@@ -248,7 +248,13 @@ describe('submit staff', () => {
       .expect('Content-Type', /text\/plain/)
       .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
-        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, PRISON_NUMBER, 'Jo', 'Jones')
+        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(
+          user,
+          PRISON_NUMBER,
+          'Jo',
+          'Jones',
+          undefined,
+        )
       })
   })
 
@@ -260,7 +266,13 @@ describe('submit staff', () => {
       .expect('Content-Type', /text\/plain/)
       .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
-        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, PRISON_NUMBER, 'Jo', 'Jones')
+        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(
+          user,
+          PRISON_NUMBER,
+          'Jo',
+          'Jones',
+          undefined,
+        )
       })
   })
 
@@ -272,7 +284,13 @@ describe('submit staff', () => {
       .expect('Content-Type', /text\/plain/)
       .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
-        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, PRISON_NUMBER, 'Jo', 'Jones')
+        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(
+          user,
+          PRISON_NUMBER,
+          'Jo',
+          'Jones',
+          undefined,
+        )
       })
   })
 
@@ -284,14 +302,20 @@ describe('submit staff', () => {
       .expect('Content-Type', /text\/plain/)
       .expect('Location', paths.staffNotFound('A1234AA'))
       .expect(() => {
-        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(user, PRISON_NUMBER, 'Jo', 'Jones')
+        expect(draftReportService.addDraftStaffByName).toHaveBeenCalledWith(
+          user,
+          PRISON_NUMBER,
+          'Jo',
+          'Jones',
+          undefined,
+        )
       })
   })
 })
 
 describe('multiple results', () => {
   test('GET selecting staff member', () => {
-    flash.mockReturnValue([{ firstName: 'Bob', lastName: 'Smith' }])
+    flash.mockReturnValue([{ prisonNumber: 'A1234AA', answers: { firstName: 'Bob', lastName: 'Smith' } }])
 
     draftReportService.findUsers.mockResolvedValue([])
     draftReportService.getCurrentDraft.mockResolvedValue({ agencyId: 'MDI' })
@@ -318,7 +342,12 @@ describe('multiple results', () => {
       .expect('Content-Type', /text\/plain/)
       .expect('Location', paths.staffInvolved('A1234AA'))
       .expect(() => {
-        expect(draftReportService.addDraftStaffByUsername).toHaveBeenCalledWith(user, PRISON_NUMBER, 'USER-2')
+        expect(draftReportService.addDraftStaffByUsername).toHaveBeenCalledWith(
+          user,
+          PRISON_NUMBER,
+          'USER-2',
+          undefined,
+        )
       })
   })
 })

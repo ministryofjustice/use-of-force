@@ -6,16 +6,14 @@ import DraftReportService, { AddStaffResult } from '../../services/drafts/draftR
 import AuthService from '../../services/authService'
 import OffenderService from '../../services/offenderService'
 import reportSummary from '../../services/reportSummary'
+import { carryAnswers, takeCarriedAnswers } from './carriedAnswers'
 
 const SubmitType = {
   SAVE_AND_CONTINUE: 'save-and-continue',
   SAVE_AND_RETURN: 'save-and-return',
 }
 
-const getFromFlash = (req, name) => {
-  const result = req.flash(name)
-  return result.length !== 0 ? result[0] : null
-}
+type StaffName = { firstName?: string; lastName?: string }
 
 export default class AddInvolvedStaffRoutes {
   constructor(
@@ -59,7 +57,7 @@ export default class AddInvolvedStaffRoutes {
     const { addMore, submitType } = req.body
 
     if (addMore === 'no') {
-      await this.draftReportService.markInvolvedStaffComplete(res.locals.user, prisonNumber)
+      await this.draftReportService.markInvolvedStaffComplete(res.locals.user, prisonNumber, res.locals.draftId)
     }
 
     if (submitType === SubmitType.SAVE_AND_RETURN) {
@@ -112,7 +110,7 @@ export default class AddInvolvedStaffRoutes {
     }
 
     if (confirm === 'yes') {
-      await this.draftReportService.deleteInvolvedStaff(res.locals.user, prisonNumber, username)
+      await this.draftReportService.deleteInvolvedStaff(res.locals.user, prisonNumber, username, res.locals.draftId)
     }
 
     return res.redirect(paths.staffInvolved(prisonNumber))
@@ -120,8 +118,8 @@ export default class AddInvolvedStaffRoutes {
 
   public async viewStaffMemberName(req: Request, res: Response): Promise<void> {
     const { prisonNumber } = req.params
-    const { firstName, lastName } = req.flash('userInput')?.[0] ?? {}
     const errors = req.flash('errors')
+    const { firstName, lastName } = takeCarriedAnswers<StaffName>(req, res, 'userInput') ?? {}
     return res.render('formPages/addingStaff/staff-member-name', { errors, firstName, lastName, prisonNumber })
   }
 
@@ -146,19 +144,25 @@ export default class AddInvolvedStaffRoutes {
 
     if (errors.length > 0) {
       req.flash('errors', errors)
-      req.flash('userInput', { firstName, lastName })
+      carryAnswers(req, res, 'userInput', { firstName, lastName })
       return res.redirect(paths.staffMemberName(prisonNumber))
     }
 
-    const result = await this.draftReportService.addDraftStaffByName(res.locals.user, prisonNumber, firstName, lastName)
+    const result = await this.draftReportService.addDraftStaffByName(
+      res.locals.user,
+      prisonNumber,
+      firstName,
+      lastName,
+      res.locals.draftId,
+    )
 
     switch (result) {
       case AddStaffResult.MISSING: {
-        req.flash('query', { firstName, lastName })
+        carryAnswers(req, res, 'query', { firstName, lastName })
         return res.redirect(paths.staffNotFound(prisonNumber))
       }
       case AddStaffResult.NO_EXACT_MATCH: {
-        req.flash('query', { firstName, lastName })
+        carryAnswers(req, res, 'query', { firstName, lastName })
         return res.redirect(paths.selectStaffMember(prisonNumber))
       }
       case AddStaffResult.ALREADY_EXISTS:
@@ -173,7 +177,7 @@ export default class AddInvolvedStaffRoutes {
 
   public async viewStaffMemberNotFound(req: Request, res: Response): Promise<void> {
     const { prisonNumber } = req.params
-    const query = getFromFlash(req, 'query')
+    const query = takeCarriedAnswers<StaffName>(req, res, 'query')
     if (!query) {
       return res.redirect(paths.staffInvolved(prisonNumber))
     }
@@ -184,7 +188,8 @@ export default class AddInvolvedStaffRoutes {
 
   public viewSelectStaffMember = async (req: Request, res: Response): Promise<void> => {
     const { prisonNumber } = req.params
-    const query = getFromFlash(req, 'query')
+    const errors = req.flash('errors')
+    const query = takeCarriedAnswers<StaffName>(req, res, 'query')
     if (!query) {
       return res.redirect(paths.staffInvolved(prisonNumber))
     }
@@ -202,7 +207,7 @@ export default class AddInvolvedStaffRoutes {
       firstName,
       lastName,
       staff,
-      errors: req.flash('errors'),
+      errors,
     })
   }
 
@@ -217,7 +222,7 @@ export default class AddInvolvedStaffRoutes {
           href: '#user-1',
         },
       ]
-      req.flash('query', { firstName, lastName })
+      carryAnswers(req, res, 'query', { firstName, lastName })
       req.flash('errors', errors)
       return res.redirect(paths.selectStaffMember(prisonNumber))
     }
@@ -226,6 +231,7 @@ export default class AddInvolvedStaffRoutes {
       res.locals.user,
       prisonNumber,
       selectedStaffUsername,
+      res.locals.draftId,
     )
 
     switch (result) {

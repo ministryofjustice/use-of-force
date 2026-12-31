@@ -69,23 +69,33 @@ describe('POST /prison-of-incident', () => {
       .expect('Location', '/report/A1234AA/prison-of-incident')
   })
 
-  it('Selecting a prison followed by Continue should call the location service', () => {
-    return request(app)
+  it('Selecting a prison followed by Continue should change the prison', async () => {
+    await request(app)
       .post('/report/A1234AA/prison-of-incident')
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
-      .expect(() => {
-        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA')
-      })
+
+    expect(draftReportService.changePrison).toHaveBeenCalledWith(user, 'A1234AA', 'MDI', undefined)
   })
 
-  it('Cancel should not call the location service', () => {
+  it('Should only change the draft the form was opened for', async () => {
+    draftReportService.findPrisonNumberForDraft.mockResolvedValue('A1234AA')
+
+    await request(app)
+      .post('/report/A1234AA/prison-of-incident')
+      .send({ agencyId: 'MDI', submit: 'save-and-continue', draftId: '12' })
+      .expect(302)
+
+    expect(draftReportService.changePrison).toHaveBeenCalledWith(user, 'A1234AA', 'MDI', 12)
+  })
+
+  it('Cancel should not change the prison', () => {
     return request(app)
       .post('/report/A1234AA/prison-of-incident')
       .send({ agencyId: 'MDI', submit: 'cancel' })
       .expect(302)
       .expect(() => {
-        expect(draftReportService.updateAgencyId).not.toHaveBeenCalled()
+        expect(draftReportService.changePrison).not.toHaveBeenCalled()
       })
   })
 
@@ -112,49 +122,12 @@ describe('POST /prison-of-incident', () => {
     },
   )
 
-  it('Should keep saved answers when the incident details form did not send the user here', async () => {
-    const saved = { plannedUseOfForce: true, authorisedBy: 'the authoriser', witnesses: [{ name: 'Tom' }] }
-    draftReportService.getCurrentEditableDraft.mockResolvedValue({
-      id: 1,
-      agencyId: null,
-      form: { incidentDetails: { ...saved, incidentLocationId: 'location-1' } },
-    })
-
+  it('Should clear answers left behind by the incident details form', async () => {
     await request(app)
       .post('/report/A1234AA/prison-of-incident')
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
 
-    expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'incidentDetails', saved, null)
-  })
-
-  it('Should process user input', () => {
-    flash.mockReturnValue([{ plannedUseOfForce: true, authorisedBy: 'the authoriser' }])
-
-    return request(app)
-      .post('/report/A1234AA/prison-of-incident')
-      .send({ agencyId: 'MDI', submit: 'save-and-continue' })
-      .expect(302)
-      .expect(() => {
-        expect(draftReportService.process).toHaveBeenCalledWith(
-          {
-            activeCaseLoadId: 'MDI',
-            displayName: 'First Last',
-            firstName: 'first',
-            isReviewer: false,
-            lastName: 'last',
-            token: 'token',
-            userId: 'id',
-            userUuid: '11111111-1111-1111-1111-111111111111',
-            username: 'user1',
-          },
-          'A1234AA',
-          'incidentDetails',
-          { authorisedBy: 'the authoriser', plannedUseOfForce: true, witnesses: undefined },
-          null,
-        )
-        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA')
-        expect(flash).toHaveBeenCalledTimes(1)
-      })
+    expect(flash).toHaveBeenCalledWith('userInputForIncidentDetails')
   })
 })

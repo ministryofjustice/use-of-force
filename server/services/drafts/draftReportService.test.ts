@@ -7,6 +7,7 @@ import { DraftInvolvedStaffService } from './draftInvolvedStaffService'
 import DraftReportService, { AddStaffResult } from './draftReportService'
 import SubmitDraftReportService from './submitDraftReportService'
 import UpdateDraftReportService from './updateDraftReportService'
+import DraftNotCurrentError from './draftNotCurrentError'
 import LocationService from '../locationService'
 import { check, isReportComplete } from './reportStatusChecker'
 import AuthService from '../authService'
@@ -31,7 +32,6 @@ const submitDraftReportService = new SubmitDraftReportService(
   null,
 ) as jest.Mocked<SubmitDraftReportService>
 const updateDraftReportService = new UpdateDraftReportService(
-  null,
   null,
   null,
   null,
@@ -100,12 +100,65 @@ describe('findPrisonNumberForBooking', () => {
   })
 })
 
-test('deleteReport and updateAgencyId use the prison number', async () => {
-  await service.deleteReport('user1', 'A1234AA')
-  await service.updateAgencyId('BXI', 'user1', 'A1234AA')
+describe('getEditableDraftId', () => {
+  test('returns the ID of the draft', async () => {
+    expect(await service.getEditableDraftId('user1', 'A1234AA')).toEqual(1)
+    expect(draftReportClient.get).toHaveBeenCalledWith('user1', 'A1234AA')
+  })
 
-  expect(draftReportClient.deleteReport).toHaveBeenCalledWith('user1', 'A1234AA')
-  expect(updateDraftReportService.updateAgencyId).toHaveBeenCalledWith('BXI', 'user1', 'A1234AA')
+  test.each([
+    ['there is no draft', {}],
+    ['the draft is locked, as saving starts a new report', { id: 1, locked: true }],
+  ])('returns nothing when %s', async (_, draft) => {
+    draftReportClient.get.mockResolvedValue(draft)
+
+    expect(await service.getEditableDraftId('user1', 'A1234AA')).toBeUndefined()
+  })
+})
+
+test('findPrisonNumberForDraft', async () => {
+  draftReportClient.getPrisonNumberForDraft.mockResolvedValue('B1234BB')
+
+  expect(await service.findPrisonNumberForDraft('user1', 12)).toEqual('B1234BB')
+  expect(draftReportClient.getPrisonNumberForDraft).toHaveBeenCalledWith('user1', 12)
+})
+
+test('deleteReport and changePrison use the prison number', async () => {
+  await service.deleteReport('user1', 'A1234AA')
+  await service.changePrison({ username: 'user1' } as LoggedInUser, 'A1234AA', 'BXI', 1)
+
+  expect(draftReportClient.deleteReport).toHaveBeenCalledWith('user1', 'A1234AA', undefined)
+  expect(updateDraftReportService.changePrison).toHaveBeenCalledWith({ username: 'user1' }, 'A1234AA', 'BXI', 1)
+})
+
+describe('a form opened for a draft that is no longer the current one', () => {
+  const user = { username: 'user1' } as LoggedInUser
+
+  test('does not delete the current draft', async () => {
+    draftReportClient.deleteReport.mockResolvedValue(false)
+
+    await expect(service.deleteReport('user1', 'A1234AA', 1)).rejects.toThrow(DraftNotCurrentError)
+    expect(draftReportClient.deleteReport).toHaveBeenCalledWith('user1', 'A1234AA', 1)
+  })
+
+  test('does not mark the staff on the current draft as complete', async () => {
+    draftReportClient.get.mockResolvedValue({ id: 2, form: { involvedStaff: [] } })
+
+    await expect(service.markInvolvedStaffComplete(user, 'A1234AA', 1)).rejects.toThrow(DraftNotCurrentError)
+    expect(updateDraftReportService.process).not.toHaveBeenCalled()
+  })
+
+  test('passes the draft on when staff are added or removed', async () => {
+    draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([])
+    userService.findUsers.mockResolvedValue([aUser('user2')])
+    userService.getUser.mockResolvedValue(aUser('user2'))
+
+    await service.addDraftStaffByName(user, 'A1234AA', 'first', 'last', 1)
+    await service.addDraftStaffByUsername(user, 'A1234AA', 'user2', 1)
+    await service.deleteInvolvedStaff(user, 'A1234AA', 'user2', 1)
+
+    expect(updateDraftReportService.process.mock.calls.map(args => args[5])).toEqual([1, 1, 1])
+  })
 })
 
 describe('getCurrentEditableDraft', () => {
@@ -260,6 +313,39 @@ describe('submit', () => {
   })
 })
 
+describe('submit, for the draft the user checked', () => {
+  const user = { username: 'user-1' } as LoggedInUser
+  const draft = { id: 1, agencyId: 'MDI', incidentDate: new Date(), locked: false, form: {} }
+
+  beforeEach(() => {
+    draftReportClient.get.mockResolvedValue(draft)
+    checkMock.mockReturnValue({ complete: true })
+  })
+
+  test('submits it', async () => {
+    submitDraftReportService.submit.mockResolvedValue(1)
+
+    await expect(service.submit(user, 'A1234AA', 1)).resolves.toBe(1)
+  })
+
+  test.each([
+    ['another draft has replaced it', { ...draft, id: 2 }],
+    ['it has gone', {}],
+    ['it is locked', { ...draft, locked: true }],
+  ])('submits nothing when %s', async (_, currentDraft) => {
+    draftReportClient.get.mockResolvedValue(currentDraft)
+
+    await expect(service.submit(user, 'A1234AA', 1)).rejects.toThrow(DraftNotCurrentError)
+    expect(submitDraftReportService.submit).not.toHaveBeenCalled()
+  })
+
+  test('is an error when it stops being in progress after it is read', async () => {
+    submitDraftReportService.submit.mockResolvedValue(false)
+
+    await expect(service.submit(user, 'A1234AA', 1)).rejects.toThrow(DraftNotCurrentError)
+  })
+})
+
 describe('getInvolvedStaff', () => {
   test('success', async () => {
     draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([{ username: 'user-2' }])
@@ -358,6 +444,7 @@ describe('getInvolvedStaff', () => {
         'A1234AA',
         'involvedStaff',
         [{ username: 'user-2' }],
+        null,
         undefined,
       )
     })
@@ -375,6 +462,7 @@ describe('getInvolvedStaff', () => {
         'A1234AA',
         'involvedStaff',
         [{ username: 'user-3' }, { username: 'user-2' }],
+        null,
         undefined,
       )
     })
@@ -393,6 +481,7 @@ describe('deleteInvolvedStaff', () => {
       'A1234AA',
       'involvedStaff',
       [],
+      null,
       undefined,
     )
     expect(draftInvolvedStaffService.getInvolvedStaff).toHaveBeenCalledWith('user-1-system-token', 'user-1', 'A1234AA')
@@ -408,6 +497,7 @@ describe('deleteInvolvedStaff', () => {
       'A1234AA',
       'involvedStaff',
       [{ username: 'user-3' }],
+      null,
       undefined,
     )
     expect(draftInvolvedStaffService.getInvolvedStaff).toHaveBeenCalledWith('user-1-system-token', 'user-1', 'A1234AA')
@@ -423,6 +513,7 @@ describe('deleteInvolvedStaff', () => {
       'A1234AA',
       'involvedStaff',
       [{ username: 'user-2' }, { username: 'user-3' }],
+      null,
       undefined,
     )
     expect(draftInvolvedStaffService.getInvolvedStaff).toHaveBeenCalledWith('user-1-system-token', 'user-1', 'A1234AA')
@@ -443,6 +534,7 @@ describe('markInvolvedStaffComplete', () => {
       'A1234AA',
       'involvedStaff',
       [],
+      null,
       undefined,
     )
   })

@@ -22,9 +22,11 @@
     </p>
     <form method="post">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      {% include "../partials/draftId.html" %}
       {{
         govukButton({
           text: 'Accept and send',
+          preventDoubleClick: true,
           classes: 'govuk-button',
           attributes: { 'data-submit': true }
         })
