@@ -80,7 +80,10 @@ export default class DraftReportClient {
     return result.rows[0].id
   }
 
-  /** Returns false, having changed nothing, if the report is no longer in progress: already submitted, or deleted. */
+  /**
+   * Returns false, having changed nothing, if the report is no longer the user's current draft: already submitted,
+   * deleted, or replaced by a later one.
+   */
   async submit(reportId: number, userId: string, submittedDate: Date, query: QueryPerformer): Promise<boolean> {
     const { rowCount } = await query({
       text: `update v_report r
@@ -89,7 +92,8 @@ export default class DraftReportClient {
             ,   updated_date = now()
           where r.id = $3
           and r.user_id = $4
-          and r.status = $5`,
+          and r.status = $5
+          and r.id = ${latestReportForPrisoner}`,
       values: [ReportStatus.SUBMITTED.value, submittedDate, reportId, userId, ReportStatus.IN_PROGRESS.value],
     })
     if (!rowCount) {

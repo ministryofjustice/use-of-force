@@ -235,7 +235,7 @@ describe('GET /section/form', () => {
   })
 
   test('should preference flash state over persisted data', () => {
-    flash.mockReturnValue([{ plannedUseOfForce: true }])
+    flash.mockReturnValue([{ answers: { plannedUseOfForce: true } }])
     draftReportService.getCurrentEditableDraft.mockResolvedValue({
       form: {
         incidentDetails: {

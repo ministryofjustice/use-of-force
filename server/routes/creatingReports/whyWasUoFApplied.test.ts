@@ -161,10 +161,10 @@ describe('/why-was-uof-applied', () => {
         .expect('Location', paths.whatWasPrimaryReasonForUoF('A1234AA'))
         .expect(() => {
           expect(draftReportService.process).not.toHaveBeenCalled()
-          expect(flash).toHaveBeenCalledWith('reasons', [
-            UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value,
-            UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value,
-          ])
+          expect(flash).toHaveBeenCalledWith('reasons', {
+            draftId: undefined,
+            answers: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
+          })
         })
     })
 
@@ -207,7 +207,9 @@ describe('/why-was-uof-applied', () => {
 describe('/what-was-the-primary-reason-of-uof', () => {
   describe('GET /what-was-the-primary-reason-of-uof', () => {
     test('should render content from flash', () => {
-      flash.mockReturnValue([UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.HOSTAGE_NTRG.value])
+      flash.mockReturnValue([
+        { answers: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.HOSTAGE_NTRG.value] },
+      ])
 
       draftReportService.getUoFReasonState.mockResolvedValue({
         isComplete: false,
@@ -295,10 +297,10 @@ describe('/what-was-the-primary-reason-of-uof', () => {
           expect(flash).toHaveBeenCalledWith('errors', [
             { href: '#primaryReason', text: 'Select the primary reason why use of force was applied' },
           ])
-          expect(flash).toHaveBeenCalledWith('reasons', [
-            UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value,
-            UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value,
-          ])
+          expect(flash).toHaveBeenCalledWith('reasons', {
+            draftId: undefined,
+            answers: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
+          })
         })
     })
   })

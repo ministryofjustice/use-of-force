@@ -315,7 +315,7 @@ describe('submit staff', () => {
 
 describe('multiple results', () => {
   test('GET selecting staff member', () => {
-    flash.mockReturnValue([{ firstName: 'Bob', lastName: 'Smith' }])
+    flash.mockReturnValue([{ answers: { firstName: 'Bob', lastName: 'Smith' } }])
 
     draftReportService.findUsers.mockResolvedValue([])
     draftReportService.getCurrentDraft.mockResolvedValue({ agencyId: 'MDI' })

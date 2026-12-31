@@ -1,5 +1,5 @@
 import { Request, Response } from 'express'
-import { isNilOrEmpty, firstItem } from '../../utils/utils'
+import { isNilOrEmpty } from '../../utils/utils'
 import * as types from '../../config/types'
 import { processInput } from '../../services/validation'
 import { nextPaths, paths, full, partial } from '../../config/incident'
@@ -7,6 +7,7 @@ import type DraftReportService from '../../services/drafts/draftReportService'
 import { isReportComplete } from '../../services/drafts/reportStatusChecker'
 import OffenderService from '../../services/offenderService'
 import reportSummary from '../../services/reportSummary'
+import { carryAnswers, takeCarriedAnswers } from './carriedAnswers'
 
 enum SubmitType {
   SAVE_AND_CONTINUE = 'save-and-continue',
@@ -76,8 +77,8 @@ export default class CreateReport {
         })
       }
 
-      const pageData = firstItem(req.flash('userInput')) || form[formName]
       const errors = req.flash('errors')
+      const pageData = takeCarriedAnswers<Record<string, unknown>>(req, res, 'userInput') || form[formName]
       return res.render(`formPages/incident/${formName}`, {
         data: { offenderDetail, prisonNumber, ...pageData, types },
         formName,
@@ -101,7 +102,7 @@ export default class CreateReport {
 
       if (!isNilOrEmpty(errors)) {
         req.flash('errors', errors)
-        req.flash('userInput', updatedSection)
+        carryAnswers(req, res, 'userInput', updatedSection)
         return res.redirect(req.originalUrl)
       }
 

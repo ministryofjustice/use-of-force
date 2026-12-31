@@ -2,6 +2,7 @@ import { Request, RequestHandler, Response } from 'express'
 import LocationService from '../../services/locationService'
 import DraftReportService from '../../services/drafts/draftReportService'
 import AuthService from '../../services/authService'
+import { takeCarriedAnswersIfSameDraft } from './carriedAnswers'
 
 export default class ChangePrisonRoutes {
   constructor(
@@ -37,7 +38,7 @@ export default class ChangePrisonRoutes {
         return res.redirect(req.originalUrl)
       }
 
-      const [userInput] = req.flash('userInputForIncidentDetails')
+      const userInput = takeCarriedAnswersIfSameDraft<Record<string, unknown>>(req, res, 'userInputForIncidentDetails')
       const { form } = await this.draftReportService.getCurrentEditableDraft(username, prisonNumber)
       // there is no input to carry over if the user was not sent here by the incident details form
       const incidentDetails = userInput ?? form?.incidentDetails

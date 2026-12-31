@@ -5,6 +5,7 @@ import { UofReasons } from '../../config/types'
 import { paths } from '../../config/incident'
 import AuthService from '../../services/authService'
 import OffenderService from '../../services/offenderService'
+import { carryAnswers, takeCarriedAnswers } from './carriedAnswers'
 
 const FORM = 'reasonsForUseOfForce'
 
@@ -85,7 +86,7 @@ export default class WhyWasUoFAppliedRoutes {
         return res.redirect(paths.useOfForceDetails(prisonNumber))
       }
 
-      req.flash('reasons', reasons)
+      carryAnswers(req, res, 'reasons', reasons)
       return res.redirect(paths.whatWasPrimaryReasonForUoF(prisonNumber))
     }
   }
@@ -99,8 +100,8 @@ export default class WhyWasUoFAppliedRoutes {
         prisonNumber,
       )
 
-      const updatedReasons = req.flash('reasons')
-      const reasonsToUse = updatedReasons.length ? updatedReasons : reasons
+      const errors = req.flash('errors')
+      const reasonsToUse = takeCarriedAnswers<string[]>(req, res, 'reasons') ?? reasons
 
       if (reasonsToUse.length === 1) {
         return res.redirect(paths.whyWasUofApplied(prisonNumber))
@@ -109,7 +110,7 @@ export default class WhyWasUoFAppliedRoutes {
       const selectedReasons = Object.values(UofReasons).filter(({ value }) => reasonsToUse.includes(value))
 
       return res.render('formPages/incident/select-primary-uof-reason', {
-        errors: req.flash('errors'),
+        errors,
         data: { prisonNumber, reasons: selectedReasons, primaryReason },
       })
     }
@@ -121,7 +122,7 @@ export default class WhyWasUoFAppliedRoutes {
       const { reasons, primaryReason } = req.body
 
       if (!primaryReason) {
-        req.flash('reasons', reasons)
+        carryAnswers(req, res, 'reasons', reasons)
         req.flash('errors', [
           { href: '#primaryReason', text: 'Select the primary reason why use of force was applied' },
         ])

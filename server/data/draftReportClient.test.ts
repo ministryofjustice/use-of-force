@@ -182,7 +182,8 @@ test('submit', async () => {
             ,   updated_date = now()
           where r.id = $3
           and r.user_id = $4
-          and r.status = $5`,
+          and r.status = $5
+          and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)`,
     values: [ReportStatus.SUBMITTED.value, date, 1, 'user1', ReportStatus.IN_PROGRESS.value],
   })
   expect(reportLogClient.insert).toHaveBeenCalledWith(transactionalQuery, 'user1', 1, 'REPORT_SUBMITTED')

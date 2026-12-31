@@ -59,7 +59,10 @@ export default function sameDraft(draftReportService: DraftReportService): Reque
   }
 }
 
-/** Responds when the draft stopped being the current one between the check in sameDraft and the form being saved. */
+/**
+ * Responds when the draft stopped being the current one between the check in sameDraft and the form being saved, or
+ * before the page that answers were carried to (carriedAnswers.ts) was opened.
+ */
 export function draftNotCurrent(draftReportService: DraftReportService): ErrorRequestHandler {
   return async (error: Error, req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (!(error instanceof DraftNotCurrentError)) {
@@ -67,7 +70,9 @@ export function draftNotCurrent(draftReportService: DraftReportService): ErrorRe
     }
     try {
       const { draftId, user } = res.locals
-      const currentPrisonNumber = draftId && (await draftReportService.findPrisonNumberForDraft(user.username, draftId))
+      // A form can follow its draft. Answers carried to a page cannot, as they have already been taken by this request.
+      const currentPrisonNumber =
+        req.method === 'POST' && draftId && (await draftReportService.findPrisonNumberForDraft(user.username, draftId))
       if (currentPrisonNumber && currentPrisonNumber !== req.params.prisonNumber) {
         return res.redirect(307, samePageForPrisoner(req, currentPrisonNumber))
       }
