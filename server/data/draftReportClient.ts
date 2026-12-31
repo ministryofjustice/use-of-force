@@ -72,8 +72,9 @@ export default class DraftReportClient {
             ,   submitted_date = $2
             ,   updated_date = now()
           where r.id = $3
-          and r.status = $4`,
-      values: [ReportStatus.SUBMITTED.value, submittedDate, reportId, ReportStatus.IN_PROGRESS.value],
+          and r.user_id = $4
+          and r.status = $5`,
+      values: [ReportStatus.SUBMITTED.value, submittedDate, reportId, userId, ReportStatus.IN_PROGRESS.value],
     })
     if (!rowCount) {
       return false

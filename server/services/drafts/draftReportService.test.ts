@@ -239,12 +239,22 @@ describe('submit', () => {
   test.each([
     ['the answers are not complete', draft, false],
     ['there is no prison', { ...draft, agencyId: null }, true],
-    ['there is no draft', {}, false],
   ])('does not submit when %s', async (_, currentDraft, complete) => {
     draftReportClient.get.mockResolvedValue(currentDraft)
     checkMock.mockReturnValue({ complete })
 
     await expect(service.submit(loggedInUser, 'A1234AA')).rejects.toThrow('Report is not complete')
+
+    expect(submitDraftReportService.submit).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['there is no draft, such as after a double click', {}],
+    ['the draft is locked', { ...draft, locked: true }],
+  ])('returns false and does not submit when %s', async (_, currentDraft) => {
+    draftReportClient.get.mockResolvedValue(currentDraft)
+
+    await expect(service.submit(loggedInUser, 'A1234AA')).resolves.toBe(false)
 
     expect(submitDraftReportService.submit).not.toHaveBeenCalled()
   })

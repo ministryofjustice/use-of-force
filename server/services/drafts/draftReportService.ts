@@ -86,6 +86,15 @@ export default class DraftReportService {
     return this.draftInvolvedStaffService.getInvolvedStaff(token, username, prisonNumber)
   }
 
+  /** The staff on a draft that has already been read, so that they cannot come from a different one. */
+  public async getInvolvedStaffOnDraft(
+    token: string,
+    username: string,
+    { form }: DraftReport | NoDraftReport,
+  ): Promise<DraftInvolvedStaff[]> {
+    return this.draftInvolvedStaffService.withReporter(token, username, form?.involvedStaff ?? [])
+  }
+
   public async getUoFReasonState(
     userId: string,
     prisonNumber: string,
@@ -254,19 +263,20 @@ export default class DraftReportService {
    * Submits the user's current draft for the prisoner. The draft is read once, so the draft that is checked, the staff
    * asked for statements and the draft that is submitted are always the same one. Looking it up again could find a
    * different draft, if the prisoner's records are merged in between.
-   * Returns false if the draft was closed or submitted by another request after it was read.
+   * Returns false, having sent nothing, if there is no draft that can be submitted: it is locked, or it has already been
+   * submitted or closed, even if that happened after it was read.
    */
   public async submit(currentUser: LoggedInUser, prisonNumber: string): Promise<number | false> {
     const draft = await this.getCurrentDraft(currentUser.username, prisonNumber)
+    const { id, incidentDate, locked } = draft
+    if (!id || locked) {
+      return false
+    }
     if (!this.isComplete(draft)) {
       throw new Error('Report is not complete')
     }
-    const { id, incidentDate, form } = draft
-    const involvedStaff = await this.draftInvolvedStaffService.withReporter(
-      await this.authService.getSystemClientToken(currentUser.username),
-      currentUser.username,
-      form.involvedStaff ?? [],
-    )
+    const token = await this.authService.getSystemClientToken(currentUser.username)
+    const involvedStaff = await this.getInvolvedStaffOnDraft(token, currentUser.username, draft)
     return this.submitDraftReport.submit(currentUser, { id, incidentDate }, involvedStaff)
   }
 }

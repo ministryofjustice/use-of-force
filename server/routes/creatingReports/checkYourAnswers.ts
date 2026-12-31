@@ -45,7 +45,9 @@ export default class CheckAnswerRoutes {
 
     const locationDescription = await this.locationService.getLocation(token, form.incidentDetails.incidentLocationId)
 
-    const draftInvolvedStaff = await this.draftReportService.getInvolvedStaff(token, req.user.username, prisonNumber)
+    const draftInvolvedStaff = await this.draftReportService.getInvolvedStaffOnDraft(token, req.user.username, {
+      form,
+    })
 
     const involvedStaff = draftInvolvedStaff.map(staff => ({
       name: properCaseFullName(staff.name),

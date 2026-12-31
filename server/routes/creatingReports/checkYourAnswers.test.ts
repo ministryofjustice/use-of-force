@@ -37,7 +37,7 @@ beforeEach(() => {
   offenderService.getOffenderDetails.mockResolvedValue({})
   locationService.getLocation.mockResolvedValue('')
   locationService.getPrisonById.mockResolvedValue({ description: 'prison name' } as Prison)
-  draftReportService.getInvolvedStaff.mockResolvedValue([])
+  draftReportService.getInvolvedStaffOnDraft.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -94,6 +94,21 @@ describe('GET /check-your-answers', () => {
       .expect(res => {
         expect(res.text).toContain('Check your answers before sending the report')
       })
+  })
+
+  it('Shows the staff on the same draft as the answers', async () => {
+    const form = { incidentDetails: {}, involvedStaff: [{ username: 'USER_2' }] }
+    draftReportService.getReportStatus.mockReturnValue({ complete: true })
+    draftReportService.getCurrentDraft.mockResolvedValue({ id: 1, agencyId: 'MDI', form })
+    draftReportService.getInvolvedStaffOnDraft.mockResolvedValue([{ username: 'USER_2', name: 'JUNE SMITH' }])
+
+    const res = await request(app).get('/report/A1234AA/check-your-answers').expect(200)
+
+    expect(res.text).toContain('June Smith')
+    expect(draftReportService.getInvolvedStaffOnDraft).toHaveBeenCalledWith('user1-system-token', user.username, {
+      form,
+    })
+    expect(draftReportService.getCurrentDraft).toHaveBeenCalledTimes(1)
   })
 
   it('Should ask for the prison if the report does not have one', async () => {
