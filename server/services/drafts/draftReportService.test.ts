@@ -125,10 +125,10 @@ test('findPrisonNumberForDraft', async () => {
 
 test('deleteReport and updateAgencyId use the prison number', async () => {
   await service.deleteReport('user1', 'A1234AA')
-  await service.updateAgencyId('BXI', 'user1', 'A1234AA')
+  await service.updateAgencyId('BXI', 'user1', 'A1234AA', 1)
 
   expect(draftReportClient.deleteReport).toHaveBeenCalledWith('user1', 'A1234AA', undefined)
-  expect(updateDraftReportService.updateAgencyId).toHaveBeenCalledWith('BXI', 'user1', 'A1234AA', undefined)
+  expect(updateDraftReportService.updateAgencyId).toHaveBeenCalledWith('BXI', 'user1', 'A1234AA', 1)
 })
 
 describe('a form opened for a draft that is no longer the current one', () => {

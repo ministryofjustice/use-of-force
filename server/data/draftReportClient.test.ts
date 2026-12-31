@@ -133,7 +133,7 @@ test('updateAgencyId', async () => {
                   and r.offender_no = $3
                   and r.status = $4
                   and r.id = (select max(r2.id) from report r2 where r2.offender_no = r.offender_no and r2.user_id = r.user_id)
-                  and r.id = COALESCE($5, r.id)`,
+                  and r.id = $5`,
     values: ['agencyId', 'username', 'A1234AA', ReportStatus.IN_PROGRESS.value, 7],
   })
 })

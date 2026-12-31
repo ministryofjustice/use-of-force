@@ -19,6 +19,8 @@ export default class UpdateDraftReportService {
   /**
    * Saves a section of the user's current draft for the prisoner, starting a report if there is none. If the ID of the
    * draft the form was opened for is given, it is only ever saved to that draft.
+   *
+   * Returns the ID of the draft, so that a further change can be made to the same one.
    */
   public async process(
     currentUser: LoggedInUser,
@@ -27,7 +29,7 @@ export default class UpdateDraftReportService {
     updatedSection: unknown,
     incidentDate?: Date | null,
     draftId?: number,
-  ): Promise<void> {
+  ): Promise<number | undefined> {
     const {
       id: formId,
       form: existingReport = {},
@@ -46,7 +48,7 @@ export default class UpdateDraftReportService {
         logger.warn(
           `Ignored a change to ${formName} on locked draft report ${formId} for user: ${currentUser.username} for prisoner: ${prisonNumber}`,
         )
-        return null
+        return undefined
       }
       return this.startNewReport(prisonNumber, currentUser, incidentDate, { [formName]: updatedSection })
     }
@@ -54,11 +56,12 @@ export default class UpdateDraftReportService {
     const updatedPayload = this.getUpdatedReport(existingReport, formName, updatedSection)
 
     if (updatedPayload || incidentDate) {
-      return formId
-        ? this.updateReport(formId, prisonNumber, currentUser, incidentDate, updatedPayload || null)
-        : this.startNewReport(prisonNumber, currentUser, incidentDate, updatedPayload || {})
+      if (!formId) {
+        return this.startNewReport(prisonNumber, currentUser, incidentDate, updatedPayload || {})
+      }
+      await this.updateReport(formId, prisonNumber, currentUser, incidentDate, updatedPayload || null)
     }
-    return null
+    return formId
   }
 
   private getUpdatedReport(
@@ -96,7 +99,7 @@ export default class UpdateDraftReportService {
     currentUser: LoggedInUser,
     incidentDateValue,
     formObject,
-  ): Promise<void> {
+  ): Promise<number> {
     const { username: userId, displayName: reporterName } = currentUser
     // The incident details page shows the prison saved here. For a restricted prisoner there is no agencyId, so it is
     // left empty and the user is asked which prison the incident happened in
@@ -127,6 +130,7 @@ export default class UpdateDraftReportService {
       await this.reportLogClient.create(client, userId, id)
 
       logger.info(`Created new report with id: ${id} for user: ${userId} for prisoner: ${prisonNumber}`)
+      return id
     })
   }
 
@@ -134,11 +138,11 @@ export default class UpdateDraftReportService {
     agencyId: string,
     username: string,
     prisonNumber: string,
-    draftId?: number,
+    draftId: number,
   ): Promise<void> {
     logger.info(`username: ${username} updating agencyId for prisoner: ${prisonNumber} to ${agencyId}`)
     const updated = await this.draftReportClient.updateAgencyId(agencyId, username, prisonNumber, draftId)
-    if (draftId && !updated) {
+    if (!updated) {
       throw new DraftNotCurrentError(draftId)
     }
   }

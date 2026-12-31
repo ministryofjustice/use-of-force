@@ -34,8 +34,11 @@ afterEach(() => {
 
 describe('updateAgencyId', () => {
   it('draftReportClient.updateAgencyId should be called', async () => {
-    await service.updateAgencyId('BXI', 'CA user', 'AA123ABC')
-    expect(draftReportClient.updateAgencyId).toHaveBeenCalledWith('BXI', 'CA user', 'AA123ABC', undefined)
+    draftReportClient.updateAgencyId.mockResolvedValue(true)
+
+    await service.updateAgencyId('BXI', 'CA user', 'AA123ABC', 1)
+
+    expect(draftReportClient.updateAgencyId).toHaveBeenCalledWith('BXI', 'CA user', 'AA123ABC', 1)
   })
 
   it('is refused when the draft the form was opened for is no longer the current one', async () => {
@@ -44,6 +47,28 @@ describe('updateAgencyId', () => {
     await expect(service.updateAgencyId('BXI', 'CA user', 'AA123ABC', 1)).rejects.toThrow(DraftNotCurrentError)
 
     expect(draftReportClient.updateAgencyId).toHaveBeenCalledWith('BXI', 'CA user', 'AA123ABC', 1)
+  })
+})
+
+describe('process returns the ID of the draft', () => {
+  test('that was updated', async () => {
+    expect(await service.process(currentUser, 'AA123ABC', 'form', { decision: 'Yes' })).toBe(1)
+  })
+
+  test('that already held the same answers', async () => {
+    draftReportClient.get.mockResolvedValue({ id: 1, form: { incidentDetails: {} } })
+
+    expect(await service.process(currentUser, 'AA123ABC', 'incidentDetails', {})).toBe(1)
+  })
+
+  test.each([
+    ['there was none', {}],
+    ['the current one is locked', { id: 1, locked: true }],
+  ])('that was started because %s', async (_, current) => {
+    draftReportClient.get.mockResolvedValue(current)
+    draftReportClient.create.mockResolvedValue(2)
+
+    expect(await service.process(currentUser, 'AA123ABC', 'incidentDetails', {})).toBe(2)
   })
 })
 
@@ -223,7 +248,7 @@ describe('when the current draft is locked', () => {
     async formName => {
       const result = await service.process(currentUser, 'AA123ABC', formName, { some: 'answer' })
 
-      expect(result).toBeNull()
+      expect(result).toBeUndefined()
       expect(draftReportClient.update).not.toHaveBeenCalled()
       expect(draftReportClient.create).not.toHaveBeenCalled()
       expect(draftReportClient.closeLockedDrafts).not.toHaveBeenCalled()

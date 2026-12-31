@@ -4,6 +4,7 @@ import { appWithAllRoutes, user } from '../__test/appSetup'
 import LocationService from '../../services/locationService'
 import DraftReportService from '../../services/drafts/draftReportService'
 import AuthService from '../../services/authService'
+import DraftNotCurrentError from '../../services/drafts/draftNotCurrentError'
 
 jest.mock('../../services/drafts/draftReportService')
 jest.mock('../../services/authService')
@@ -29,6 +30,7 @@ beforeEach(() => {
   flash.mockReturnValue([])
   app = appWithAllRoutes({ locationService, draftReportService, authService }, undefined, false, flash)
   draftReportService.getCurrentEditableDraft.mockResolvedValue({})
+  draftReportService.process.mockResolvedValue(1)
   locationService.getPrisons.mockResolvedValue([
     {
       agencyId: 'BXI',
@@ -75,7 +77,7 @@ describe('POST /prison-of-incident', () => {
       .send({ agencyId: 'MDI', submit: 'save-and-continue' })
       .expect(302)
       .expect(() => {
-        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA', undefined)
+        expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA', 1)
       })
   })
 
@@ -128,6 +130,23 @@ describe('POST /prison-of-incident', () => {
     // only to the draft they were read from
     expect(draftReportService.process).toHaveBeenCalledWith(user, 'A1234AA', 'incidentDetails', saved, null, 1)
     expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA', 1)
+  })
+
+  it('Should set the prison on the draft it starts when there was none, even if another replaces it', async () => {
+    draftReportService.process.mockImplementation(async () => {
+      draftReportService.getCurrentEditableDraft.mockResolvedValue({ id: 13 })
+      return 12
+    })
+    draftReportService.updateAgencyId.mockRejectedValue(new DraftNotCurrentError(12))
+
+    const res = await request(app)
+      .post('/report/A1234AA/prison-of-incident')
+      .send({ agencyId: 'MDI', submit: 'save-and-continue' })
+      .expect(409)
+
+    expect(draftReportService.updateAgencyId).toHaveBeenCalledTimes(1)
+    expect(draftReportService.updateAgencyId).toHaveBeenCalledWith('MDI', 'user1', 'A1234AA', 12)
+    expect(res.text).toContain('Your changes have not been saved')
   })
 
   it('Should not use answers left behind by the incident details form', async () => {

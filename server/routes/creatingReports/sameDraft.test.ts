@@ -185,6 +185,7 @@ describe('when the draft changes between the check and the save', () => {
   beforeEach(() => {
     draftReportService.getCurrentEditableDraft.mockResolvedValue({})
     draftReportService.findPrisonNumberForDraft.mockResolvedValueOnce('A1234AA')
+    draftReportService.process.mockResolvedValue(12)
   })
 
   it.each(posts)('tells the user that %s was not saved', async (_, page, body, save) => {

@@ -173,7 +173,7 @@ export default class DraftReportClient {
    * Changes the prison on the user's current draft for the prisoner. If a draft ID is given, it must be that draft.
    * Returns false if there was no such draft to change.
    */
-  async updateAgencyId(agencyId: AgencyId, username: string, prisonNumber: string, draftId?: number): Promise<boolean> {
+  async updateAgencyId(agencyId: AgencyId, username: string, prisonNumber: string, draftId: number): Promise<boolean> {
     const { rowCount } = await this.query({
       text: `update v_report r
                   set agency_id = COALESCE($1,   r.agency_id)
@@ -183,8 +183,8 @@ export default class DraftReportClient {
                   and r.offender_no = $3
                   and r.status = $4
                   and r.id = ${latestReportForPrisoner}
-                  and r.id = COALESCE($5, r.id)`,
-      values: [agencyId, username, prisonNumber, ReportStatus.IN_PROGRESS.value, draftId ?? null],
+                  and r.id = $5`,
+      values: [agencyId, username, prisonNumber, ReportStatus.IN_PROGRESS.value, draftId],
     })
     return rowCount > 0
   }

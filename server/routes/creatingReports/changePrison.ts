@@ -46,8 +46,8 @@ export default class ChangePrisonRoutes {
       const draftId = res.locals.draftId ?? id
       const incidentDetails = form?.incidentDetails
 
-      // this will create a new report record if it doesn't exist already
-      await this.draftReportService.process(
+      // This will create a new report record if it doesn't exist already. The prison is then set on that same one.
+      const savedDraftId = await this.draftReportService.process(
         res.locals.user,
         prisonNumber,
         'incidentDetails',
@@ -60,7 +60,7 @@ export default class ChangePrisonRoutes {
         draftId,
       )
 
-      await this.draftReportService.updateAgencyId(agencyId, username, prisonNumber, draftId)
+      await this.draftReportService.updateAgencyId(agencyId, username, prisonNumber, savedDraftId)
       return res.redirect(`/report/${prisonNumber}/incident-details`)
     }
 

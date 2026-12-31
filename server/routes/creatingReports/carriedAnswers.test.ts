@@ -160,6 +160,7 @@ describe('incident details, which can be left behind when the user goes to anoth
     draftReportService.process.mockImplementation(async (_, prisonNumber, _formName, answers) => {
       drafts[prisonNumber] ??= draft(FIRST_DRAFT)
       drafts[prisonNumber].form = { incidentDetails: answers as Record<string, unknown> }
+      return drafts[prisonNumber].id
     })
   })
 
@@ -199,8 +200,9 @@ describe('incident details, which can be left behind when the user goes to anoth
     it('are not used if another draft replaces this one as soon as they are saved', async () => {
       const save = draftReportService.process.getMockImplementation()
       draftReportService.process.mockImplementationOnce(async (...args) => {
-        await save(...args)
+        const saved = await save(...args)
         drafts.A1234AA = draft(REPLACEMENT_DRAFT, { authorisedBy: 'Someone Else' })
+        return saved
       })
       await enterDetails('save-and-change-prison')
       expect(await viewDetails('A1234AA')).toContain('Someone Else')
