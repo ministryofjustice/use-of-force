@@ -26,7 +26,7 @@ export default class UpdateDraftReportService {
     incidentDate?: Date | null,
   ): Promise<void> {
     try {
-      return await this.save(currentUser, prisonNumber, formName, updatedSection, incidentDate)
+      return await this.save(currentUser, bookingId, prisonNumber, formName, updatedSection, incidentDate)
     } catch (error) {
       // Two saves at once, such as a double click, can both find no draft and both start one. The database allows one
       // report in progress per user and prisoner, so the second fails; it is saved again into the draft the first made.
@@ -34,14 +34,15 @@ export default class UpdateDraftReportService {
         throw error
       }
       logger.info(
-        `Another request started a draft report for user: ${currentUser.username} for prisoner: ${prisonNumber}, saving to that one`,
+        `Another request started a draft report for user: ${currentUser.username} on booking: ${bookingId}, saving to that one`,
       )
-      return this.save(currentUser, prisonNumber, formName, updatedSection, incidentDate)
+      return this.save(currentUser, bookingId, prisonNumber, formName, updatedSection, incidentDate)
     }
   }
 
   private async save(
     currentUser: LoggedInUser,
+    bookingId: number,
     prisonNumber: string,
     formName: string,
     updatedSection: unknown,
