@@ -23,8 +23,13 @@ export class DraftInvolvedStaffService {
 
   public async getInvolvedStaff(token: string, username: string, prisonNumber: string): Promise<DraftInvolvedStaff[]> {
     const retrievedStaff = await this.draftReportClient.getInvolvedStaff(username, prisonNumber)
+    return this.withReporter(token, username, retrievedStaff)
+  }
+
+  /** The staff given, with the person writing the report added first. */
+  public async withReporter(token: string, username: string, staff: StaffDetails[]): Promise<DraftInvolvedStaff[]> {
     const user = await this.reporter(token, username)
-    return [{ ...user, isReporter: true }, ...retrievedStaff]
+    return [{ ...user, isReporter: true }, ...staff]
   }
 
   public async getInvolvedStaffWithPrisons(

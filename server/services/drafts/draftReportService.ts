@@ -224,7 +224,10 @@ export default class DraftReportService {
   }
 
   public async isDraftComplete(username: string, prisonNumber: string): Promise<boolean> {
-    const { form = {}, agencyId } = await this.getCurrentDraft(username, prisonNumber)
+    return this.isComplete(await this.getCurrentDraft(username, prisonNumber))
+  }
+
+  private isComplete({ form = {}, agencyId }: DraftReport | NoDraftReport): boolean {
     const { complete } = getReportStatus(form)
     return complete && Boolean(agencyId)
   }
@@ -251,12 +254,23 @@ export default class DraftReportService {
     await this.updateDraftReport.updateLocationId(reportId, incidentDateValue, formValue)
   }
 
+  /**
+   * Submits the user's current draft for the prisoner. The draft is read once, so the draft that is checked, the staff
+   * asked for statements and the draft that is submitted are always the same one. Looking it up again could find a
+   * different draft, if the prisoner's records are merged in between.
+   * Returns false if the draft was closed or submitted by another request after it was read.
+   */
   public async submit(currentUser: LoggedInUser, prisonNumber: string): Promise<number | false> {
-    const involvedStaff = await this.draftInvolvedStaffService.getInvolvedStaff(
+    const draft = await this.getCurrentDraft(currentUser.username, prisonNumber)
+    if (!this.isComplete(draft)) {
+      throw new Error('Report is not complete')
+    }
+    const { id, incidentDate, form } = draft
+    const involvedStaff = await this.draftInvolvedStaffService.withReporter(
       await this.authService.getSystemClientToken(currentUser.username),
       currentUser.username,
-      prisonNumber,
+      form.involvedStaff ?? [],
     )
-    return this.submitDraftReport.submit(currentUser, prisonNumber, involvedStaff)
+    return this.submitDraftReport.submit(currentUser, { id, incidentDate }, involvedStaff)
   }
 }

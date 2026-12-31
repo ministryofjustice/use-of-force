@@ -433,7 +433,6 @@ describe('GET /check-your-answers', () => {
 
 describe('POST /check-your-answers', () => {
   it('Allow submit if report is complete', async () => {
-    draftReportService.isDraftComplete.mockResolvedValue(true)
     draftReportService.submit.mockResolvedValue(2)
 
     await request(app).post('/report/A1234AA/check-your-answers').expect(302).expect('Location', '/2/report-sent')
@@ -441,10 +440,14 @@ describe('POST /check-your-answers', () => {
   })
 
   it('An error is throw if the report is not complete', async () => {
-    draftReportService.isDraftComplete.mockResolvedValue(false)
+    draftReportService.submit.mockRejectedValue(new Error('Report is not complete'))
 
     await request(app).post('/report/A1234AA/check-your-answers').expect(500)
+  })
 
-    expect(draftReportService.submit).not.toHaveBeenCalledWith()
+  it('Returns to the start if the report is no longer in progress', async () => {
+    draftReportService.submit.mockResolvedValue(false)
+
+    await request(app).post('/report/A1234AA/check-your-answers').expect(302).expect('Location', '/')
   })
 })

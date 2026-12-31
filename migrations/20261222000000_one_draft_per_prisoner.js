@@ -3,14 +3,15 @@
  * was started on. 20261221000000_close_older_drafts.js closed the extra drafts and the application no longer creates
  * them, so this makes the database enforce it.
  *
- * Any draft that is not the user's latest report for the prisoner is closed again first, with the same rule and log
- * entry as 20261221000000_close_older_drafts.js, in case one was made between the two releases. The prisoner merge
- * listener in hmpps-uof-data-api closes drafts the same way before it moves reports, so it must be released first.
+ * Any draft that is not the user's latest report for the prisoner is closed again first, with the same rule as
+ * 20261221000000_close_older_drafts.js, in case one was made between the two releases. The log entries name this
+ * migration, so that rolling back the earlier one leaves these drafts closed. The prisoner merge listener in
+ * hmpps-uof-data-api closes drafts the same way before it moves reports, so it must be released first.
  *
  * Down drops the index only. Drafts closed here stay closed: they are duplicates the application cannot reach.
  */
 const INDEX_NAME = 'report_one_draft_per_user_and_prisoner'
-const LOG_DETAILS = `'{"reason": "OLDER_DRAFT_CLOSED"}'::jsonb`
+const LOG_DETAILS = `'{"reason": "OLDER_DRAFT_CLOSED", "migration": "20261222000000_one_draft_per_prisoner"}'::jsonb`
 
 exports.up = async knex => {
   // Holds back changes to reports, but not reads, until the index is in place, so no duplicate can be added in between

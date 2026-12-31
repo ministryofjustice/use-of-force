@@ -81,10 +81,6 @@ export default class CheckAnswerRoutes {
   public submit = async (req: Request, res: Response): Promise<void> => {
     const { prisonNumber } = req.params
 
-    if (!(await this.draftReportService.isDraftComplete(req.user.username, prisonNumber))) {
-      throw new Error('Report is not complete')
-    }
-
     const reportId = await this.draftReportService.submit(res.locals.user, prisonNumber)
     const location = reportId ? `/${reportId}/report-sent` : `/`
     return res.redirect(location)

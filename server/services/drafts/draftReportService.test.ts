@@ -179,16 +179,74 @@ describe('getUoFReasonState', () => {
 describe('submit', () => {
   const loggedInUser = { username: 'user-1' } as LoggedInUser
 
-  test('success', async () => {
-    draftInvolvedStaffService.getInvolvedStaff.mockResolvedValue([{ username: 'user-1' }, { username: 'user-2' }])
+  const draft = {
+    id: 1,
+    agencyId: 'MDI',
+    incidentDate: new Date(),
+    locked: false,
+    form: { involvedStaff: [{ username: 'user-2' }] },
+  }
+
+  beforeEach(() => {
+    draftReportClient.get.mockResolvedValue(draft)
+    checkMock.mockReturnValue({ complete: true })
+    draftInvolvedStaffService.withReporter.mockImplementation(async (_token, username, staff) => [
+      { username, isReporter: true },
+      ...staff,
+    ])
+    submitDraftReportService.submit.mockResolvedValue(1)
+  })
+
+  test('submits the draft with the staff on it', async () => {
+    await expect(service.submit(loggedInUser, 'A1234AA')).resolves.toBe(1)
+
+    expect(draftReportClient.get).toHaveBeenCalledWith('user-1', 'A1234AA')
+    expect(draftInvolvedStaffService.withReporter).toHaveBeenCalledWith('user-1-system-token', 'user-1', [
+      { username: 'user-2' },
+    ])
+    expect(submitDraftReportService.submit).toHaveBeenCalledWith(
+      loggedInUser,
+      { id: 1, incidentDate: draft.incidentDate },
+      [{ username: 'user-1', isReporter: true }, { username: 'user-2' }],
+    )
+  })
+
+  test('checks, takes the staff from and submits the same draft when a merge brings in a newer one', async () => {
+    const newerDraft = { ...draft, id: 2, form: { involvedStaff: [{ username: 'user-3' }] } }
+    draftReportClient.get.mockResolvedValueOnce(draft).mockResolvedValue(newerDraft)
+    draftReportClient.getInvolvedStaff.mockResolvedValue([{ username: 'user-3' }])
 
     await service.submit(loggedInUser, 'A1234AA')
 
-    expect(draftInvolvedStaffService.getInvolvedStaff).toHaveBeenCalledWith('user-1-system-token', 'user-1', 'A1234AA')
-    expect(submitDraftReportService.submit).toHaveBeenCalledWith(loggedInUser, 'A1234AA', [
-      { username: 'user-1' },
-      { username: 'user-2' },
-    ])
+    expect(draftReportClient.get).toHaveBeenCalledTimes(1)
+    expect(checkMock).toHaveBeenCalledWith(draft.form)
+    expect(submitDraftReportService.submit).toHaveBeenCalledTimes(1)
+    expect(submitDraftReportService.submit).toHaveBeenCalledWith(
+      loggedInUser,
+      { id: 1, incidentDate: draft.incidentDate },
+      [{ username: 'user-1', isReporter: true }, { username: 'user-2' }],
+    )
+  })
+
+  test('submits a draft with no other staff', async () => {
+    draftReportClient.get.mockResolvedValue({ ...draft, form: {} })
+
+    await service.submit(loggedInUser, 'A1234AA')
+
+    expect(draftInvolvedStaffService.withReporter).toHaveBeenCalledWith('user-1-system-token', 'user-1', [])
+  })
+
+  test.each([
+    ['the answers are not complete', draft, false],
+    ['there is no prison', { ...draft, agencyId: null }, true],
+    ['there is no draft', {}, false],
+  ])('does not submit when %s', async (_, currentDraft, complete) => {
+    draftReportClient.get.mockResolvedValue(currentDraft)
+    checkMock.mockReturnValue({ complete })
+
+    await expect(service.submit(loggedInUser, 'A1234AA')).rejects.toThrow('Report is not complete')
+
+    expect(submitDraftReportService.submit).not.toHaveBeenCalled()
   })
 })
 

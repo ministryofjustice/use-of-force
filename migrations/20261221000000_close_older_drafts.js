@@ -4,8 +4,11 @@
  * progress that is not the user's latest report for the prisoner: older drafts where there is a newer one, and drafts
  * followed by a report that was sent or deleted. A closed draft is marked as deleted and logged, not removed.
  * Deleted reports count when finding the latest, as they do in the application (see draftReportClient.ts).
+ *
+ * Down reopens only the drafts closed here. The log entries name this migration, because drafts are also closed for the
+ * same reason by 20261222000000_one_draft_per_prisoner.js and by the prisoner merge listener in hmpps-uof-data-api.
  */
-const LOG_DETAILS = `'{"reason": "OLDER_DRAFT_CLOSED"}'::jsonb`
+const LOG_DETAILS = `'{"reason": "OLDER_DRAFT_CLOSED", "migration": "20261221000000_close_older_drafts"}'::jsonb`
 
 exports.up = knex =>
   knex.raw(`
