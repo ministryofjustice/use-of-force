@@ -129,7 +129,9 @@ describe('POST /prison-of-incident', () => {
   })
 
   it('Should process user input', () => {
-    flash.mockReturnValue([{ answers: { plannedUseOfForce: true, authorisedBy: 'the authoriser' } }])
+    flash.mockReturnValue([
+      { prisonNumber: 'A1234AA', answers: { plannedUseOfForce: true, authorisedBy: 'the authoriser' } },
+    ])
 
     return request(app)
       .post('/report/A1234AA/prison-of-incident')

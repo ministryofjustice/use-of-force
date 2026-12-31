@@ -163,6 +163,7 @@ describe('/why-was-uof-applied', () => {
           expect(draftReportService.process).not.toHaveBeenCalled()
           expect(flash).toHaveBeenCalledWith('reasons', {
             draftId: undefined,
+            prisonNumber: 'A1234AA',
             answers: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
           })
         })
@@ -208,7 +209,10 @@ describe('/what-was-the-primary-reason-of-uof', () => {
   describe('GET /what-was-the-primary-reason-of-uof', () => {
     test('should render content from flash', () => {
       flash.mockReturnValue([
-        { answers: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.HOSTAGE_NTRG.value] },
+        {
+          prisonNumber: 'A1234AA',
+          answers: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.HOSTAGE_NTRG.value],
+        },
       ])
 
       draftReportService.getUoFReasonState.mockResolvedValue({
@@ -299,6 +303,7 @@ describe('/what-was-the-primary-reason-of-uof', () => {
           ])
           expect(flash).toHaveBeenCalledWith('reasons', {
             draftId: undefined,
+            prisonNumber: 'A1234AA',
             answers: [UofReasons.ASSAULT_ON_ANOTHER_PRISONER.value, UofReasons.ASSAULT_ON_A_MEMBER_OF_STAFF.value],
           })
         })

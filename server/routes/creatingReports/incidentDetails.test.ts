@@ -235,7 +235,7 @@ describe('GET /section/form', () => {
   })
 
   test('should preference flash state over persisted data', () => {
-    flash.mockReturnValue([{ answers: { plannedUseOfForce: true } }])
+    flash.mockReturnValue([{ prisonNumber: 'A1234AA', answers: { plannedUseOfForce: true } }])
     draftReportService.getCurrentEditableDraft.mockResolvedValue({
       form: {
         incidentDetails: {
@@ -304,7 +304,7 @@ describe('POST save and continue /section/form', () => {
       .expect(302)
       .expect('Location', '/report/A1234AA/staff-involved')
       .expect(() => {
-        expect(flash).toHaveBeenCalledTimes(2)
+        expect(flash).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(
           user,
@@ -424,7 +424,7 @@ describe('POST save and return to tasklist', () => {
       .expect(302)
       .expect('Location', '/report/A1234AA/prison-of-incident')
       .expect(() => {
-        expect(flash).toHaveBeenCalledTimes(1)
+        expect(flash).toHaveBeenCalledTimes(2)
         expect(draftReportService.getPotentialDuplicates).not.toHaveBeenCalled()
         expect(draftReportService.process).toHaveBeenCalledTimes(1)
         expect(draftReportService.process).toHaveBeenCalledWith(

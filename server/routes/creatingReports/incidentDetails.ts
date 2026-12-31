@@ -146,10 +146,10 @@ export default class IncidentDetailsRoutes {
 
     const updatedSection = payloadFields
 
-    // flashing so data can be accessed in 'change prison'
-    carryAnswers(req, res, 'userInputForIncidentDetails', { ...payloadFields, incidentDate }) // merge all fields back together!
+    const answers = { ...payloadFields, incidentDate } // merge all fields back together!
 
     if (!isNilOrEmpty(errors)) {
+      carryAnswers(req, res, 'userInputForIncidentDetails', answers)
       req.flash('errors', errors)
       return res.redirect(req.originalUrl)
     }
@@ -163,10 +163,15 @@ export default class IncidentDetailsRoutes {
       res.locals.draftId,
     )
 
-    if (incidentDate && submitType !== SubmitType.SAVE_AND_CHANGE_PRISON) {
-      // clear content in flash when not going to 'change the prison' page
-      req.flash('userInputForIncidentDetails')
+    // these answers are now saved, so any carried earlier are out of date
+    req.flash('userInputForIncidentDetails')
 
+    if (submitType === SubmitType.SAVE_AND_CHANGE_PRISON) {
+      // Saving the first page starts a draft, so look up its ID. Otherwise answers left behind on the 'change prison' page
+      // could be used in a later report for the same prisoner.
+      res.locals.draftId ??= await this.draftReportService.getEditableDraftId(res.locals.user.username, prisonNumber)
+      carryAnswers(req, res, 'userInputForIncidentDetails', answers)
+    } else if (incidentDate) {
       const { isRestricted } = await this.offenderService.getOffenderDetails(prisonNumber, res.locals.user)
       const duplicates = await this.draftReportService.getPotentialDuplicates(
         prisonNumber,
