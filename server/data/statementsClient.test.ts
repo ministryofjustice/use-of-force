@@ -62,6 +62,27 @@ test('getStatementForUser', () => {
   })
 })
 
+test('getStatementState', async () => {
+  query.mockReturnValue({ rows: [{ status: 'SUBMITTED', isDeleted: false }] })
+
+  await expect(statementsClient.getStatementState('user-1', 19)).resolves.toEqual({
+    status: 'SUBMITTED',
+    isDeleted: false,
+  })
+
+  expect(query).toHaveBeenCalledWith({
+    text: `select s.statement_status                                  "status"
+            ,      (s.deleted is not null or r.deleted is not null)    "isDeleted"
+            from statement s
+            inner join report r on s.report_id = r.id
+            where r.id = $1
+              and s.user_id = $2
+            order by s.deleted is not null, s.id desc
+            limit 1`,
+    values: [19, 'user-1'],
+  })
+})
+
 test('getAdditionalComments', () => {
   statementsClient.getAdditionalComments(48)
 

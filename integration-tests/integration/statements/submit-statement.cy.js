@@ -169,6 +169,16 @@ context('Submit statement', () => {
     yourStatementPage.statement().contains('This is my statement')
     yourStatementPage.lastTraining().contains('March 2010')
     yourStatementPage.jobStartYear().contains('1999')
+
+    // Going back to the pages used to write the statement shows what was submitted (IR-2298)
+    cy.location('pathname').then(path => {
+      const reportId = path.split('/')[1]
+      ;['write-your-statement', 'check-your-statement'].forEach(oldPage => {
+        cy.visit(`/${reportId}/${oldPage}`)
+        cy.location('pathname').should('eq', `/${reportId}/your-statement`)
+        YourStatementPage.verifyOnPage().statement().contains('This is my statement')
+      })
+    })
   })
 
   it('A user can leave the submission for another time', () => {

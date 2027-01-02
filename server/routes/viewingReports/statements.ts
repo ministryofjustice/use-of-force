@@ -43,6 +43,17 @@ export default class StatementsRoutes {
   private renderNotPending = (res: Response, action: 'saved' | 'sent', statement?: string) =>
     res.status(409).render('pages/statement/statement-no-longer-outstanding', { action, statement })
 
+  /**
+   * The page to write or check a statement was opened when there is no statement to write, often from an old tab or
+   * the Back button after submitting.
+   */
+  private showWhyNotPending = async (req: Request, res: Response, reportId: number) => {
+    const reason = await this.statementService.getReasonNotPending(req.user.username, reportId)
+    if (reason === 'SUBMITTED') return res.redirect(`/${reportId}/your-statement`)
+    if (reason === 'NOT_NEEDED') return res.render('pages/statement/statement-not-needed')
+    return res.status(404).render('pages/page-not-found')
+  }
+
   viewYourStatements: RequestHandler = async (req, res) => {
     const page = parseInt(req.query.page as string, 10) || 1
     const { items: results, metaData: pageData } = await this.statementService.getStatements(req.user.username, page)
@@ -69,15 +80,13 @@ export default class StatementsRoutes {
     const reportId = extractReportId(req)
 
     const errors = req.flash('errors')
-    const statement = await this.statementService.getStatementForUser(
-      req.user.username,
-      reportId,
-      StatementStatus.PENDING,
-    )
+    const statement = await this.statementService.findPendingStatement(req.user.username, reportId)
+    if (!statement) return this.showWhyNotPending(req, res, reportId)
+
     const offenderDetail = await this.offenderService.getPrisonerDetails(statement, res.locals.user.username)
     const { displayName, offenderNo } = offenderDetail
 
-    res.render('pages/statement/write-your-statement', {
+    return res.render('pages/statement/write-your-statement', {
       errors,
       data: {
         ...statement,
@@ -119,15 +128,13 @@ export default class StatementsRoutes {
   viewCheckYourStatement: RequestHandler = async (req, res) => {
     const reportId = extractReportId(req)
 
-    const statement = await this.statementService.getStatementForUser(
-      req.user.username,
-      reportId,
-      StatementStatus.PENDING,
-    )
+    const statement = await this.statementService.findPendingStatement(req.user.username, reportId)
+    if (!statement) return this.showWhyNotPending(req, res, reportId)
+
     const offenderDetail = await this.offenderService.getPrisonerDetails(statement, res.locals.user.username)
     const { displayName, offenderNo } = offenderDetail
     const errors = req.flash('errors')
-    res.render('pages/statement/check-your-statement', {
+    return res.render('pages/statement/check-your-statement', {
       errors,
       data: {
         ...statement,

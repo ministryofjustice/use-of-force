@@ -4,6 +4,7 @@ import { PageResponse, buildPageResponse, HasTotalCount, offsetAndLimitForPage }
 import type {
   StatementSummary,
   Statement,
+  StatementState,
   InvolvedStaffToRemove,
   AdditionalComment,
   UsernameToStatementIds,
@@ -65,6 +66,22 @@ export default class StatementsClient {
               and s.statement_status = $3
               and s.deleted is null`,
       values: [reportId, userId, status.value],
+    })
+    return results.rows[0]
+  }
+
+  /** Includes deleted statements and reports. Undefined if the user never had a statement on the report. */
+  async getStatementState(userId: string, reportId: number): Promise<StatementState | undefined> {
+    const results = await this.query<StatementState>({
+      text: `select s.statement_status                                  "status"
+            ,      (s.deleted is not null or r.deleted is not null)    "isDeleted"
+            from statement s
+            inner join report r on s.report_id = r.id
+            where r.id = $1
+              and s.user_id = $2
+            order by s.deleted is not null, s.id desc
+            limit 1`,
+      values: [reportId, userId],
     })
     return results.rows[0]
   }

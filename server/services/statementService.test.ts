@@ -223,6 +223,30 @@ describe('statmentService', () => {
     })
   })
 
+  test('findPendingStatement only looks for a pending statement', async () => {
+    statementsClient.getStatementForUser.mockResolvedValue(undefined)
+
+    await expect(service.findPendingStatement('BOB', 1)).resolves.toBeUndefined()
+
+    expect(statementsClient.getStatementForUser).toHaveBeenCalledWith('BOB', 1, StatementStatus.PENDING)
+  })
+
+  describe('getReasonNotPending', () => {
+    test.each([
+      ['submitted', { status: 'SUBMITTED', isDeleted: false }, 'SUBMITTED'],
+      ['marked as not needed', { status: 'NIL', isDeleted: false }, 'NOT_NEEDED'],
+      ['pending when it was deleted', { status: 'PENDING', isDeleted: true }, 'NOT_NEEDED'],
+      ['submitted, then deleted', { status: 'SUBMITTED', isDeleted: true }, 'NOT_NEEDED'],
+      ['never on the report', undefined, 'NOT_FOUND'],
+    ])('%s', async (_, state, expected) => {
+      statementsClient.getStatementState.mockResolvedValue(state)
+
+      await expect(service.getReasonNotPending('BOB', 1)).resolves.toEqual(expected)
+
+      expect(statementsClient.getStatementState).toHaveBeenCalledWith('BOB', 1)
+    })
+  })
+
   test('should call save', async () => {
     const statement = {} as StatementUpdate
     statementsClient.saveStatement.mockResolvedValue(true)
