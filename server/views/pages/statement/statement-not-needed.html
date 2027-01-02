@@ -1,0 +1,20 @@
+{% extends "../../partials/prisonerBannerLayout.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% set pageTitle = 'You do not need to write this statement' %}
+
+{% block content %}
+<div class="govuk-grid-row govuk-body">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-xl mainHeading">{{ pageTitle }}</h1>
+    <p>A Use of Force Coordinator may have recorded that your statement is not needed, removed you from the incident or deleted the report.</p>
+    <p>If you think you still need to give a statement, contact your Use of Force Coordinator.</p>
+    {{ govukButton({
+      text: 'Return to your statements',
+      href: '/your-statements',
+      classes: 'govuk-button--secondary',
+      attributes: { 'data-qa': 'return-to-your-statements' }
+    }) }}
+  </div>
+</div>
+{% endblock %}

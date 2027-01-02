@@ -23,7 +23,7 @@ beforeEach(() => {
     new PageResponse({ min: 0, max: 0, page: 1, totalCount: 1, totalPages: 1 }, []),
   )
   const date = new Date('2019-03-05 01:03:28.000')
-  statementService.getStatementForUser.mockResolvedValue({
+  const statement = {
     additionalComments: [{ additionalComment: 'An additional text', dateSubmitted: date }],
     bookingId: 2,
     offenderNo: 'A1234AA',
@@ -36,7 +36,9 @@ beforeEach(() => {
     reporterName: '',
     id: 1,
     statement: 'Some initial statement',
-  })
+  }
+  statementService.getStatementForUser.mockResolvedValue(statement)
+  statementService.findPendingStatement.mockResolvedValue(statement)
   offenderService.getPrisonerDetails.mockResolvedValue({ displayName: 'Jimmy Choo', offenderNo: '123456' })
   authService.getSystemClientToken.mockResolvedValue('a-token')
   app = appWithAllRoutes({ statementService, offenderService, authService })
@@ -79,6 +81,37 @@ describe('GET /:reportId/write-your-statement', () => {
       .expect(res => {
         expect(res.text).toContain('Your use of force statement')
       }))
+})
+
+describe.each(['write-your-statement', 'check-your-statement'])('GET /:reportId/%s with no pending statement', page => {
+  beforeEach(() => {
+    statementService.findPendingStatement.mockResolvedValue(undefined)
+  })
+
+  it('shows the submitted statement', async () => {
+    statementService.getReasonNotPending.mockResolvedValue('SUBMITTED')
+    await request(app).get(`/12/${page}`).expect(302).expect('Location', '/12/your-statement')
+    expect(statementService.getReasonNotPending).toHaveBeenCalledWith('user1', 12)
+  })
+
+  it('says the statement is not needed', async () => {
+    statementService.getReasonNotPending.mockResolvedValue('NOT_NEEDED')
+    const res = await request(app).get(`/12/${page}`).expect(200)
+    expect(res.text).toContain('You do not need to write this statement')
+  })
+
+  it('says page not found when the user was never on the report', async () => {
+    statementService.getReasonNotPending.mockResolvedValue('NOT_FOUND')
+    const res = await request(app).get(`/12/${page}`).expect(404)
+    expect(res.text).toContain('Page not found')
+  })
+})
+
+describe('GET /:reportId/check-your-statement', () => {
+  it('should render page', async () => {
+    const res = await request(app).get('/-1/check-your-statement').expect(200)
+    expect(res.text).toContain('Some initial statement')
+  })
 })
 
 describe('POST /:reportId/write-your-statement', () => {

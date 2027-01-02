@@ -7,9 +7,15 @@ import type { StatementsClient, IncidentClient } from '../data'
 import type ReportLogClient from '../data/reportLogClient'
 import { PageResponse } from '../utils/page'
 import { StatementWithComments, StatementSummary } from './statementServiceTypes'
-import { StatementUpdate } from '../data/statementsClientTypes'
+import { Statement, StatementUpdate } from '../data/statementsClientTypes'
 
 type Error = { href: string; text: string }
+
+/**
+ * SUBMITTED: it has been sent. NOT_NEEDED: a coordinator recorded that it will not be given, or removed the user from
+ * the report, or the report was deleted. NOT_FOUND: the user never had a statement on the report.
+ */
+export type NotPendingReason = 'SUBMITTED' | 'NOT_NEEDED' | 'NOT_FOUND'
 
 export default class StatementService {
   constructor(
@@ -30,6 +36,18 @@ export default class StatementService {
     }
     const additionalComments = await this.statementsClient.getAdditionalComments(statement.id)
     return { additionalComments, ...statement }
+  }
+
+  /** Returns undefined if the user has no pending statement on the report. */
+  async findPendingStatement(userId: string, reportId: number): Promise<Statement | undefined> {
+    return this.statementsClient.getStatementForUser(userId, reportId, StatementStatus.PENDING)
+  }
+
+  /** Says why the user has no pending statement on the report. */
+  async getReasonNotPending(userId: string, reportId: number): Promise<NotPendingReason> {
+    const state = await this.statementsClient.getStatementState(userId, reportId)
+    if (!state) return 'NOT_FOUND'
+    return !state.isDeleted && state.status === StatementStatus.SUBMITTED.value ? 'SUBMITTED' : 'NOT_NEEDED'
   }
 
   /** Returns undefined if the statement is no longer pending, so there is nothing to check. */

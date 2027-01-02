@@ -24,6 +24,12 @@ export type Statement = {
   reporterName: string
 }
 
+/** What became of someone's statement. Deleted covers both their removal from the report and the report's deletion. */
+export type StatementState = {
+  status: string
+  isDeleted: boolean
+}
+
 export type InvolvedStaffToRemove = {
   id: number
   userId: string

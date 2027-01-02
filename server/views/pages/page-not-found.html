@@ -1,0 +1,14 @@
+{% extends "../partials/layout.html" %}
+
+{% set pageTitle = 'Page not found' %}
+
+{% block content %}
+<div class="govuk-grid-row govuk-body">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-xl mainHeading">{{ pageTitle }}</h1>
+    <p>If you typed the web address, check it is correct.</p>
+    <p>If you pasted the web address, check you copied the entire address.</p>
+    <p><a class="govuk-link" href="/your-statements">Go to your statements</a></p>
+  </div>
+</div>
+{% endblock %}
