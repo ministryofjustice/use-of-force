@@ -24,7 +24,6 @@ beforeEach(() => {
   )
   const date = new Date('2019-03-05 01:03:28.000')
   const statement = {
-    additionalComments: [{ additionalComment: 'An additional text', dateSubmitted: date }],
     bookingId: 2,
     offenderNo: 'A1234AA',
     incidentDate: new Date(),
@@ -37,7 +36,10 @@ beforeEach(() => {
     id: 1,
     statement: 'Some initial statement',
   }
-  statementService.getStatementForUser.mockResolvedValue(statement)
+  statementService.getStatementForUser.mockResolvedValue({
+    ...statement,
+    additionalComments: [{ additionalComment: 'An additional text', dateSubmitted: date }],
+  })
   statementService.findPendingStatement.mockResolvedValue(statement)
   offenderService.getPrisonerDetails.mockResolvedValue({ displayName: 'Jimmy Choo', offenderNo: '123456' })
   authService.getSystemClientToken.mockResolvedValue('a-token')
